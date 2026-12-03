@@ -27,6 +27,16 @@ describe("assignment tools", () => {
         expect(result.content[0].text).toContain("Essay 1");
     });
 
+    it("canvas_list_assignments leaves out the LTI secure_params blob in both result forms", async () => {
+        const collect = vi.fn().mockResolvedValue([{ id: "10", name: "Essay 1", secure_params: "eyJhbGciOi.jwt" }]);
+        const result = await findTool("canvas_list_assignments").handler(
+            { course_id: "5" },
+            { canvas: fakeCanvas({ collectPaginated: collect }) },
+        );
+        expect(result.content[0].text).toBe('[{"id":"10","name":"Essay 1"}]');
+        expect(result.structuredContent).toEqual([{ id: "10", name: "Essay 1" }]);
+    });
+
     it("canvas_get_assignment hits the single-assignment endpoint", async () => {
         const get = vi.fn().mockResolvedValue({ id: 20, name: "Midterm" });
         const tool = findTool("canvas_get_assignment");

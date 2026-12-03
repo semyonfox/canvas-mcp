@@ -30,9 +30,19 @@ export function textResult(text: string): ToolResult {
     return { content: [{ type: "text", text }] };
 }
 
+// keys Canvas attaches that no agent can use: course card image URLs on every
+// planner item, and the signed LTI JWT on every assignment
+const OMITTED_KEYS = new Set(["context_image", "secure_params"]);
+
+function omitNoise(key: string, value: unknown): unknown {
+    return OMITTED_KEYS.has(key) ? undefined : value;
+}
+
+// compact JSON: indentation alone was about a fifth of every response's tokens
 export function jsonResult(value: unknown): ToolResult {
+    const text = JSON.stringify(value, omitNoise) ?? "null";
     return {
-        content: [{ type: "text", text: JSON.stringify(value, null, 2) }],
-        structuredContent: value,
+        content: [{ type: "text", text }],
+        structuredContent: JSON.parse(text) as unknown,
     };
 }
