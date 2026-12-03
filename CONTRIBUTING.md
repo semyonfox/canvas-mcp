@@ -45,7 +45,7 @@ export const courseTools: ToolDef[] = [
 
 `canvasId` accepts a decimal string and safely normalizes legacy numeric input. Use it for Canvas resource IDs; do not add `z.number().int().positive()` for a Canvas ID, because Canvas IDs can be 64-bit. Do not use it for a genuinely numeric field such as `per_page`, a score, a date offset, or a byte size.
 
-Use `canvas.collectPaginated` for list endpoints that return Canvas pagination links. Use `canvas.get` for a single resource and `canvas.post`, `canvas.put`, or `canvas.delete` for the corresponding mutation. The client deliberately retries only retryable `GET` requests.
+Use `canvas.collectPaginated` for list endpoints that return Canvas pagination links. Use `canvas.get` for a single resource and `canvas.post`, `canvas.put`, or `canvas.delete` for the corresponding mutation. The client retries a `GET` after a 5xx, but never resends a write after one because Canvas may already have applied it. Throttled requests (403 "Rate Limit Exceeded" or 429) are retried for every method, because Canvas refuses them before running them.
 
 Optional values must be conditionally spread because the project enables `exactOptionalPropertyTypes`:
 
