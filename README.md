@@ -191,7 +191,7 @@ pnpm dev            # HTTP server with reload
 
 pnpm is pinned in `package.json`. For a representative read-only check against a real Canvas tenant, build and run `node scripts/verify-tools.mjs` with `CANVAS_API_TOKEN` and `CANVAS_DOMAIN` set. Use a test token and treat its output as sensitive.
 
-To build the release tarball the quick start uses, run `pnpm pack`.
+`pnpm pack` builds the same tarball the release workflow publishes. Releasing is covered in [CONTRIBUTING.md](./CONTRIBUTING.md#releasing).
 
 See [CONTRIBUTING.md](./CONTRIBUTING.md) for conventions.
 
