@@ -11,3 +11,6 @@ export const canvasId = z
         z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
     ])
     .transform((value) => String(value));
+
+/** an id inside a Canvas response, which may arrive as a string or a number */
+export const idString = z.union([z.string(), z.number()]).transform(String);

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { announcementTools } from "../../src/tools/announcements.js";
-import type { CanvasClient } from "../../src/canvas/client.js";
+import { CanvasClient } from "../../src/canvas/client.js";
 
 function findTool(name: string) {
     const tool = announcementTools.find((t) => t.name === name);
@@ -84,15 +84,18 @@ describe("announcement tools", () => {
         expect(result.content[0].text).toContain("Exam info");
     });
 
-    it("canvas_list_account_notifications calls get for account notifications", async () => {
-        const get = vi.fn().mockResolvedValue([{ id: 3, subject: "System maintenance" }]);
-        const tool = findTool("canvas_list_account_notifications");
-        const result = await tool.handler(
-            {},
-            { canvas: fakeCanvas({ get }) },
-        );
-        expect(get).toHaveBeenCalledWith("/api/v1/accounts/self/account_notifications", {});
-        expect(result.content[0].text).toContain("System maintenance");
+    it("canvas_list_account_notifications follows every page", async () => {
+        const fetch = vi.fn()
+            .mockResolvedValueOnce(Response.json([{ id: "3", subject: "System maintenance" }], {
+                headers: { link: '<https://x.instructure.com/api/v1/accounts/self/account_notifications?page=2>; rel="next"' },
+            }))
+            .mockResolvedValueOnce(Response.json([{ id: "4", subject: "Exam timetable" }]));
+        const canvas = new CanvasClient({ domain: "x.instructure.com", token: "tok", fetch });
+        const result = await findTool("canvas_list_account_notifications").handler({}, { canvas });
+        expect(result.structuredContent).toEqual([
+            { id: "3", subject: "System maintenance" },
+            { id: "4", subject: "Exam timetable" },
+        ]);
     });
 
     it("canvas_create_announcement calls post with is_announcement and required fields", async () => {

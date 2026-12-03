@@ -1,10 +1,9 @@
 import { z } from "zod";
-import { canvasId } from "./canvas-id.js";
+import { canvasId, idString } from "./canvas-id.js";
 import { attemptStatus } from "./submissions.js";
 import type { ToolDef } from "./types.js";
 import { jsonResult } from "./types.js";
 
-const idString = z.union([z.string(), z.number()]).transform(String);
 const optionalNumber = z.number().nullable().optional();
 const optionalText = z.string().nullable().optional();
 

@@ -1,10 +1,8 @@
 import { z } from "zod";
-import { canvasId } from "./canvas-id.js";
+import { canvasId, idString } from "./canvas-id.js";
 import type { ToolDef } from "./types.js";
 import { jsonResult } from "./types.js";
 import { courseScore, type GradeGroup, neededOnRemaining, scoreGroup } from "./grade-calc.js";
-
-const idString = z.union([z.string(), z.number()]).transform(String);
 
 const assignmentGroupSchema = z.looseObject({
     id: idString,
@@ -226,21 +224,17 @@ export const gradeTools: ToolDef[] = [
             course_id: canvasId,
         }),
         handler: async (args, { canvas }) => {
-            const enrollments = await canvas.collectPaginated(
-                `/api/v1/courses/${args.course_id}/enrollments`,
-                {
+            const [enrollments, submissions] = await Promise.all([
+                canvas.collectPaginated(`/api/v1/courses/${args.course_id}/enrollments`, {
                     per_page: 100,
                     type: ["StudentEnrollment"],
                     include: ["grades"],
-                },
-            );
-            const submissions = await canvas.collectPaginated(
-                `/api/v1/courses/${args.course_id}/students/submissions`,
-                {
+                }),
+                canvas.collectPaginated(`/api/v1/courses/${args.course_id}/students/submissions`, {
                     per_page: 100,
                     student_ids: ["all"],
-                },
-            );
+                }),
+            ]);
             return jsonResult({ enrollments, submissions });
         },
     },

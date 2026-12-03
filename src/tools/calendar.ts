@@ -60,8 +60,8 @@ export const calendarTools: ToolDef[] = [
             if (args.days !== undefined) {
                 const cutoff = Date.now() + args.days * 86_400_000;
                 filtered = filtered.filter((event) => {
-                    const when = (event["end_at"] ?? event["start_at"] ?? event["due_at"]) as string | undefined;
-                    if (!when) return true;
+                    const when = event["end_at"] ?? event["start_at"] ?? event["due_at"];
+                    if (typeof when !== "string") return true;
                     const timestamp = Date.parse(when);
                     return Number.isNaN(timestamp) ? true : timestamp <= cutoff;
                 });
@@ -201,7 +201,7 @@ export const calendarTools: ToolDef[] = [
     },
     {
         name: "canvas_create_planner_note",
-        description: "Create a planner note. Requires educator permissions.",
+        description: "Create a planner note on the authenticated user's own planner.",
         inputSchema: z.object({
             title: z.string(),
             details: z.string().optional(),
@@ -220,7 +220,7 @@ export const calendarTools: ToolDef[] = [
     },
     {
         name: "canvas_update_planner_note",
-        description: "Update a planner note. Requires educator permissions.",
+        description: "Update one of the authenticated user's planner notes.",
         inputSchema: z.object({
             note_id: canvasId,
             title: z.string().optional(),
@@ -238,7 +238,7 @@ export const calendarTools: ToolDef[] = [
     },
     {
         name: "canvas_delete_planner_note",
-        description: "Delete a planner note. Requires educator permissions.",
+        description: "Delete one of the authenticated user's planner notes.",
         inputSchema: z.object({
             note_id: canvasId,
         }),
@@ -249,7 +249,7 @@ export const calendarTools: ToolDef[] = [
     },
     {
         name: "canvas_mark_planner_item_complete",
-        description: "Mark a planner override item as complete. Requires educator permissions.",
+        description: "Mark or unmark an item complete on the authenticated user's planner, by planner override ID.",
         inputSchema: z.object({
             override_id: canvasId,
             marked_complete: z.boolean(),
