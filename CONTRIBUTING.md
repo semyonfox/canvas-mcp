@@ -106,3 +106,7 @@ Use a disposable least-privilege token. Its output can contain course and user d
 `src/index.ts` picks the transport: stdio by default, HTTP with `--http`. Keep HTTP and protocol work in `src/http.ts` and `src/server.ts`. The public endpoint is `POST /mcp`; `GET /health` is the only health route. Modern MCP behavior is owned by the v2 SDK's `createMcpHandler`, including discovery and protocol headers. Preserve the stateless legacy mode unless a deliberate compatibility decision is documented and tested.
 
 Do not weaken the deployment defaults while adding a tool: non-loopback listeners require `MCP_ALLOWED_HOSTS`, browser origins require explicit `MCP_ALLOWED_ORIGINS`, and request-scoped Canvas credentials require both `CANVAS_ALLOW_REQUEST_CREDENTIALS=true` and an allowed Canvas domain.
+
+## Releasing
+
+Bump `version` in `package.json` and `SERVER_VERSION` in `src/server.ts` together, merge, then push a tag such as `v0.3.2` on that commit. The release workflow checks the three versions match, runs `pnpm check`, attaches the packed tarball to a GitHub release and publishes it to npm with provenance. npm accepts it through trusted publishing, so no npm token is stored in the repository.
