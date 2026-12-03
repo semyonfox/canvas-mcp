@@ -263,10 +263,7 @@ export const submissionTools: ToolDef[] = [
                 "/api/v1/users/self/todo",
                 { per_page: 100 },
             );
-            const items = Array.isArray(todo)
-                ? todo.filter((item: Record<string, unknown>) => item.type === "reviewing")
-                : todo;
-            return jsonResult(items);
+            return jsonResult(todo.filter((item) => item.type === "reviewing"));
         },
     },
     {

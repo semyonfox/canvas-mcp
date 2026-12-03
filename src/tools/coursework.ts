@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { canvasId } from "./canvas-id.js";
+import { canvasId, idString } from "./canvas-id.js";
 import type { ToolDef } from "./types.js";
 import { jsonResult } from "./types.js";
 
@@ -40,8 +40,6 @@ const plannerSubmissionSchema = z.looseObject({
     has_feedback: z.boolean().optional(),
     redo_request: z.boolean().optional(),
 });
-
-const idString = z.union([z.string(), z.number()]).transform(String);
 
 // planner items are validated loosely: anything not submittable is dropped
 const plannerItemSchema = z.looseObject({

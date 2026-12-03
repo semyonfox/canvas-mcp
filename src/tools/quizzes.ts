@@ -1,12 +1,10 @@
 import { z } from "zod";
-import { canvasId } from "./canvas-id.js";
+import { canvasId, idString } from "./canvas-id.js";
 import type { ToolDef } from "./types.js";
 import { jsonResult } from "./types.js";
 
 const DAY_MS = 86_400_000;
-const QUIZ_FETCH_CONCURRENCY = 5;
 
-const idString = z.union([z.string(), z.number()]).transform(String);
 const optionalText = z.string().nullable().optional();
 const optionalNumber = z.number().nullable().optional();
 
@@ -43,19 +41,6 @@ const plannerQuizSchema = z.looseObject({
     course_id: idString.optional(),
     context_name: z.string().optional(),
 });
-
-async function mapWithLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
-    const results: R[] = new Array(items.length);
-    let next = 0;
-    const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
-        while (next < items.length) {
-            const index = next++;
-            results[index] = await fn(items[index]!);
-        }
-    });
-    await Promise.all(workers);
-    return results;
-}
 
 function quizStatus(quiz: z.infer<typeof quizSchema>, submission: z.infer<typeof quizSubmissionSchema> | undefined): string {
     // "untaken" is Canvas's name for an attempt that is started but not handed in
@@ -158,7 +143,8 @@ export const quizTools: ToolDef[] = [
                 });
             }
 
-            const rows = await mapWithLimit(targets, QUIZ_FETCH_CONCURRENCY, async (target) => {
+            // CanvasClient already caps concurrent requests, so every quiz can be queued at once
+            const rows = await Promise.all(targets.map(async (target) => {
                 const base = `/api/v1/courses/${target.courseId}/quizzes/${target.quizId}`;
                 try {
                     const [rawQuiz, rawSubmission] = await Promise.all([
@@ -199,7 +185,7 @@ export const quizTools: ToolDef[] = [
                         error: error instanceof Error ? error.message : "Could not read this quiz.",
                     };
                 }
-            });
+            }));
             return jsonResult(rows);
         },
     },
