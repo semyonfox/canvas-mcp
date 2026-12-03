@@ -35,7 +35,6 @@ describe("loadConfig", () => {
         expect(cfg.allowedCanvasDomains).toEqual([
             "school.example.edu",
             "second.example.edu",
-            "example.instructure.com",
         ]);
         expect(cfg.allowedOrigins).toEqual(["https://app.example.test", "http://localhost:5173"]);
     });
@@ -140,13 +139,24 @@ describe("resolveCanvasCredentials", () => {
         );
     });
 
-    it("requires a complete request credential pair even when a default pair exists", () => {
+    it("refuses to share the server's own token with request-credential callers", () => {
+        expect(() =>
+            loadConfig({
+                CANVAS_API_TOKEN: "default-token",
+                CANVAS_DOMAIN: "default.example.edu",
+                CANVAS_ALLOW_REQUEST_CREDENTIALS: "true",
+                CANVAS_ALLOWED_DOMAINS: "default.example.edu",
+            }),
+        ).toThrow("CANVAS_API_TOKEN cannot be combined with CANVAS_ALLOW_REQUEST_CREDENTIALS=true");
+    });
+
+    it("rejects tool calls without headers on a request-credential server", () => {
         const cfg = loadConfig({
-            CANVAS_API_TOKEN: "default-token",
-            CANVAS_DOMAIN: "default.example.edu",
             CANVAS_ALLOW_REQUEST_CREDENTIALS: "true",
+            CANVAS_ALLOWED_DOMAINS: "school.example.edu",
         });
 
+        expect(() => resolveCanvasCredentials(undefined, cfg)).toThrow("Canvas credentials missing");
         expect(() =>
             resolveCanvasCredentials(new Headers({ "x-canvas-token": "other-token" }), cfg),
         ).toThrow("Send X-Canvas-Token and X-Canvas-Domain together");
