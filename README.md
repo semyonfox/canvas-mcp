@@ -149,7 +149,9 @@ The HTTP server targets the MCP 2026-07-28 revision and keeps a stateless compat
 | `CANVAS_ALLOW_REQUEST_CREDENTIALS` | `false` | `true` accepts `X-Canvas-Token` and `X-Canvas-Domain` headers per request. |
 | `CANVAS_ALLOWED_DOMAINS` | none | Required with request credentials. Comma-separated Canvas hostnames the headers may select. |
 
-With request credentials on, a client must send both headers on every Canvas tool call. Partial headers fail, a domain outside `CANVAS_ALLOWED_DOMAINS` is rejected, and header credentials are never mixed with an environment token. A configured `CANVAS_DOMAIN` is also allowlisted for a complete header pair, but its token is never used for a header-selected request.
+With request credentials on, a client must send both headers on every Canvas tool call. Partial headers fail, a call without headers fails, and a domain outside `CANVAS_ALLOWED_DOMAINS` is rejected.
+
+The two modes are exclusive. The server refuses to start with `CANVAS_API_TOKEN` and `CANVAS_ALLOW_REQUEST_CREDENTIALS=true` together, so a shared instance can never fall back to the deployer's own Canvas account.
 
 `MCP_ALLOWED_ORIGINS` controls browser CORS only and is not authentication. The HTTP server has no client authentication of its own, so put any non-local deployment behind TLS and an authenticated reverse proxy or a private network.
 

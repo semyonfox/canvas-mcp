@@ -123,9 +123,14 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     const allowedCanvasDomains = new Set(
         splitList(parsed.CANVAS_ALLOWED_DOMAINS).map(normaliseCanvasDomain),
     );
-    if (canvasDomain) allowedCanvasDomains.add(canvasDomain);
 
     const allowRequestCredentials = parsed.CANVAS_ALLOW_REQUEST_CREDENTIALS === "true";
+    // a shared instance must never fall back to the deployer's own account for callers without headers
+    if (allowRequestCredentials && canvasApiToken) {
+        throw new Error(
+            "CANVAS_API_TOKEN cannot be combined with CANVAS_ALLOW_REQUEST_CREDENTIALS=true, or callers without headers would act as the server's Canvas account.",
+        );
+    }
     if (allowRequestCredentials && allowedCanvasDomains.size === 0) {
         throw new Error(
             "CANVAS_ALLOW_REQUEST_CREDENTIALS=true requires CANVAS_ALLOWED_DOMAINS to prevent arbitrary outbound requests.",
