@@ -55,7 +55,7 @@ export const profileTools: ToolDef[] = [
     },
     {
         name: "canvas_update_my_settings",
-        description: "Update settings for the authenticated user. Requires educator permissions.",
+        description: "Update the authenticated user's own Canvas settings.",
         inputSchema: z.object({
             manual_mark_as_read: z.boolean().optional(),
             collapse_global_nav: z.boolean().optional(),

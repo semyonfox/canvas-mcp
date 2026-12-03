@@ -65,7 +65,9 @@ export const announcementTools: ToolDef[] = [
             "List institution-wide account notifications (global banners) for the authenticated user.",
         inputSchema: z.object({}),
         handler: async (_args, { canvas }) => {
-            const notifications = await canvas.get("/api/v1/accounts/self/account_notifications", {});
+            const notifications = await canvas.collectPaginated("/api/v1/accounts/self/account_notifications", {
+                per_page: 100,
+            });
             return jsonResult(notifications);
         },
     },
