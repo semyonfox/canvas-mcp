@@ -37,7 +37,7 @@ Claude Code:
 claude mcp add canvas \
   -e CANVAS_API_TOKEN=your-token \
   -e CANVAS_DOMAIN=your-school.instructure.com \
-  -- npx -y --allow-remote=all --package=https://github.com/semyonfox/canvas-mcp/releases/download/v0.3.0/semyonfox-canvas-mcp-0.3.0.tgz canvas-mcp
+  -- npx -y @semyonfox/canvas-mcp
 ```
 
 Claude Desktop, in `claude_desktop_config.json` (Settings, then Developer, then Edit Config):
@@ -47,12 +47,7 @@ Claude Desktop, in `claude_desktop_config.json` (Settings, then Developer, then 
   "mcpServers": {
     "canvas": {
       "command": "npx",
-      "args": [
-        "-y",
-        "--allow-remote=all",
-        "--package=https://github.com/semyonfox/canvas-mcp/releases/download/v0.3.0/semyonfox-canvas-mcp-0.3.0.tgz",
-        "canvas-mcp"
-      ],
+      "args": ["-y", "@semyonfox/canvas-mcp"],
       "env": {
         "CANVAS_API_TOKEN": "your-token",
         "CANVAS_DOMAIN": "your-school.instructure.com"
@@ -67,18 +62,18 @@ Codex, in `~/.codex/config.toml`:
 ```toml
 [mcp_servers.canvas]
 command = "npx"
-args = ["-y", "--allow-remote=all", "--package=https://github.com/semyonfox/canvas-mcp/releases/download/v0.3.0/semyonfox-canvas-mcp-0.3.0.tgz", "canvas-mcp"]
+args = ["-y", "@semyonfox/canvas-mcp"]
 
 [mcp_servers.canvas.env]
 CANVAS_API_TOKEN = "your-token"
 CANVAS_DOMAIN = "your-school.instructure.com"
 ```
 
-`--allow-remote=all` lets npm 12 and later install a package from a URL, which they refuse by default. Older npm versions accept it too. The command-line forms (`claude mcp add`, `codex mcp add`) put the token in your shell history. Editing the config file directly avoids that.
+The command-line forms (`claude mcp add`, `codex mcp add`) put the token in your shell history. Editing the config file directly avoids that.
 
 **3. Ask something.** Restart the client and try "what's due this week?" or "show me my grades".
 
-Newer versions appear on the [releases page](https://github.com/semyonfox/canvas-mcp/releases). The URL above pins one version, so nothing changes until you update it.
+`npx` fetches the newest release the first time and starts it in about two seconds after that. For a faster start, install it once with `npm i -g @semyonfox/canvas-mcp` and use `canvas-mcp` as the command with no arguments. Release notes are on the [releases page](https://github.com/semyonfox/canvas-mcp/releases).
 
 ## Your token and what it can do
 

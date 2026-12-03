@@ -7,7 +7,7 @@ import { allTools } from "./tools/index.js";
 import type { ToolDef, ToolResult } from "./tools/types.js";
 
 export const SERVER_NAME = "canvas-mcp";
-export const SERVER_VERSION = "0.3.0";
+export const SERVER_VERSION = "0.3.1";
 
 export type CanvasClientProvider = () => CanvasClient;
 

@@ -1,6 +1,6 @@
 {
   "name": "@semyonfox/canvas-mcp",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Read-only by default MCP server for Canvas LMS, for students using their own access token",
   "license": "MIT",
   "type": "module",
@@ -20,6 +20,9 @@
     "typescript"
   ],
   "packageManager": "pnpm@11.22.0",
+  "publishConfig": {
+    "access": "public"
+  },
   "bin": {
     "canvas-mcp": "dist/index.js"
   },

@@ -1,0 +1,56 @@
+name: Release
+
+# push a tag like v0.3.1 to publish. npm accepts the publish through trusted publishing
+# (github oidc), so no npm token is stored anywhere. the package's trusted publisher on
+# npmjs.com must name this repo and release.yml
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.22.0
+
+      # trusted publishing needs npm 11.5.1 or newer, which node 24 ships
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          registry-url: https://registry.npmjs.org
+
+      - name: Check the tag matches the package and server versions
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          pkg=$(node -p "require('./package.json').version")
+          server=$(sed -n 's/^export const SERVER_VERSION = "\(.*\)";$/\1/p' src/server.ts)
+          if [ "$tag" != "$pkg" ] || [ "$tag" != "$server" ]; then
+            echo "tag $tag, package.json $pkg, SERVER_VERSION $server must all match" >&2
+            exit 1
+          fi
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+
+      - name: Pack
+        run: pnpm pack
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" semyonfox-canvas-mcp-*.tgz --title "$GITHUB_REF_NAME" --generate-notes --verify-tag
+
+      - name: Publish to npm
+        run: npm publish semyonfox-canvas-mcp-*.tgz --access public --provenance
