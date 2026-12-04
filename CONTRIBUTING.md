@@ -16,6 +16,10 @@ The "tool registry contract" tests in `tests/server.test.ts` fail if a tool brea
 
 Only `canvas_get_*` and `canvas_list_*` tools are registered unless `CANVAS_ENABLE_WRITES=true`, so name anything that changes Canvas state (including marking something read) with a verb such as `create`, `update` or `mark`. `tests/server.test.ts` fails if a get or list tool calls a mutating client method.
 
+## File size limit
+
+`pnpm install` points git at `.githooks/`, whose pre-commit hook blocks staged files over 5,000 tokens (bytes / 4) so an agent can read any file whole. Lockfiles, binaries, generated and vendored files are skipped. `pnpm check` runs the same check over every tracked file. Files listed in `scripts/oversized-files.json` were already over the limit and may not grow past their recorded size. Delete an entry when you split its file, and never add one.
+
 ## Live verification
 
 `scripts/verify-tools.mjs` is a read-only smoke test against a real Canvas tenant. It covers selected handlers, not every tool, and never mutates.
