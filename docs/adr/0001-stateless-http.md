@@ -5,6 +5,10 @@ compatibility mode for 2025 clients. Build a fresh MCP server for each HTTP
 exchange and resolve Canvas credentials lazily for that exchange. This keeps
 credentials and HTTP request state out of long-lived MCP sessions.
 
+HTTP servers with a configured token share one Canvas client so concurrent
+exchanges share its rate limit. Clients created with request-header credentials
+live for one exchange.
+
 Treat request headers and server defaults as complete credential pairs. Mixing
 a caller-selected Canvas domain with a default token could send the deployer's
 token to another tenant. In shared mode, a tool call without request
