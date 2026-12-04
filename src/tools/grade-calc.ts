@@ -30,11 +30,7 @@ export interface GroupResult {
     dropped: string[];
 }
 
-/**
- * `fill` decides what ungraded work is worth: undefined leaves it out
- * (Canvas's current score), a fraction counts it at that share of its points
- * (0 gives Canvas's final score).
- */
+// Canvas's current score omits ungraded work, while its final score counts it as zero
 export function scoreGroup(group: GradeGroup, fill: number | undefined): GroupResult {
     const counted = group.items.flatMap((item) => {
         if (item.excused) return [];
@@ -42,8 +38,6 @@ export function scoreGroup(group: GradeGroup, fill: number | undefined): GroupRe
         return fill === undefined ? [] : [{ item, score: fill * item.points_possible }];
     });
 
-    // Canvas drops to maximise the grade; ranking by percentage matches that
-    // whenever the dropped items share a points value
     const droppable = counted
         .filter(({ item }) => item.points_possible > 0 && !group.never_drop.has(item.id))
         .sort((a, b) => a.score / a.item.points_possible - b.score / b.item.points_possible);
@@ -69,7 +63,6 @@ export function scoreGroup(group: GradeGroup, fill: number | undefined): GroupRe
     };
 }
 
-/** groups without any points possible drop out, and weights rescale over the rest */
 export function courseScore(groups: GradeGroup[], weighted: boolean, fill: number | undefined): number | null {
     const results = groups.map((group) => scoreGroup(group, fill));
     if (!weighted) {
@@ -83,11 +76,7 @@ export function courseScore(groups: GradeGroup[], weighted: boolean, fill: numbe
     return included.reduce((sum, result) => sum + result.weight * (result.percent ?? 0), 0) / totalWeight;
 }
 
-/**
- * The average share of points needed on all ungraded work to finish on
- * `target` percent, or null when nothing is left to grade. Above 1 means
- * out of reach without extra credit; 0 or below means already secured.
- */
+// above 1 is out of reach without extra credit, and 0 or below is already secured
 export function neededOnRemaining(groups: GradeGroup[], weighted: boolean, target: number): number | null {
     const remaining = groups.some((group) => group.items.some((item) => !item.excused && item.score === null));
     if (!remaining) return null;

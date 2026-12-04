@@ -96,8 +96,6 @@ describe("submission tools", () => {
         expect(result.content[0].text).toContain("assessor_id");
     });
 
-    // educator tools
-
     it("canvas_submit_assignment posts text entry submission", async () => {
         const post = vi.fn().mockResolvedValue({ id: 501, submission_type: "online_text_entry" });
         const get = vi.fn().mockResolvedValue({ submission_types: ["online_text_entry", "online_url"] });

@@ -99,7 +99,6 @@ function rubricFeedback(rubric: Criterion[] | undefined, assessment: Assessment 
     });
 }
 
-// one row per submission in the GraphQL feedback query
 const feedbackNodeSchema = z.looseObject({
     unreadCommentCount: z.number().nullable().optional(),
     hasUnreadRubricAssessment: z.boolean().nullable().optional(),

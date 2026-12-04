@@ -1,10 +1,4 @@
 #!/usr/bin/env node
-// blocks files over MAX_TOKENS, counting tokens as bytes / 4, so no single file eats an
-// agent's context. the pre-commit hook checks staged blobs, `--all` checks every tracked
-// file for CI. files in the baseline may stay over the limit but must not grow past their
-// recorded size, and an entry must be deleted once its file is gone or back under the limit
-//
-// usage: node scripts/check-file-size.mjs [--all]
 
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";

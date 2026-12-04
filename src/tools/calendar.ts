@@ -102,9 +102,6 @@ export const calendarTools: ToolDef[] = [
         },
     },
 
-    // ============================================================
-    // EDUCATOR / ADMINISTRATOR TOOLS
-    // ============================================================
     {
         name: "canvas_create_calendar_event",
         description: "Create a calendar event. Requires educator permissions.",

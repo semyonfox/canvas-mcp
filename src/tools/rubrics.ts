@@ -79,9 +79,6 @@ export const rubricTools: ToolDef[] = [
         },
     },
 
-    // ============================================================
-    // EDUCATOR / ADMINISTRATOR TOOLS
-    // ============================================================
     {
         name: "canvas_create_rubric",
         description: "Create a rubric in a course. Requires educator permissions.",

@@ -134,8 +134,6 @@ describe("calendar tools", () => {
         expect(result.content[0].text).toContain("Essay");
     });
 
-    // admin / educator tools
-
     it("canvas_create_calendar_event posts to calendar_events", async () => {
         const post = vi.fn().mockResolvedValue({ id: 10, title: "Staff meeting" });
         const tool = findTool("canvas_create_calendar_event");

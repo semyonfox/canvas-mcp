@@ -21,7 +21,6 @@ const MAX_RETRY_DELAY_MS = 5_000;
 const MAX_CONCURRENT_REQUESTS = 4;
 const MAX_THROTTLE_RETRIES = 3;
 const THROTTLE_RETRY_BASE_DELAY_MS = 1_000;
-// X-Rate-Limit-Remaining starts around 700, so below this the bucket is nearly full
 const LOW_RATE_LIMIT_REMAINING = 100;
 const LOW_RATE_LIMIT_PAUSE_MS = 1_000;
 
@@ -42,7 +41,6 @@ export interface UploadSlot {
     file_param: string;
 }
 
-/** the subset of a Canvas File object the upload flow relies on */
 export interface UploadedFile {
     id: string;
     display_name?: string;
@@ -117,10 +115,7 @@ export class CanvasClient {
         return this.request(path, { method: "GET", ...(query !== undefined ? { query } : {}) });
     }
 
-    /**
-     * Runs a fixed GraphQL query. Canvas answers 200 with an `errors` array
-     * for bad queries, so that is surfaced as a CanvasError rather than data.
-     */
+    // Canvas reports GraphQL query errors in a successful HTTP response
     async graphql(query: string, variables: Record<string, unknown> = {}): Promise<unknown> {
         const body = await this.post<{ data?: unknown; errors?: unknown }>("/api/graphql", { query, variables });
         if (body && Array.isArray(body.errors) && body.errors.length > 0) {
@@ -130,11 +125,7 @@ export class CanvasClient {
         return body?.data ?? null;
     }
 
-    /**
-     * Step 1 of Canvas's file upload flow. `initPath` picks the context, e.g.
-     * /api/v1/users/self/files or a submissions/self/files endpoint. The slot's
-     * signature is valid for about 30 minutes.
-     */
+    // ADR-0002
     async requestUploadSlot(
         initPath: string,
         file: { name: string; size: number; contentType?: string },
@@ -164,10 +155,7 @@ export class CanvasClient {
         };
     }
 
-    /**
-     * Runs all three upload steps and returns the confirmed Canvas file.
-     * Storage may answer 201 with the file JSON or 3xx to a Canvas confirm URL.
-     */
+    // ADR-0002
     async uploadFile(initPath: string, file: UploadFile, opts: UploadOptions = {}): Promise<UploadedFile> {
         const slot = await this.requestUploadSlot(
             initPath,
@@ -206,10 +194,6 @@ export class CanvasClient {
         return uploaded;
     }
 
-    /**
-     * Step 3 for a client that posted the bytes itself: GET the Canvas confirm
-     * URL from the storage redirect's Location header.
-     */
     async confirmUploadLocation(location: string): Promise<UploadedFile> {
         const res = await this.requestAbsolute(location, "upload confirmation");
         return parseUploadedFile(await readJsonOrNull<unknown>(res));
@@ -314,7 +298,6 @@ export class CanvasClient {
         }
     }
 
-    // every Canvas request goes through here so one client never floods the tenant
     private async send(url: string, init: () => RequestInit): Promise<Response> {
         await this.acquireRequestSlot();
         try {
@@ -341,7 +324,7 @@ export class CanvasClient {
     }
 
     private releaseRequestSlot(): void {
-        // hand the slot straight to the next waiter so the count stays accurate
+        // the next waiter inherits the existing slot before a new request can acquire it
         const next = this.waitingRequests.shift();
         if (next) next();
         else this.activeRequests -= 1;

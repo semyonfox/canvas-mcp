@@ -1,9 +1,4 @@
 #!/usr/bin/env node
-// Representative, read-oriented verification against Canvas. Calls selected
-// handlers with sensible arguments discovered from prior calls. Logs to stdout
-// (tee to file); it intentionally does not cover every registered tool.
-//
-// Usage: CANVAS_API_TOKEN=... CANVAS_DOMAIN=... node scripts/verify-tools.mjs
 
 import { CanvasClient } from "../dist/canvas/client.js";
 import { allTools } from "../dist/tools/index.js";
@@ -66,7 +61,6 @@ function pickFirst(arr, prop) {
 
 console.log(`# canvas-mcp tool verification\ndomain: ${domain}\ntotal active tools: ${allTools.length}\n`);
 
-// ---- Phase 1: no-arg / self-scoped discovery ----
 const courses = await run("canvas_list_courses", { enrollment_state: "active" });
 const courseId = pickFirst(courses, "id");
 console.log(`\n[discovered] courseId = ${courseId}`);
@@ -95,7 +89,6 @@ if (myUserId) {
     await run("canvas_get_user_profile", { user_id: myUserId });
 }
 
-// ---- Phase 2: course-scoped ----
 if (!courseId) {
     console.log("\n\nNo course available — skipping course-scoped tools.");
 } else {
@@ -208,7 +201,6 @@ if (!courseId) {
     await run("canvas_get_grading_standards", { course_id: courseId });
 }
 
-// conversation-scoped
 const convos = await run("canvas_list_conversations", {});
 const convoId = pickFirst(convos, "id");
 if (convoId) {
@@ -218,7 +210,6 @@ if (convoId) {
     results.skipped++;
 }
 
-// side-effect tools: note explicitly
 for (const name of SIDE_EFFECT) await run(name, {});
 
 console.log(`\n\n# Summary\nOK: ${results.ok}\nFAIL: ${results.err}\nSKIPPED: ${results.skipped}\nrepresentative invocations: ${results.ok + results.err + results.skipped}`);

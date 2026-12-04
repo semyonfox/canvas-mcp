@@ -65,9 +65,6 @@ export const messageTools: ToolDef[] = [
         },
     },
 
-    // ============================================================
-    // EDUCATOR / ADMINISTRATOR TOOLS
-    // ============================================================
     {
         name: "canvas_send_conversation",
         description: "Send a new conversation (message) to one or more recipients. Requires educator permissions.",

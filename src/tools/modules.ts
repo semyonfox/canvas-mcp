@@ -132,9 +132,6 @@ export const moduleTools: ToolDef[] = [
         },
     },
 
-    // ============================================================
-    // EDUCATOR / ADMINISTRATOR TOOLS
-    // ============================================================
     {
         name: "canvas_create_module",
         description: "Create a new module in a course. Requires educator permissions.",

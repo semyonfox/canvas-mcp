@@ -29,7 +29,6 @@ function json(status: number, body: unknown, headers: Record<string, string> = {
     });
 }
 
-/** a fake network: each route answers the first matching request, in order */
 function fakeNetwork(routes: Route[]) {
     const calls: Call[] = [];
     const fetch = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
@@ -61,7 +60,6 @@ const currentSubmission = (overrides: Record<string, unknown> = {}) =>
     on("GET", `${API}/courses/5/assignments/10/submissions/self`, () =>
         json(200, { id: "77", workflow_state: "unsubmitted", attempt: null, ...overrides }));
 
-// the preflight reads both before anything is uploaded or submitted
 const assignment = (overrides: Record<string, unknown> = {}, submission: Record<string, unknown> = {}): Route => {
     const routes = [assignmentOnly(overrides), currentSubmission(submission)];
     return (call) => routes.reduce<Response | undefined>((found, route) => found ?? route(call), undefined);
@@ -300,8 +298,7 @@ describe("online_upload submission flow", () => {
     });
 
     it("accepts copies Canvas attaches under new ids for files reused from an earlier submission", async () => {
-        // the 2026-11-04 case: the upload returned the old ids 3901686 and 3946236 because Canvas reused
-        // identical files, then the submit copied them onto the submission as 3970588 and 3970589
+        // Canvas can reuse an upload ID and still copy the file under a new ID at submission
         const cs = (id: string, name: string, size: number, displayName = name) =>
             fileJson({ id, filename: name, display_name: displayName, size, "content-type": "text/x-csharp" });
         const { canvas } = fakeNetwork([

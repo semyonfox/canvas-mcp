@@ -165,9 +165,6 @@ export const fileTools: ToolDef[] = [
         },
     },
 
-    // ============================================================
-    // ADMIN / EDUCATOR TOOLS
-    // ============================================================
     {
         name: "canvas_delete_file",
         description: "Delete a file by ID. Requires educator permissions.",

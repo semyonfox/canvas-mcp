@@ -97,9 +97,6 @@ export const assignmentTools: ToolDef[] = [
         },
     },
 
-    // ============================================================
-    // EDUCATOR / ADMINISTRATOR TOOLS
-    // ============================================================
     {
         name: "canvas_create_assignment",
         description: "Create a new assignment in a course. Requires educator permissions.",

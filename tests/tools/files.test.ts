@@ -111,8 +111,6 @@ describe("file tools", () => {
         expect(result.content[0].text).toContain("https://canvas.example.com/files/7/download");
     });
 
-    // admin / educator tools
-
     it("canvas_delete_file calls delete for the file", async () => {
         const del = vi.fn().mockResolvedValue({ id: 99, deleted: true });
         const tool = findTool("canvas_delete_file");

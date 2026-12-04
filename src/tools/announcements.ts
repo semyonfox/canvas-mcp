@@ -72,9 +72,6 @@ export const announcementTools: ToolDef[] = [
         },
     },
 
-    // ============================================================
-    // ADMIN / EDUCATOR TOOLS
-    // ============================================================
     {
         name: "canvas_create_announcement",
         description: "Create an announcement in a course. Requires educator permissions.",

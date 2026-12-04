@@ -8,9 +8,6 @@ export interface ToolContext {
     uploadRoots?: readonly string[];
 }
 
-// The registry stores heterogeneous Zod schemas. Keep its erased boundary as
-// `any` so individual tool modules retain their contextual argument types
-// under Zod 4 rather than collapsing every handler argument to `unknown`.
 export interface ToolDef<Schema extends z.ZodType = z.ZodType<any>> {
     name: string;
     title?: string;
