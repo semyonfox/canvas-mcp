@@ -4,7 +4,6 @@ import type { ToolDef } from "./types.js";
 import { jsonResult } from "./types.js";
 
 const DAY_MS = 86_400_000;
-const TODO_STATUSES = new Set(["missing", "overdue", "not_submitted", "redo_requested"]);
 
 export type CourseworkStatus =
     | "excused"
@@ -15,6 +14,18 @@ export type CourseworkStatus =
     | "missing"
     | "overdue"
     | "not_submitted";
+
+// a Record so adding a status fails to compile until it is classified
+const IS_TODO: Readonly<Record<CourseworkStatus, boolean>> = {
+    excused: false,
+    graded: false,
+    redo_requested: true,
+    submitted_late: false,
+    submitted: false,
+    missing: true,
+    overdue: true,
+    not_submitted: true,
+};
 
 export interface CourseworkItem {
     key: string;
@@ -69,14 +80,26 @@ const missingAssignmentSchema = z.looseObject({
     course: z.looseObject({ name: z.string().optional() }).optional(),
 });
 
-function plannerStatus(flags: z.infer<typeof plannerSubmissionSchema>, dueAt: string | null, now: number): CourseworkStatus {
-    if (flags.excused) return "excused";
-    if (flags.graded) return "graded";
-    if (flags.redo_request) return "redo_requested";
-    if (flags.submitted) return flags.late ? "submitted_late" : "submitted";
-    if (flags.missing) return "missing";
-    if (dueAt && Date.parse(dueAt) < now) return "overdue";
-    return "not_submitted";
+type PlannerFlags = z.infer<typeof plannerSubmissionSchema>;
+
+/**
+ * Canvas sets these flags independently, so one row can be graded and missing (a missing-submission
+ * policy scores it) or graded with a redo request (a reassign). The first matching rule wins, and
+ * anything the student still owes outranks graded or submitted.
+ */
+const STATUS_RULES: ReadonlyArray<readonly [CourseworkStatus, (flags: PlannerFlags, pastDue: boolean) => boolean]> = [
+    ["excused", (flags) => flags.excused === true],
+    ["redo_requested", (flags) => flags.redo_request === true],
+    ["missing", (flags) => flags.missing === true],
+    ["graded", (flags) => flags.graded === true],
+    ["submitted_late", (flags) => flags.submitted === true && flags.late === true],
+    ["submitted", (flags) => flags.submitted === true],
+    ["overdue", (_flags, pastDue) => pastDue],
+];
+
+function plannerStatus(flags: PlannerFlags, dueAt: string | null, now: number): CourseworkStatus {
+    const pastDue = dueAt !== null && Date.parse(dueAt) < now;
+    return STATUS_RULES.find(([, matches]) => matches(flags, pastDue))?.[0] ?? "not_submitted";
 }
 
 function plannerToCoursework(raw: unknown, now: number): CourseworkItem | undefined {
@@ -178,7 +201,7 @@ export const courseworkTools: ToolDef[] = [
 
             let rows = [...items.values()];
             if (args.status === "todo") {
-                rows = rows.filter((item) => TODO_STATUSES.has(item.status) && !item.marked_complete);
+                rows = rows.filter((item) => IS_TODO[item.status] && !item.marked_complete);
             }
             rows.sort(byDueDate);
 
