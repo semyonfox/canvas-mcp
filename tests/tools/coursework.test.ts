@@ -33,8 +33,8 @@ const missing = [
     { id: "40", name: "Old project", course_id: "9", due_at: "2026-09-01T23:59:00Z", course: { name: "CT2106 OOP" } },
 ];
 
-function run(args: Record<string, unknown>) {
-    const collectPaginated = vi.fn(async (path: string) => (path === "/api/v1/planner/items" ? planner : missing));
+function run(args: Record<string, unknown>, plannerRows: unknown[] = planner, missingRows: unknown[] = missing) {
+    const collectPaginated = vi.fn(async (path: string) => (path === "/api/v1/planner/items" ? plannerRows : missingRows));
     const tool = courseworkTools[0]!;
     const canvas = { collectPaginated } as unknown as CanvasClient;
     return { collectPaginated, result: tool.handler(tool.inputSchema.parse(args), { canvas }) };
@@ -76,6 +76,22 @@ describe("canvas_list_my_coursework", () => {
 
         expect(statuses).toMatchObject({ "Essay": "submitted_late", "Quiz 1": "graded", "Paper handin": "not_submitted" });
         expect(statuses).not.toHaveProperty("Welcome");
+    });
+
+    it("keeps graded work on the todo list while Canvas still marks it missing or asks for a redo", async () => {
+        // a missing-submission late policy scores the item and sets graded, and a reassign leaves graded set
+        const rows = [
+            plannerItem({ plannable_id: "11" }, { submitted: false, graded: true, missing: true }, { title: "Auto-zeroed lab", due_at: "2026-10-15T23:59:00Z" }),
+            plannerItem({ plannable_id: "12" }, { submitted: true, graded: true, redo_request: true }, { title: "Reassigned essay", due_at: "2026-10-16T23:59:00Z" }),
+            plannerItem({ plannable_id: "13" }, { submitted: true, graded: true, excused: true, missing: false }, { title: "Excused lab", due_at: "2026-10-17T23:59:00Z" }),
+        ];
+        const autoZeroed = { id: "11", name: "Auto-zeroed lab", course_id: "5", due_at: "2026-10-15T23:59:00Z" };
+        const body = (await run({}, rows, [autoZeroed]).result).structuredContent as { items: Row[] };
+
+        expect(body.items.map((row) => [row.title, row.status])).toEqual([
+            ["Auto-zeroed lab", "missing"],
+            ["Reassigned essay", "redo_requested"],
+        ]);
     });
 
     it("scopes both Canvas calls to the requested courses", async () => {
