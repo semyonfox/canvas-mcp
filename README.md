@@ -185,7 +185,7 @@ Submitting again is a resubmission. Canvas records a new attempt that replaces t
 
 ```bash
 pnpm install --frozen-lockfile
-pnpm check          # tests, typecheck and build
+pnpm check          # file size limit, tests, typecheck and build
 pnpm dev            # HTTP server with reload
 ```
 

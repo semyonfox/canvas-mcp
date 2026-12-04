@@ -1,0 +1,3 @@
+#!/bin/sh
+# installed by `pnpm install` through the prepare script (git config core.hooksPath .githooks)
+exec node scripts/check-file-size.mjs
