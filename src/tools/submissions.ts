@@ -78,6 +78,7 @@ export function summariseSubmission(submission: Record<string, unknown> | null):
 const fileMetaSchema = z.looseObject({ filename: z.string().optional(), size: z.number().optional() });
 
 // ADR-0002
+// Canvas can assign copies new IDs and hides the original ID, so match copies by filename and size
 export async function matchAttachments(
     canvas: CanvasClient,
     requestedIds: readonly string[],
@@ -89,6 +90,7 @@ export async function matchAttachments(
     const copied: Record<string, string> = {};
     for (const id of requestedIds) {
         if (attachments.some((attached) => attached.id === id)) continue;
+        // report the attachment as missing if its metadata is unavailable, including on access denial
         const meta = knownFiles.get(id) ?? await canvas
             .get<unknown>(`/api/v1/files/${id}`)
             .then((body) => fileMetaSchema.safeParse(body).data)
@@ -154,6 +156,7 @@ function extensionOf(filename: string): string {
     return filename.includes(".") ? filename.slice(filename.lastIndexOf(".") + 1).toLowerCase() : "";
 }
 
+// check assignment restrictions before any write so a known rejection leaves no uploaded file behind
 async function preflightSubmission(
     canvas: CanvasClient,
     assignmentPath: string,

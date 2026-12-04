@@ -32,6 +32,7 @@ const DESTRUCTIVE_NAMES = new Set([
     "canvas_revert_page_revision",
 ]);
 
+// the default server registers these prefixes only, so their handlers must never write to Canvas
 export function isReadOnlyTool(tool: Pick<ToolDef, "name">): boolean {
     return READ_ONLY_PREFIXES.some((prefix) => tool.name.startsWith(prefix));
 }
@@ -46,7 +47,7 @@ function humaniseToolName(name: string): string {
 
 function defaultAnnotations(tool: ToolDef): ToolAnnotations {
     const readOnly = isReadOnlyTool(tool);
-    // MCP treats an omitted destructive hint conservatively, preserving confirmation for writes
+    // only reads can declare destructiveHint false. An omitted hint preserves confirmation for writes
     const destructiveHint = readOnly
         ? false
         : DESTRUCTIVE_NAMES.has(tool.name)

@@ -80,6 +80,7 @@ async function readAllowedPath(
     }
 
     // check the resolved path because a symlink can escape an allowlisted root
+    // reject hidden path segments inside the root to keep files like .env out of uploads
     const allowed = await Promise.all(uploadRoots.map(async (root) => {
         const realRoot = await realpath(root).catch(() => undefined);
         if (!realRoot) return false;
