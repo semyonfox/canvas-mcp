@@ -1,7 +1,8 @@
 import { request as httpRequest } from "node:http";
 import type { AddressInfo } from "node:net";
+import { setTimeout as delay } from "node:timers/promises";
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { loadConfig, type Config } from "../src/config.js";
 import { createCanvasHttpServer, type CanvasHttpServer } from "../src/http.js";
 
@@ -125,6 +126,62 @@ describe("Canvas MCP HTTP shell", () => {
 
             expect(await requestWithHost(`${url}/health`, "attacker.example.test")).toBeGreaterThanOrEqual(400);
         } finally {
+            await stopServer(server);
+        }
+    });
+
+    it("caps concurrent Canvas requests across HTTP exchanges with the configured token", async () => {
+        const { server, url } = await startServer(
+            loadConfig({ CANVAS_API_TOKEN: "fixture-token", CANVAS_DOMAIN: "canvas.example.test" }),
+        );
+        const localFetch = globalThis.fetch;
+        let active = 0;
+        let peak = 0;
+        const canvasFetch = vi.fn(async (request: Request) => {
+            expect(request.headers.get("authorization")).toBe("Bearer fixture-token");
+            active += 1;
+            peak = Math.max(peak, active);
+            await delay(100);
+            active -= 1;
+            return Response.json({ id: "1" });
+        });
+        vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => {
+            const request = new Request(input, init);
+            if (request.url === "https://canvas.example.test/api/v1/users/self/profile") return canvasFetch(request);
+            if (new URL(request.url).origin === url) return localFetch(request);
+            throw new Error(`Unexpected outbound request to ${new URL(request.url).origin}`);
+        });
+        const endpoint = new URL(`${url}/mcp`);
+        const client = new Client({ name: "canvas-mcp-http-test", version: "1.0.0" });
+        const call = { name: "canvas_get_my_profile", arguments: {} };
+
+        try {
+            await client.connect(new StreamableHTTPClientTransport(endpoint));
+            const results = await Promise.all(Array.from({ length: 8 }, () => client.callTool(call)));
+            for (const result of results) expect(result.structuredContent).toEqual({ result: { id: "1" } });
+            expect(canvasFetch).toHaveBeenCalledTimes(8);
+            expect(peak).toBe(4);
+
+            const rejectedClient = new Client({ name: "canvas-mcp-http-test", version: "1.0.0" });
+            try {
+                await rejectedClient.connect(new StreamableHTTPClientTransport(endpoint, {
+                    requestInit: { headers: { "x-canvas-token": "override", "x-canvas-domain": "canvas.example.test" } },
+                }));
+                await expect(rejectedClient.callTool(call)).resolves.toMatchObject({
+                    isError: true,
+                    content: expect.arrayContaining([
+                        expect.objectContaining({
+                            text: expect.stringContaining("Request-scoped Canvas credentials are disabled"),
+                        }),
+                    ]),
+                });
+                expect(canvasFetch).toHaveBeenCalledTimes(8);
+            } finally {
+                await rejectedClient.close();
+            }
+        } finally {
+            vi.unstubAllGlobals();
+            await client.close();
             await stopServer(server);
         }
     });

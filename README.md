@@ -97,7 +97,7 @@ Leave writes off unless you need them. With writes on, tool annotations mark whi
 
 The server is built to stay well inside Canvas's rate limits:
 
-- at most four requests in flight at once
+- it runs at most four Canvas requests at once in stdio mode or per HTTP server with a configured token. With request-header credentials, the cap applies per HTTP exchange
 - it pauses when Canvas reports the token's rate-limit budget is running low
 - when Canvas throttles a request (403 "Rate Limit Exceeded" or 429), it backs off and retries up to three times, honouring `Retry-After`
 - reads that hit a 5xx retry twice with backoff. Writes are never resent after a 5xx, because Canvas may already have applied them
