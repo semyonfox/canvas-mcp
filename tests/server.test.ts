@@ -1,6 +1,8 @@
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { createMcpHandler } from "@modelcontextprotocol/server";
+import { readdirSync, readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 import { CanvasClient } from "../src/canvas/client.js";
 import {
     createCanvasMcpServer,
@@ -151,5 +153,61 @@ describe("read-only tool classification", () => {
             if (writes.length > 0) offenders.push(`${tool.name}: ${writes.join(", ")}`);
         }
         expect(offenders).toEqual([]);
+    });
+});
+
+describe("tool registry contract", () => {
+    const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+    const names = allTools.map((tool) => tool.name);
+
+    it("names every tool canvas_<verb>_<noun> in snake case", () => {
+        expect(names.filter((name) => !/^canvas_[a-z]+(_[a-z0-9]+)+$/.test(name))).toEqual([]);
+        expect(new Set(names).size).toBe(names.length);
+    });
+
+    it("keeps TOOL_MANIFEST.md and the README counts in step with the registry", () => {
+        const manifest = read("TOOL_MANIFEST.md");
+        const [, registered = ""] = manifest.split("## Registered tools");
+        const listed = [...registered.matchAll(/`(canvas_[a-z0-9_]+)`/g)].map((match) => match[1]);
+        expect([...listed].sort()).toEqual([...names].sort());
+
+        const readCount = allTools.filter(isReadOnlyTool).length;
+        const writeCount = allTools.length - readCount;
+        const modules = read("src/tools/index.ts").match(/^\s+\.\.\.\w+Tools,$/gm)?.length;
+        expect(manifest).toContain(`**${allTools.length} tools across ${modules} source modules**`);
+        expect(manifest).toContain(`only the ${readCount} \`canvas_get_*\``);
+        expect(manifest).toContain(`The other ${writeCount} change Canvas state`);
+
+        const readme = read("README.md");
+        expect(readme).toContain(`lists all ${allTools.length} tools`);
+        expect(readme).toContain(`its ${readCount} read tools`);
+        expect(readme).toContain(`register the ${writeCount} tools`);
+    });
+
+    it("gives every tool a mocked-client test in tests/tools", () => {
+        const dir = new URL("./tools/", import.meta.url);
+        const tests = readdirSync(dir).map((file) => readFileSync(new URL(file, dir), "utf8")).join("\n");
+        expect(names.filter((name) => !tests.includes(`"${name}"`))).toEqual([]);
+    });
+
+    it("accepts 64-bit decimal strings for every Canvas ID argument", () => {
+        const id = "9007199254740993";
+        const offenders: string[] = [];
+        for (const tool of allTools) {
+            if (!(tool.inputSchema instanceof z.ZodObject)) continue;
+            for (const [key, field] of Object.entries(tool.inputSchema.shape as Record<string, z.ZodType>)) {
+                if (!/(^|_)ids?$/.test(key)) continue;
+                const value = key.endsWith("ids") ? [id] : id;
+                const parsed = field.safeParse(value);
+                if (!parsed.success || JSON.stringify(parsed.data) !== JSON.stringify(value)) {
+                    offenders.push(`${tool.name}.${key}`);
+                }
+            }
+        }
+        expect(offenders).toEqual([]);
+    });
+
+    it("matches SERVER_VERSION to package.json so a release tag can pass", () => {
+        expect(SERVER_VERSION).toBe(JSON.parse(read("package.json")).version);
     });
 });
