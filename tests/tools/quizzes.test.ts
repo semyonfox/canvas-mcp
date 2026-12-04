@@ -95,8 +95,6 @@ describe("quiz tools", () => {
         expect(result.content[0].text).toContain("88");
     });
 
-    // admin/educator tools
-
     it("canvas_create_quiz posts to the quizzes endpoint", async () => {
         const post = vi.fn().mockResolvedValue({ id: 20, title: "New Quiz" });
         const tool = findTool("canvas_create_quiz");

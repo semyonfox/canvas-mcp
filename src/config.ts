@@ -57,10 +57,6 @@ function splitList(value: string | undefined): string[] {
         .filter(Boolean);
 }
 
-/**
- * Canonicalises a Canvas tenant without accepting paths, credentials, or a
- * non-HTTPS scheme. The returned value is safe to interpolate as a URL host.
- */
 export function normaliseCanvasDomain(raw: string): string {
     const value = raw.trim();
     if (!value) throw new Error("Canvas domain must not be empty.");
@@ -165,11 +161,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     };
 }
 
-/**
- * Resolves one complete credential pair. Header values are never mixed with
- * environment defaults, preventing a caller from redirecting a fallback token
- * to an arbitrary host.
- */
+// ADR-0001
 export function resolveCanvasCredentials(headers: Headers | undefined, cfg: Config): CanvasCredentials {
     const requestToken = optionalText(headers?.get("x-canvas-token") ?? undefined);
     const requestDomainRaw = optionalText(headers?.get("x-canvas-domain") ?? undefined);

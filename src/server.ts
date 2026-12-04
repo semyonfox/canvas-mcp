@@ -32,7 +32,6 @@ const DESTRUCTIVE_NAMES = new Set([
     "canvas_revert_page_revision",
 ]);
 
-/** get and list tools only issue Canvas reads, which tests/server.test.ts pins */
 export function isReadOnlyTool(tool: Pick<ToolDef, "name">): boolean {
     return READ_ONLY_PREFIXES.some((prefix) => tool.name.startsWith(prefix));
 }
@@ -47,9 +46,7 @@ function humaniseToolName(name: string): string {
 
 function defaultAnnotations(tool: ToolDef): ToolAnnotations {
     const readOnly = isReadOnlyTool(tool);
-    // MCP treats an omitted destructive hint conservatively. Only affirm that
-    // a tool is non-destructive when it is actually read-only; updates and
-    // state changes must not accidentally opt callers out of confirmation UX.
+    // MCP treats an omitted destructive hint conservatively, preserving confirmation for writes
     const destructiveHint = readOnly
         ? false
         : DESTRUCTIVE_NAMES.has(tool.name)
@@ -88,14 +85,8 @@ function errorResult(error: unknown) {
     return { content: [{ type: "text" as const, text: message }], isError: true };
 }
 
-/**
- * Builds a fresh MCP server for one request. `createMcpHandler` calls this
- * factory once per exchange in the 2026-07-28 era, keeping Canvas credentials
- * and HTTP request state out of long-lived MCP sessions.
- */
 export interface CanvasMcpServerOptions {
     uploadRoots?: readonly string[];
-    /** registers create, update, delete, submit and message tools; off by default */
     enableWrites?: boolean;
 }
 

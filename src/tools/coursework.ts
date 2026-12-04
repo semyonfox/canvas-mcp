@@ -52,7 +52,6 @@ const plannerSubmissionSchema = z.looseObject({
     redo_request: z.boolean().optional(),
 });
 
-// planner items are validated loosely: anything not submittable is dropped
 const plannerItemSchema = z.looseObject({
     course_id: idString.optional(),
     context_name: z.string().optional(),
@@ -82,11 +81,7 @@ const missingAssignmentSchema = z.looseObject({
 
 type PlannerFlags = z.infer<typeof plannerSubmissionSchema>;
 
-/**
- * Canvas sets these flags independently, so one row can be graded and missing (a missing-submission
- * policy scores it) or graded with a redo request (a reassign). The first matching rule wins, and
- * anything the student still owes outranks graded or submitted.
- */
+// Canvas can score missing work or reassign graded work, so obligations take precedence.
 const STATUS_RULES: ReadonlyArray<readonly [CourseworkStatus, (flags: PlannerFlags, pastDue: boolean) => boolean]> = [
     ["excused", (flags) => flags.excused === true],
     ["redo_requested", (flags) => flags.redo_request === true],

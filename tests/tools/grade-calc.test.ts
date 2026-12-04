@@ -53,7 +53,6 @@ describe("grade calculation", () => {
             group({ id: "labs", weight: 40, items: [item("a", 10, 9)] }),
             group({ id: "exam", weight: 60, items: [item("e", 100, null)] }),
         ];
-        // 36 + 60x = 70 -> x = 34/60
         expect(neededOnRemaining(groups, true, 70)).toBeCloseTo(34 / 60);
         expect(neededOnRemaining([group({ items: [item("a", 10, 9)] })], false, 70)).toBeNull();
     });
@@ -110,7 +109,6 @@ describe("canvas_get_my_grade_breakdown", () => {
         });
         expect(body.what_if_applied).toEqual(["Lab 2"]);
         expect(body.what_if_not_found).toEqual(["999"]);
-        // labs are now 19/20 = 95% -> 38 points of weight; 38 + 60x = 70
         expect(body.target).toEqual({ target_percent: 70, needed_percent_on_remaining: 53.33, status: "reachable" });
     });
 });

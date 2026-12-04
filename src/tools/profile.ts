@@ -35,9 +35,6 @@ export const profileTools: ToolDef[] = [
         },
     },
 
-    // ============================================================
-    // EDUCATOR / ADMINISTRATOR TOOLS
-    // ============================================================
     {
         name: "canvas_update_user_profile",
         description: "Update a user's profile. Requires educator permissions.",

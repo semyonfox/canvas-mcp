@@ -117,9 +117,6 @@ export const pageTools: ToolDef[] = [
         },
     },
 
-    // ============================================================
-    // EDUCATOR / ADMINISTRATOR TOOLS
-    // ============================================================
     {
         name: "canvas_create_page",
         description: "Create a new page in a course. Requires educator permissions.",

@@ -170,9 +170,6 @@ export const gradeTools: ToolDef[] = [
         },
     },
 
-    // ============================================================
-    // ADMIN / EDUCATOR TOOLS
-    // ============================================================
     {
         name: "canvas_submit_grade",
         description: "Grade a student's submission for an assignment. Requires educator permissions.",

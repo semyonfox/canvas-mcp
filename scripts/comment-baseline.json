@@ -1,0 +1,21 @@
+{
+  "scripts/check-file-size.mjs": 1,
+  "scripts/verify-tools.mjs": 1,
+  "src/canvas/client.ts": 11,
+  "src/config.ts": 1,
+  "src/index.ts": 2,
+  "src/server.ts": 3,
+  "src/tools/canvas-id.ts": 1,
+  "src/tools/coursework.ts": 3,
+  "src/tools/feedback.ts": 4,
+  "src/tools/files.ts": 1,
+  "src/tools/grade-calc.ts": 5,
+  "src/tools/notifications.ts": 2,
+  "src/tools/quizzes.ts": 2,
+  "src/tools/submissions.ts": 4,
+  "src/tools/types.ts": 4,
+  "src/tools/upload-source.ts": 2,
+  "tests/server.test.ts": 1,
+  "tests/tools/coursework.test.ts": 1,
+  "tests/tools/file-submission.test.ts": 1
+}

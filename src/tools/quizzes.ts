@@ -173,7 +173,6 @@ export const quizTools: ToolDef[] = [
                         kept_score: submission?.kept_score ?? null,
                         latest_score: submission?.score ?? null,
                         points_possible: quiz.points_possible ?? null,
-                        // canvas uses null, "always" or "until_after_last_attempt"
                         results_hidden: quiz.hide_results ?? "never",
                         ...(submission?.workflow_state === "untaken" && submission.end_at ? { attempt_ends_at: submission.end_at } : {}),
                         ...(quiz.locked_for_user && quiz.lock_explanation ? { lock_explanation: quiz.lock_explanation } : {}),
@@ -209,9 +208,6 @@ export const quizTools: ToolDef[] = [
         },
     },
 
-    // ============================================================
-    // EDUCATOR / ADMINISTRATOR TOOLS
-    // ============================================================
     {
         name: "canvas_create_quiz",
         description: "Create a quiz in a course. Requires educator permissions.",

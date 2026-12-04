@@ -109,7 +109,6 @@ describe("module tools", () => {
         expect(result.content[0].text).toBeTruthy();
     });
 
-    // admin / educator tools
     it("canvas_create_module posts to the modules endpoint", async () => {
         const post = vi.fn().mockResolvedValue({ id: 20, name: "New Module" });
         const tool = findTool("canvas_create_module");

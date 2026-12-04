@@ -16,7 +16,6 @@ export interface HttpServerOptions {
 }
 
 export interface CanvasHttpServer extends Server {
-    /** Closes modern per-request exchanges and subscription streams. */
     closeMcpHandler(): Promise<void>;
 }
 
@@ -55,11 +54,7 @@ function setCorsHeaders(res: ServerResponse, origin: string): void {
     res.setHeader("vary", "Origin");
 }
 
-/**
- * Creates the Node HTTP shell around the SDK's dual-era MCP handler. The MCP
- * handler itself owns protocol-version, metadata, and Mcp-Method/Mcp-Name
- * validation; this shell owns endpoint routing and HTTP boundary hardening.
- */
+// ADR-0001
 export function createCanvasHttpServer(cfg: Config, options: HttpServerOptions = {}): CanvasHttpServer {
     const handler = createMcpHandler(
         (ctx) => {
@@ -77,8 +72,6 @@ export function createCanvasHttpServer(cfg: Config, options: HttpServerOptions =
             });
         },
         {
-            // Retain the safe, per-request 2025 compatibility path while
-            // serving 2026-07-28 as the primary protocol revision.
             legacy: "stateless",
             responseMode: "auto",
             ...(options.onError ? { onerror: options.onError } : {}),

@@ -36,7 +36,6 @@ export function hasUploadSource(args: UploadSourceArgs): boolean {
     return args.file_path !== undefined || args.content_base64 !== undefined;
 }
 
-/** reads exactly one of file_path or content_base64 into memory */
 export async function readUploadSource(args: UploadSourceArgs, uploadRoots: readonly string[]): Promise<UploadFile> {
     if ((args.file_path === undefined) === (args.content_base64 === undefined)) {
         throw new Error("Provide exactly one of file_path or content_base64.");
@@ -80,8 +79,7 @@ async function readAllowedPath(
         throw new Error(`file_path does not exist or is not readable: ${filePath}`);
     }
 
-    // a symlink can point anywhere, so the check runs on the resolved path,
-    // and hidden segments below a root (.ssh, .env, .config) stay off limits
+    // check the resolved path because a symlink can escape an allowlisted root
     const allowed = await Promise.all(uploadRoots.map(async (root) => {
         const realRoot = await realpath(root).catch(() => undefined);
         if (!realRoot) return false;

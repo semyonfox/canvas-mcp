@@ -37,7 +37,7 @@
     "build": "tsc",
     "start": "node dist/index.js --http",
     "dev": "tsx watch src/index.ts --http",
-    "check": "node scripts/check-file-size.mjs --all && pnpm test && pnpm typecheck && pnpm build",
+    "check": "node scripts/check-file-size.mjs --all && node scripts/check-comments.mjs && pnpm test && pnpm typecheck && pnpm build",
     "prepare": "git config core.hooksPath .githooks || exit 0",
     "prepack": "pnpm build",
     "test": "vitest run",
@@ -55,6 +55,7 @@
   "devDependencies": {
     "@modelcontextprotocol/client": "^2.4.0",
     "@types/node": "^22.20.7",
+    "rolldown": "1.2.15",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"

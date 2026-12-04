@@ -47,9 +47,6 @@ export const notificationTools: ToolDef[] = [
         },
     },
 
-    // ============================================================
-    // EDUCATOR / ADMINISTRATOR TOOLS
-    // ============================================================
     {
         name: "canvas_dismiss_account_notification",
         description: "Dismiss an account-level notification banner by ID. Requires educator permissions.",

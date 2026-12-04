@@ -77,13 +77,7 @@ export function summariseSubmission(submission: Record<string, unknown> | null):
 
 const fileMetaSchema = z.looseObject({ filename: z.string().optional(), size: z.number().optional() });
 
-/**
- * pair requested file ids with submission attachments. Canvas copies a file onto the
- * submission under a new id when it sits outside the user's submissions folder or was
- * already submitted (Attachment.copy_attachments_to_submissions_folder). The copy keeps
- * filename and size but gets a new id and a renamed display_name, and the API does not
- * expose the root_attachment_id link, so an unmatched id falls back to filename + size.
- */
+// ADR-0002
 export async function matchAttachments(
     canvas: CanvasClient,
     requestedIds: readonly string[],
@@ -95,7 +89,6 @@ export async function matchAttachments(
     const copied: Record<string, string> = {};
     for (const id of requestedIds) {
         if (attachments.some((attached) => attached.id === id)) continue;
-        // a failed lookup (deleted file, no access) leaves the id reported as missing
         const meta = knownFiles.get(id) ?? await canvas
             .get<unknown>(`/api/v1/files/${id}`)
             .then((body) => fileMetaSchema.safeParse(body).data)
@@ -161,7 +154,6 @@ function extensionOf(filename: string): string {
     return filename.includes(".") ? filename.slice(filename.lastIndexOf(".") + 1).toLowerCase() : "";
 }
 
-// fail before uploading or submitting anything Canvas would refuse
 async function preflightSubmission(
     canvas: CanvasClient,
     assignmentPath: string,
@@ -412,9 +404,6 @@ export const submissionTools: ToolDef[] = [
             return jsonResult(result);
         },
     },
-    // ============================================================
-    // EDUCATOR / ADMINISTRATOR TOOLS
-    // ============================================================
     {
         name: "canvas_grade_submission",
         description: "Grade a student's submission for an assignment. Requires educator permissions.",

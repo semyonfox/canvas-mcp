@@ -49,9 +49,6 @@ export const courseTools: ToolDef[] = [
         },
     },
 
-    // ============================================================
-    // EDUCATOR / ADMINISTRATOR TOOLS
-    // ============================================================
     {
         name: "canvas_create_course",
         description: "Create a new course in an account. Requires admin permissions.",
