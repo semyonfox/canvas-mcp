@@ -57,6 +57,7 @@ function splitList(value: string | undefined): string[] {
         .filter(Boolean);
 }
 
+// the client interpolates this value into HTTPS URLs, so return only the host and optional port
 export function normaliseCanvasDomain(raw: string): string {
     const value = raw.trim();
     if (!value) throw new Error("Canvas domain must not be empty.");
@@ -162,6 +163,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
 }
 
 // ADR-0001
+// keep header and environment credentials paired so callers cannot redirect a fallback token
 export function resolveCanvasCredentials(headers: Headers | undefined, cfg: Config): CanvasCredentials {
     const requestToken = optionalText(headers?.get("x-canvas-token") ?? undefined);
     const requestDomainRaw = optionalText(headers?.get("x-canvas-domain") ?? undefined);

@@ -55,9 +55,11 @@ function setCorsHeaders(res: ServerResponse, origin: string): void {
 }
 
 // ADR-0001
+// the SDK validates MCP metadata and protocol headers. Host and origin checks belong here
 export function createCanvasHttpServer(cfg: Config, options: HttpServerOptions = {}): CanvasHttpServer {
     const handler = createMcpHandler(
         (ctx) => {
+            // keep the Canvas client within one exchange so credentials cannot carry over to another caller
             let canvas: CanvasClient | undefined;
             const getCanvasClient = (): CanvasClient => {
                 if (!canvas) {
@@ -72,6 +74,7 @@ export function createCanvasHttpServer(cfg: Config, options: HttpServerOptions =
             });
         },
         {
+            // keep 2025 clients stateless too so credentials stay scoped to each request
             legacy: "stateless",
             responseMode: "auto",
             ...(options.onError ? { onerror: options.onError } : {}),

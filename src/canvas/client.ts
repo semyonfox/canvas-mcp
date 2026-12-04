@@ -298,6 +298,7 @@ export class CanvasClient {
         }
     }
 
+    // route Canvas API traffic through one queue per client to avoid flooding the tenant
     private async send(url: string, init: () => RequestInit): Promise<Response> {
         await this.acquireRequestSlot();
         try {
