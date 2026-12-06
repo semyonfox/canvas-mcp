@@ -1,6 +1,6 @@
 {
   "name": "@semyonfox/canvas-mcp",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Read-only by default MCP server for Canvas LMS, for students using their own access token",
   "license": "MIT",
   "type": "module",
