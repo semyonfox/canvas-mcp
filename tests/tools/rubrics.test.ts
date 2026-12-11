@@ -47,11 +47,8 @@ describe("rubric tools", () => {
             { course_id: 10, rubric_id: 3 },
             { canvas: fakeCanvas({ get }) },
         );
-        expect(get).toHaveBeenCalledWith(
-            "/api/v1/courses/10/rubrics/3",
-            expect.any(Object),
-        );
-        expect(result.content[0].text).toContain("Presentation Rubric");
+        expect(get).toHaveBeenCalledWith("/api/v1/courses/10/rubrics/3", {});
+        expect(result.structuredContent).toEqual({ id: 3, title: "Presentation Rubric" });
     });
 
     it("canvas_get_rubric passes include and style when provided", async () => {

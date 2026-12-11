@@ -40,8 +40,12 @@ describe("grade tools", () => {
             { limit: 2 },
             { canvas: fakeCanvas({ collectPaginated: collect }) },
         );
-        const parsed = JSON.parse(result.content[0].text) as unknown[];
-        expect(parsed).toHaveLength(2);
+        const kept = [
+            { id: 1, course_id: 1, grades: { final_score: 1 } },
+            { id: 2, course_id: 2, grades: { final_score: 2 } },
+        ];
+        expect(JSON.parse(result.content[0].text)).toEqual(kept);
+        expect(result.structuredContent).toEqual(kept);
     });
 
     it("canvas_get_grading_standards calls collectPaginated for course grading standards", async () => {
@@ -53,11 +57,10 @@ describe("grade tools", () => {
             { course_id: 42 },
             { canvas: fakeCanvas({ collectPaginated: collect }) },
         );
-        expect(collect).toHaveBeenCalledWith(
-            "/api/v1/courses/42/grading_standards",
-            expect.any(Object),
-        );
-        expect(result.content[0].text).toContain("Letter Grade");
+        expect(collect).toHaveBeenCalledWith("/api/v1/courses/42/grading_standards", { per_page: 100 });
+        expect(result.structuredContent).toEqual([
+            { id: 3, title: "Letter Grade", grading_scheme: [{ name: "A", value: 0.94 }] },
+        ]);
     });
 
     it("canvas_submit_grade calls put with grade payload", async () => {

@@ -29,13 +29,21 @@ describe("CanvasClient.get", () => {
         expect((init.headers as Headers).get("accept")).toBe("application/json+canvas-string-ids");
     });
 
-    it("serializes query params", async () => {
+    it("serializes query params and repeats array fields the way Canvas expects", async () => {
         const fetch = mockFetch([{ status: 200, body: [] }]);
         const client = new CanvasClient({ domain: "x.instructure.com", token: "tok", fetch });
-        await client.get("/api/v1/courses", { enrollment_state: "active", per_page: 50 });
-        const [url] = fetch.mock.calls[0];
-        expect(url).toContain("enrollment_state=active");
-        expect(url).toContain("per_page=50");
+        await client.get("/api/v1/courses", {
+            enrollment_state: "active",
+            per_page: 50,
+            include: ["term", "teachers"],
+            search_term: undefined,
+        });
+        const url = new URL(fetch.mock.calls[0]?.[0] as string);
+        expect(`${url.origin}${url.pathname}`).toBe("https://x.instructure.com/api/v1/courses");
+        expect(url.searchParams.get("enrollment_state")).toBe("active");
+        expect(url.searchParams.get("per_page")).toBe("50");
+        expect(url.searchParams.getAll("include[]")).toEqual(["term", "teachers"]);
+        expect(url.searchParams.has("search_term")).toBe(false);
     });
 
     it("throws CanvasError on 4xx without retry", async () => {
@@ -54,6 +62,22 @@ describe("CanvasClient.get", () => {
         const result = await client.get<{ ok: boolean }>("/api/v1/x");
         expect(result).toEqual({ ok: true });
         expect(fetch).toHaveBeenCalledTimes(2);
+    });
+
+    it("stops retrying a GET after two 5xx responses", async () => {
+        const fetch = mockFetch([
+            { status: 503, body: { error: "down" }, headers: { "retry-after": "0" } },
+            { status: 503, body: { error: "down" }, headers: { "retry-after": "0" } },
+            { status: 503, body: { error: "still down" }, headers: { "retry-after": "0" } },
+            { status: 200, body: { ok: true } },
+        ]);
+        const client = new CanvasClient({ domain: "x.instructure.com", token: "tok", fetch });
+
+        await expect(client.get("/api/v1/x")).rejects.toMatchObject({
+            status: 503,
+            message: expect.stringContaining("still down"),
+        });
+        expect(fetch).toHaveBeenCalledTimes(3);
     });
 
     it("retries 429 GET responses", async () => {
@@ -125,31 +149,62 @@ describe("CanvasClient.post", () => {
     it("keeps at most four Canvas requests in flight", async () => {
         let inFlight = 0;
         let peak = 0;
-        const fetch = vi.fn(async () => {
+        let entered = 0;
+        let markFull: () => void = () => {};
+        const full = new Promise<void>((resolve) => {
+            markFull = resolve;
+        });
+        let release: () => void = () => {};
+        const released = new Promise<void>((resolve) => {
+            release = resolve;
+        });
+        const fetch = vi.fn(() => {
             inFlight += 1;
             peak = Math.max(peak, inFlight);
-            await new Promise((resolve) => setTimeout(resolve, 5));
-            inFlight -= 1;
-            return new Response("{}", { status: 200 });
+            entered += 1;
+            if (entered === 4) markFull();
+            return released.then(() => {
+                inFlight -= 1;
+                return new Response("{}", { status: 200 });
+            });
         });
         const client = new CanvasClient({ domain: "x.instructure.com", token: "tok", fetch });
 
-        await Promise.all(Array.from({ length: 10 }, (_, i) => client.get(`/api/v1/x/${i}`)));
+        const pending = Promise.all(Array.from({ length: 10 }, (_, i) => client.get(`/api/v1/x/${i}`)));
+        await full;
+        expect(inFlight).toBe(4);
+        expect(entered).toBe(4);
+        release();
+        await pending;
         expect(fetch).toHaveBeenCalledTimes(10);
         expect(peak).toBe(4);
+        expect(inFlight).toBe(0);
     });
 
     it("pauses before the next request when the rate-limit budget runs low", async () => {
-        const fetch = vi.fn(async () => new Response("{}", {
-            status: 200,
-            headers: { "x-rate-limit-remaining": "42.5" },
-        }));
-        const client = new CanvasClient({ domain: "x.instructure.com", token: "tok", fetch });
+        vi.useFakeTimers();
+        try {
+            const fetch = vi.fn(async () => new Response("{}", {
+                status: 200,
+                headers: { "x-rate-limit-remaining": "42.5" },
+            }));
+            const client = new CanvasClient({ domain: "x.instructure.com", token: "tok", fetch });
 
-        await client.get("/api/v1/a");
-        const started = Date.now();
-        await client.get("/api/v1/b");
-        expect(Date.now() - started).toBeGreaterThanOrEqual(900);
+            await client.get("/api/v1/a");
+            expect(fetch).toHaveBeenCalledTimes(1);
+            let finished = false;
+            const second = client.get("/api/v1/b").then(() => {
+                finished = true;
+            });
+            await vi.advanceTimersByTimeAsync(999);
+            expect(finished).toBe(false);
+            expect(fetch).toHaveBeenCalledTimes(1);
+            await vi.advanceTimersByTimeAsync(1);
+            await second;
+            expect(fetch).toHaveBeenCalledTimes(2);
+        } finally {
+            vi.useRealTimers();
+        }
     });
 
     it("does not retry failed mutations", async () => {
@@ -179,12 +234,13 @@ describe("CanvasClient.post", () => {
 });
 
 describe("CanvasClient.patch", () => {
-    it("sends PATCH without automatically retrying a mutation", async () => {
-        const fetch = mockFetch([{ status: 200, body: { updated: true } }]);
+    it("does not retry a failed PATCH", async () => {
+        const fetch = mockFetch([{ status: 503, body: { error: "maintenance" } }]);
         const client = new CanvasClient({ domain: "x.instructure.com", token: "tok", fetch });
 
         await expect(client.patch("/api/quiz/v1/courses/1/quizzes/2/items/3", { title: "Updated" }))
-            .resolves.toEqual({ updated: true });
+            .rejects.toMatchObject({ status: 503, message: expect.stringContaining("maintenance") });
+        expect(fetch).toHaveBeenCalledTimes(1);
         expect(fetch.mock.calls[0]?.[1]).toMatchObject({ method: "PATCH" });
     });
 });
@@ -252,5 +308,24 @@ describe("CanvasClient.graphql", () => {
         const fetch = mockFetch([{ status: 200, body: { errors: [{ message: "Field 'nope' doesn't exist" }] } }]);
         const client = new CanvasClient({ domain: "x.instructure.com", token: "tok", fetch });
         await expect(client.graphql("query { nope }")).rejects.toThrow("Canvas GraphQL query failed: Field 'nope' doesn't exist");
+    });
+});
+
+describe("CanvasClient.uploadFile", () => {
+    it("refuses a non-HTTPS upload URL before posting the file bytes", async () => {
+        const fetch = vi.fn(async (url: string) => {
+            if (String(url).startsWith("http://")) throw new Error(`sent bytes to ${url}`);
+            return new Response(JSON.stringify({
+                upload_url: "http://files.example/upload",
+                upload_params: { signature: "sig" },
+            }), { status: 200, headers: { "content-type": "application/json" } });
+        });
+        const client = new CanvasClient({ domain: "x.instructure.com", token: "tok", fetch });
+        const bytes = Uint8Array.from([1, 2, 3, 4]);
+
+        await expect(client.uploadFile("/api/v1/users/self/files", { name: "a.bin", bytes }))
+            .rejects.toThrow("Canvas returned a non-HTTPS upload_url.");
+        expect(fetch).toHaveBeenCalledTimes(1);
+        expect(fetch.mock.calls[0]?.[0]).toBe("https://x.instructure.com/api/v1/users/self/files");
     });
 });

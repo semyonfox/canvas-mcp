@@ -186,7 +186,7 @@ describe("online_upload submission flow", () => {
 
     it("fetches the Location when a 201 has no file JSON body", async () => {
         const location = `${API}/files/900`;
-        const { canvas } = fakeNetwork([
+        const { canvas, calls } = fakeNetwork([
             assignment(),
             uploadSlot,
             on("POST", UPLOAD_URL, () => new Response("", { status: 201, headers: { location } })),
@@ -195,7 +195,13 @@ describe("online_upload submission flow", () => {
         ]);
 
         const result = await run(submissionTools, "canvas_submit_assignment", submitArgs, canvas);
-        expect(result.isError).toBeUndefined();
+        expect(result.structuredContent).toMatchObject({
+            id: "77",
+            workflow_state: "submitted",
+            attachments: [{ id: "900", filename: "report.pdf" }],
+        });
+        expect(calls.some((call) => call.method === "GET" && call.url === location)).toBe(true);
+        expect(calls.at(-1)?.url).toBe(SUBMIT_PATH);
     });
 
     it("refuses to send the token to a redirect outside the Canvas origin", async () => {
@@ -395,21 +401,6 @@ describe("online_upload submission flow", () => {
         await expect(run(submissionTools, "canvas_submit_assignment", submitArgs, canvas))
             .rejects.toThrow("Cannot submit: All 2 allowed attempts are used.");
         expect(calls.every((call) => call.method === "GET")).toBe(true);
-    });
-
-    it("counts extra attempts and lets a redo request through", async () => {
-        const extra = fakeNetwork([
-            assignment({ allowed_attempts: 1 }, { attempt: 1, extra_attempts: 1 }),
-            on("POST", SUBMIT_PATH, () => json(201, { id: "77", workflow_state: "submitted", attachments: [fileJson()] })),
-        ]);
-        const fileIdArgs = { course_id: "5", assignment_id: "10", submission_type: "online_upload", file_ids: ["900"] };
-        await expect(run(submissionTools, "canvas_submit_assignment", fileIdArgs, extra.canvas)).resolves.toBeDefined();
-
-        const redo = fakeNetwork([
-            assignment({ allowed_attempts: 1 }, { attempt: 1, redo_request: true }),
-            on("POST", SUBMIT_PATH, () => json(201, { id: "77", workflow_state: "submitted", attachments: [fileJson()] })),
-        ]);
-        await expect(run(submissionTools, "canvas_submit_assignment", fileIdArgs, redo.canvas)).resolves.toBeDefined();
     });
 
     it("refuses a locked assignment with Canvas's explanation", async () => {

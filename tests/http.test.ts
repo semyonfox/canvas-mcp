@@ -5,6 +5,8 @@ import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/cli
 import { describe, expect, it, vi } from "vitest";
 import { loadConfig, type Config } from "../src/config.js";
 import { createCanvasHttpServer, type CanvasHttpServer } from "../src/http.js";
+import { isReadOnlyTool } from "../src/server.js";
+import { allTools } from "../src/tools/index.js";
 
 interface RunningServer {
     server: CanvasHttpServer;
@@ -124,7 +126,7 @@ describe("Canvas MCP HTTP shell", () => {
             });
             expect(rejectedOrigin.status).toBe(403);
 
-            expect(await requestWithHost(`${url}/health`, "attacker.example.test")).toBeGreaterThanOrEqual(400);
+            expect(await requestWithHost(`${url}/health`, "attacker.example.test")).toBe(403);
         } finally {
             await stopServer(server);
         }
@@ -222,6 +224,107 @@ describe("Canvas MCP HTTP shell", () => {
             await expect(tools.text()).resolves.toContain('"name":"canvas_get_my_profile"');
         } finally {
             await stopServer(server);
+        }
+    });
+
+    it("does not send write calls to Canvas unless writes are enabled", async () => {
+        const credentials = {
+            CANVAS_API_TOKEN: "fixture-token",
+            CANVAS_DOMAIN: "canvas.example.test",
+        };
+        const writes = [
+            ["canvas_submit_assignment", { course_id: "1", assignment_id: "2", submission_type: "online_text_entry", body: "answer" }],
+            ["canvas_delete_file", { file_id: "9" }],
+            ["canvas_send_conversation", { recipients: ["7"], body: "hello" }],
+            ["canvas_grade_submission", { course_id: "1", assignment_id: "2", user_id: "3", posted_grade: "A" }],
+            ["canvas_mark_module_item_read", { course_id: "1", module_id: "2", item_id: "3" }],
+            ["canvas_upload_file", { target: "user", filename: "notes.txt", size: 4 }],
+        ] as const;
+
+        const { server, url } = await startServer(loadConfig(credentials));
+        const localFetch = globalThis.fetch;
+        const canvasFetch = vi.fn(async (request: Request) => {
+            expect(request.headers.get("authorization")).toBe("Bearer fixture-token");
+            return Response.json({
+                id: "9",
+                name: "Ada",
+                deleted: true,
+                upload_url: "https://canvas.example.test/files/slot",
+                upload_params: {},
+            });
+        });
+        vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => {
+            const request = new Request(input, init);
+            const origin = new URL(request.url).origin;
+            if (origin === "https://canvas.example.test") return canvasFetch(request);
+            if (origin === new URL(url).origin) return localFetch(request);
+            throw new Error(`Unexpected outbound request to ${origin}`);
+        });
+        const client = new Client(
+            { name: "canvas-mcp-http-test", version: "1.0.0" },
+            { versionNegotiation: { mode: { pin: "2026-07-28" } } },
+        );
+
+        try {
+            await client.connect(new StreamableHTTPClientTransport(new URL(`${url}/mcp`)));
+            const names = (await client.listTools()).tools.map((tool) => tool.name);
+            expect(names).toHaveLength(allTools.filter(isReadOnlyTool).length);
+            expect(names.filter((name) => !/^canvas_(get|list)_/.test(name))).toEqual([]);
+
+            for (const [name, args] of writes) {
+                let message = "";
+                try {
+                    const result = await client.callTool({ name, arguments: { ...args } });
+                    message = result.isError ? `error result ${JSON.stringify(result.content)}` : "call succeeded";
+                } catch (error) {
+                    message = error instanceof Error ? error.message : String(error);
+                }
+                expect({ name, message, canvasCalls: canvasFetch.mock.calls.length }).toEqual({
+                    name,
+                    message: expect.stringMatching(/not found/i),
+                    canvasCalls: 0,
+                });
+            }
+
+            const profile = await client.callTool({ name: "canvas_get_my_profile", arguments: {} });
+            expect(profile.isError).not.toBe(true);
+            expect(canvasFetch.mock.calls.map((call) => `${call[0].method} ${call[0].url}`)).toEqual([
+                "GET https://canvas.example.test/api/v1/users/self/profile",
+            ]);
+        } finally {
+            vi.unstubAllGlobals();
+            await client.close();
+            await stopServer(server);
+        }
+
+        const enabled = await startServer(loadConfig({ ...credentials, CANVAS_ENABLE_WRITES: "true" }));
+        const enabledFetch = globalThis.fetch;
+        const enabledCanvas = vi.fn(async (request: Request) => {
+            expect(request.headers.get("authorization")).toBe("Bearer fixture-token");
+            return Response.json({ id: "9", deleted: true });
+        });
+        vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => {
+            const request = new Request(input, init);
+            const origin = new URL(request.url).origin;
+            if (origin === "https://canvas.example.test") return enabledCanvas(request);
+            if (origin === new URL(enabled.url).origin) return enabledFetch(request);
+            throw new Error(`Unexpected outbound request to ${origin}`);
+        });
+        const writing = new Client(
+            { name: "canvas-mcp-http-test", version: "1.0.0" },
+            { versionNegotiation: { mode: { pin: "2026-07-28" } } },
+        );
+        try {
+            await writing.connect(new StreamableHTTPClientTransport(new URL(`${enabled.url}/mcp`)));
+            const result = await writing.callTool({ name: "canvas_delete_file", arguments: { file_id: "9" } });
+            expect(result.isError).not.toBe(true);
+            expect(enabledCanvas.mock.calls.map((call) => `${call[0].method} ${call[0].url}`)).toEqual([
+                "DELETE https://canvas.example.test/api/v1/files/9",
+            ]);
+        } finally {
+            vi.unstubAllGlobals();
+            await writing.close();
+            await stopServer(enabled.server);
         }
     });
 });

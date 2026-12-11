@@ -93,7 +93,7 @@ describe("Canvas MCP v2 server", () => {
         });
         expect(
             toolList.tools.find((tool) => tool.name === "canvas_update_page")?.annotations?.destructiveHint,
-        ).not.toBe(false);
+        ).toBeUndefined();
 
         const result = await connection.client.callTool({ name: "canvas_get_my_profile", arguments: {} });
         expect(result.isError).not.toBe(true);
@@ -117,14 +117,93 @@ describe("Canvas MCP v2 server", () => {
 
         expect(names).toHaveLength(allTools.filter(isReadOnlyTool).length);
         expect(names).toContain("canvas_list_my_coursework");
-        expect(names).not.toContain("canvas_submit_assignment");
-        expect(names).not.toContain("canvas_send_conversation");
-        expect(names).not.toContain("canvas_mark_module_item_read");
+        expect(names.filter((name) => !/^canvas_(get|list)_/.test(name))).toEqual([]);
         expect(readOnly.client.getInstructions()).toContain("read-only");
 
         const readWrite = await createModernClient(vi.fn(), { enableWrites: true });
         closeables.push(readWrite);
         expect((await readWrite.client.listTools()).tools).toHaveLength(allTools.length);
+    });
+
+    it("rejects write calls without contacting Canvas, and issues them only when writes are enabled", async () => {
+        const canvasFetch = vi.fn(async () => new Response(JSON.stringify({
+            id: "9",
+            name: "Ada",
+            deleted: true,
+            upload_url: "https://canvas.example.test/files/slot",
+            upload_params: {},
+        }), { status: 200, headers: { "content-type": "application/json" } }));
+        const blocked = await createModernClient(canvasFetch);
+        closeables.push(blocked);
+
+        const writes = [
+            ["canvas_submit_assignment", { course_id: "1", assignment_id: "2", submission_type: "online_text_entry", body: "answer" }],
+            ["canvas_delete_file", { file_id: "9" }],
+            ["canvas_send_conversation", { recipients: ["7"], body: "hello" }],
+            ["canvas_grade_submission", { course_id: "1", assignment_id: "2", user_id: "3", posted_grade: "A" }],
+            ["canvas_mark_module_item_read", { course_id: "1", module_id: "2", item_id: "3" }],
+            ["canvas_mark_submission_read", { course_id: "1", assignment_id: "2" }],
+            ["canvas_upload_file", { target: "user", filename: "notes.txt", size: 4 }],
+            ["canvas_create_announcement", { course_id: "1", title: "Hi", message: "There" }],
+            ["canvas_start_quiz_attempt", { course_id: "1", quiz_id: "2" }],
+            ["canvas_delete_page", { course_id: "1", page_url_or_id: "home" }],
+            ["canvas_update_my_settings", { manual_mark_as_read: true }],
+            ["canvas_post_submission_comment", { course_id: "1", assignment_id: "2", comment: "thanks" }],
+        ] as const;
+
+        for (const [name, args] of writes) {
+            let message = "";
+            try {
+                const result = await blocked.client.callTool({ name, arguments: { ...args } });
+                message = result.isError ? `error result ${JSON.stringify(result.content)}` : "call succeeded";
+            } catch (error) {
+                message = error instanceof Error ? error.message : String(error);
+            }
+            expect({ name, message, canvasCalls: canvasFetch.mock.calls.length }).toEqual({
+                name,
+                message: expect.stringMatching(/not found/i),
+                canvasCalls: 0,
+            });
+        }
+
+        const profile = await blocked.client.callTool({ name: "canvas_get_my_profile", arguments: {} });
+        expect(profile.isError).not.toBe(true);
+        expect(canvasFetch.mock.calls.map((call) => `${call[1]?.method} ${call[0]}`)).toEqual([
+            "GET https://canvas.example.test/api/v1/users/self/profile",
+        ]);
+
+        const enabled = await createModernClient(canvasFetch, { enableWrites: true });
+        closeables.push(enabled);
+        const issued = [
+            ["canvas_delete_file", { file_id: "9" }, "DELETE", "https://canvas.example.test/api/v1/files/9"],
+            ["canvas_send_conversation", { recipients: ["7"], body: "hello" }, "POST", "https://canvas.example.test/api/v1/conversations"],
+            ["canvas_grade_submission", { course_id: "1", assignment_id: "2", user_id: "3", posted_grade: "A" }, "PUT", "https://canvas.example.test/api/v1/courses/1/assignments/2/submissions/3"],
+            ["canvas_mark_module_item_read", { course_id: "1", module_id: "2", item_id: "3" }, "POST", "https://canvas.example.test/api/v1/courses/1/modules/2/items/3/mark_read"],
+            ["canvas_mark_submission_read", { course_id: "1", assignment_id: "2" }, "PUT", "https://canvas.example.test/api/v1/courses/1/assignments/2/submissions/self/read"],
+            ["canvas_upload_file", { target: "user", filename: "notes.txt", size: 4 }, "POST", "https://canvas.example.test/api/v1/users/self/files"],
+            ["canvas_create_announcement", { course_id: "1", title: "Hi", message: "There" }, "POST", "https://canvas.example.test/api/v1/courses/1/discussion_topics"],
+            ["canvas_start_quiz_attempt", { course_id: "1", quiz_id: "2" }, "POST", "https://canvas.example.test/api/v1/courses/1/quizzes/2/submissions"],
+            ["canvas_delete_page", { course_id: "1", page_url_or_id: "home" }, "DELETE", "https://canvas.example.test/api/v1/courses/1/pages/home"],
+            ["canvas_update_my_settings", { manual_mark_as_read: true }, "PUT", "https://canvas.example.test/api/v1/users/self/settings"],
+            ["canvas_post_submission_comment", { course_id: "1", assignment_id: "2", comment: "thanks" }, "PUT", "https://canvas.example.test/api/v1/courses/1/assignments/2/submissions/self"],
+        ] as const;
+
+        for (const [name, args, method, url] of issued) {
+            canvasFetch.mockClear();
+            const result = await enabled.client.callTool({ name, arguments: { ...args } });
+            const headers = canvasFetch.mock.calls[0]?.[1]?.headers as Headers | undefined;
+            expect({
+                name,
+                isError: result.isError === true,
+                calls: canvasFetch.mock.calls.map((call) => `${call[1]?.method} ${call[0]}`),
+                authorization: headers?.get("authorization") ?? null,
+            }).toEqual({
+                name,
+                isError: false,
+                calls: [`${method} ${url}`],
+                authorization: "Bearer test-token",
+            });
+        }
     });
 });
 
