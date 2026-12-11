@@ -47,11 +47,8 @@ describe("quiz tools", () => {
             { course_id: 10, quiz_id: 5 },
             { canvas: fakeCanvas({ get }) },
         );
-        expect(get).toHaveBeenCalledWith(
-            "/api/v1/courses/10/quizzes/5",
-            expect.any(Object),
-        );
-        expect(result.content[0].text).toContain("Final Exam");
+        expect(get).toHaveBeenCalledWith("/api/v1/courses/10/quizzes/5", {});
+        expect(result.structuredContent).toEqual({ id: 5, title: "Final Exam" });
     });
 
     it("canvas_list_my_quiz_submissions reads Canvas's quiz_submissions response wrapper", async () => {

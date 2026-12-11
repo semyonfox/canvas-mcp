@@ -112,11 +112,8 @@ describe("page tools", () => {
             { course_id: 10, page_url_or_id: "week-1", revision_id: 2 },
             { canvas: fakeCanvas({ get }) },
         );
-        expect(get).toHaveBeenCalledWith(
-            "/api/v1/courses/10/pages/week-1/revisions/2",
-            expect.any(Object),
-        );
-        expect(result.content[0].text).toContain("Week 1 v2");
+        expect(get).toHaveBeenCalledWith("/api/v1/courses/10/pages/week-1/revisions/2", {});
+        expect(result.structuredContent).toEqual({ revision_id: 2, title: "Week 1 v2", body: "<p>updated</p>" });
     });
 
     it("canvas_create_page posts a new page with title and optional fields", async () => {

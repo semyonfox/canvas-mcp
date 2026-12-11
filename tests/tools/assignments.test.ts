@@ -28,7 +28,12 @@ describe("assignment tools", () => {
     });
 
     it("canvas_list_assignments leaves out the LTI secure_params blob in both result forms", async () => {
-        const collect = vi.fn().mockResolvedValue([{ id: "10", name: "Essay 1", secure_params: "eyJhbGciOi.jwt" }]);
+        const collect = vi.fn().mockResolvedValue([{
+            id: "10",
+            name: "Essay 1",
+            secure_params: "eyJhbGciOi.jwt",
+            context_image: "https://canvas.example/course.png",
+        }]);
         const result = await findTool("canvas_list_assignments").handler(
             { course_id: "5" },
             { canvas: fakeCanvas({ collectPaginated: collect }) },
@@ -44,11 +49,8 @@ describe("assignment tools", () => {
             { course_id: 5, assignment_id: 20 },
             { canvas: fakeCanvas({ get }) },
         );
-        expect(get).toHaveBeenCalledWith(
-            "/api/v1/courses/5/assignments/20",
-            expect.any(Object),
-        );
-        expect(result.content[0].text).toContain("Midterm");
+        expect(get).toHaveBeenCalledWith("/api/v1/courses/5/assignments/20", {});
+        expect(result.structuredContent).toEqual({ id: 20, name: "Midterm" });
     });
 
     it("canvas_list_assignment_groups calls collectPaginated for a course", async () => {
