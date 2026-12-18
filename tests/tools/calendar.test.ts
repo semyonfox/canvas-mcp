@@ -76,6 +76,25 @@ describe("calendar tools", () => {
         expect(parsed[0].type).toBe("event");
     });
 
+    it("canvas_list_upcoming_events keeps an event that starts inside the window even when it ends later", async () => {
+        vi.useFakeTimers();
+        vi.setSystemTime(Date.parse("2026-10-21T12:00:00Z"));
+        try {
+            const collect = vi.fn().mockResolvedValue([
+                { id: 1, type: "event", start_at: "2026-10-22T15:00:00Z", end_at: "2026-11-20T15:00:00Z" },
+                { id: 2, type: "event", start_at: "2026-12-01T15:00:00Z", end_at: "2026-12-01T16:00:00Z" },
+                { id: 3, type: "assignment", due_at: "2026-10-21T08:00:00-06:00" },
+                { id: 4, type: "event", end_at: "2026-10-20T12:00:00Z" },
+            ]);
+            const tool = findTool("canvas_list_upcoming_events");
+            const result = await tool.handler({ days: 7 }, { canvas: fakeCanvas({ collectPaginated: collect }) });
+            const parsed = JSON.parse(result.content[0].text) as Array<{ id: number }>;
+            expect(parsed.map((event) => event.id)).toEqual([1, 3]);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
     it("canvas_list_upcoming_events applies limit after filtering", async () => {
         const collect = vi.fn().mockResolvedValue([
             { id: 1, type: "assignment" },

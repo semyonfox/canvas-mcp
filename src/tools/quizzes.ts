@@ -95,15 +95,13 @@ export const quizTools: ToolDef[] = [
             include: z.array(z.enum(["submission", "quiz", "user"])).optional(),
         }),
         handler: async (args, { canvas }) => {
-            const response = await canvas.get<{ quiz_submissions?: unknown[] } | unknown[]>(
-                `/api/v1/courses/${args.course_id}/quizzes/${args.quiz_id}/submissions`,
-                {
-                    ...(args.include ? { include: args.include } : {}),
-                },
-            );
-            const submissions = Array.isArray(response)
-                ? response
-                : response?.quiz_submissions ?? [];
+            const path = `/api/v1/courses/${args.course_id}/quizzes/${args.quiz_id}/submissions`;
+            const query = { ...(args.include ? { include: args.include } : {}) };
+            if (typeof canvas.collectPaginated === "function") {
+                return jsonResult(await canvas.collectPaginated(path, { per_page: 100, ...query }, "quiz_submissions"));
+            }
+            const response = await canvas.get<{ quiz_submissions?: unknown[] } | unknown[]>(path, query);
+            const submissions = Array.isArray(response) ? response : response?.quiz_submissions ?? [];
             return jsonResult(submissions);
         },
     },

@@ -3,7 +3,10 @@ import { canvasId } from "./canvas-id.js";
 import type { ToolDef } from "./types.js";
 import type { CanvasClient } from "../canvas/client.js";
 import { jsonResult, textResult } from "./types.js";
+import { matchAttachments } from "./submission-files.js";
 import { hasUploadSource, readUploadSource, uploadSourceFields } from "./upload-source.js";
+
+export { matchAttachments };
 
 const canvasUserId = z.union([z.literal("self"), canvasId]);
 const submissionStudentId = z.union([z.literal("self"), z.literal("all"), canvasId]);
@@ -73,39 +76,6 @@ export function summariseSubmission(submission: Record<string, unknown> | null):
             }];
         }),
     };
-}
-
-const fileMetaSchema = z.looseObject({ filename: z.string().optional(), size: z.number().optional() });
-
-// ADR-0002
-// Canvas can assign copies new IDs and hides the original ID, so match copies by filename and size
-export async function matchAttachments(
-    canvas: CanvasClient,
-    requestedIds: readonly string[],
-    attachments: readonly SubmissionAttachment[],
-    knownFiles: ReadonlyMap<string, { filename?: string; size?: number }> = new Map(),
-): Promise<{ missing: string[]; copied: Record<string, string> }> {
-    const unclaimed = attachments.filter((attached) => !requestedIds.includes(attached.id));
-    const missing: string[] = [];
-    const copied: Record<string, string> = {};
-    for (const id of requestedIds) {
-        if (attachments.some((attached) => attached.id === id)) continue;
-        // report the attachment as missing if its metadata is unavailable, including on access denial
-        const meta = knownFiles.get(id) ?? await canvas
-            .get<unknown>(`/api/v1/files/${id}`)
-            .then((body) => fileMetaSchema.safeParse(body).data)
-            .catch(() => undefined);
-        const index = meta?.filename !== undefined && meta.size !== undefined
-            ? unclaimed.findIndex((attached) => attached.filename === meta.filename && attached.size === meta.size)
-            : -1;
-        if (index === -1) {
-            missing.push(id);
-            continue;
-        }
-        const [copy] = unclaimed.splice(index, 1);
-        if (copy) copied[id] = copy.id;
-    }
-    return { missing, copied };
 }
 
 export interface AttemptStatus {
@@ -350,7 +320,19 @@ export const submissionTools: ToolDef[] = [
             });
             // the create response normally lists attachments; re-read once if it does not
             if (!Array.isArray(submission?.attachments)) {
-                submission = await canvas.get<Record<string, unknown>>(`${base}/submissions/self`);
+                const accepted = { ...summariseSubmission(submission), previous_attempt: before.used };
+                try {
+                    submission = await canvas.get<Record<string, unknown>>(`${base}/submissions/self`);
+                } catch (error) {
+                    const reason = error instanceof Error ? error.message : "the submission could not be read";
+                    return {
+                        ...jsonResult({
+                            error: `Canvas accepted the submission but reading it back failed (${reason}). Do not submit again unless you mean to use another attempt.`,
+                            submission: accepted,
+                        }),
+                        isError: true,
+                    };
+                }
             }
             const summary = { ...summariseSubmission(submission), previous_attempt: before.used };
             const { missing, copied } = await matchAttachments(canvas, fileIds, summary.attachments, knownFiles);

@@ -1,6 +1,7 @@
 import { z } from "zod";
-import { CanvasError } from "./errors.js";
-import { parseNextLink } from "./pagination.js";
+import { CanvasError, canvasFailureDetail } from "./errors.js";
+import { canonicalCanvasUrl, pageIdentity, parseNextLink } from "./pagination.js";
+import { redactSecrets } from "../redact.js";
 
 export type FetchLike = typeof fetch;
 
@@ -119,7 +120,7 @@ export class CanvasClient {
     async graphql(query: string, variables: Record<string, unknown> = {}): Promise<unknown> {
         const body = await this.post<{ data?: unknown; errors?: unknown }>("/api/graphql", { query, variables });
         if (body && Array.isArray(body.errors) && body.errors.length > 0) {
-            const message = extractCanvasMessage(body.errors) ?? "unknown error";
+            const message = canvasFailureDetail(body.errors) ?? "unknown error";
             throw new CanvasError(502, `Canvas GraphQL query failed: ${message}`, { body: body.errors });
         }
         return body?.data ?? null;
@@ -218,36 +219,39 @@ export class CanvasClient {
     }
 
     async *getPaginated<T>(path: string, query?: Query): AsyncIterable<T[]> {
-        let res = await this.request(path, { method: "GET", ...(query !== undefined ? { query } : {}) });
-        const visited = new Set([this.buildUrl(path, query)]);
-        while (true) {
-            const batch = await readJsonOrNull<T[]>(res);
-            if (batch === null) return;
-            if (!Array.isArray(batch)) {
-                throw new CanvasError(502, "Canvas pagination response must be an array.");
-            }
-            yield batch;
-            const next = parseNextLink(res.headers.get("link"));
-            if (!next) return;
-            if (visited.has(next)) {
-                throw new CanvasError(502, "Canvas pagination link repeats a previous page.");
-            }
-            visited.add(next);
-            res = await this.requestAbsolute(next, "pagination link");
-        }
+        yield* this.pages(path, query, arrayPage<T>);
     }
 
-    async collectPaginated<T>(path: string, query?: Query): Promise<T[]> {
+    async collectPaginated<T>(path: string, query?: Query, field?: string): Promise<T[]> {
         const all: T[] = [];
-        for await (const batch of this.getPaginated<T>(path, query)) all.push(...batch);
+        const read = field === undefined ? arrayPage<T> : (body: unknown) => fieldPage<T>(body, field);
+        for await (const batch of this.pages(path, query, read)) all.push(...batch);
         return all;
     }
 
+    private async *pages<T>(path: string, query: Query | undefined, read: (body: unknown) => T[]): AsyncIterable<T[]> {
+        let res = await this.request(path, { method: "GET", ...(query !== undefined ? { query } : {}) });
+        const first = this.canvasUrl(this.buildUrl(path, query), "pagination link");
+        const visited = new Set([pageIdentity(first)]);
+        while (true) {
+            const body = await readJsonOrNull<unknown>(res);
+            if (body === null) return;
+            yield read(body);
+            const next = parseNextLink(res.headers.get("link"));
+            if (!next) return;
+            const url = this.canvasUrl(next, "pagination link");
+            const identity = pageIdentity(url);
+            if (visited.has(identity)) throw new CanvasError(502, "Canvas pagination link repeats a previous page.");
+            visited.add(identity);
+            res = await this.requestAbsolute(url.toString(), "pagination link");
+        }
+    }
+
     private async requestAbsolute(url: string, label: string): Promise<Response> {
-        this.assertCanvasOrigin(url, label);
+        const target = this.canvasUrl(url, label).toString();
         const headers = new Headers({ authorization: `Bearer ${this.token}`, accept: CANVAS_ACCEPT_HEADER });
         const init = (): RequestInit => ({ method: "GET", headers, signal: AbortSignal.timeout(this.timeoutMs) });
-        const res = await this.fetchWithRetries(url, init, true);
+        const res = await this.fetchWithRetries(target, init, true);
         if (!res.ok) {
             throw await this.toCanvasError(res, `${label} fetch`);
         }
@@ -283,18 +287,33 @@ export class CanvasClient {
         init: () => RequestInit,
         retryServerErrors: boolean,
     ): Promise<Response> {
-        for (let attempt = 0; ; attempt += 1) {
-            const res = await this.send(url, init);
-            // Canvas refuses a throttled request before running it, so even a write is safe to resend
-            if (await isThrottled(res)) {
-                if (attempt >= MAX_THROTTLE_RETRIES) return res;
-                await res.body?.cancel();
-                await sleep(retryDelayMs(res, attempt, THROTTLE_RETRY_BASE_DELAY_MS));
+        let throttleAttempts = 0;
+        let serverAttempts = 0;
+        for (;;) {
+            let res: Response;
+            try {
+                res = await this.send(url, init);
+            } catch (error) {
+                if (!retryServerErrors || serverAttempts >= MAX_READ_RETRIES || !isRetryableNetworkError(error)) {
+                    const detail = error instanceof Error ? redactSecrets(error.message) : "";
+                    throw new CanvasError(502, `Canvas request failed before a response.${detail ? ` ${detail}` : ""}`);
+                }
+                serverAttempts += 1;
+                await sleep(Math.min(RETRY_BASE_DELAY_MS * 2 ** (serverAttempts - 1), MAX_RETRY_DELAY_MS));
                 continue;
             }
-            if (!retryServerErrors || !isServerError(res.status) || attempt >= MAX_READ_RETRIES) return res;
+            // Canvas refuses a throttled request before running it, so even a write is safe to resend
+            if (await isThrottled(res)) {
+                if (throttleAttempts >= MAX_THROTTLE_RETRIES) return res;
+                throttleAttempts += 1;
+                await res.body?.cancel();
+                await sleep(retryDelayMs(res, throttleAttempts - 1, THROTTLE_RETRY_BASE_DELAY_MS));
+                continue;
+            }
+            if (!retryServerErrors || !isServerError(res.status) || serverAttempts >= MAX_READ_RETRIES) return res;
+            serverAttempts += 1;
             await res.body?.cancel();
-            await sleep(retryDelayMs(res, attempt, RETRY_BASE_DELAY_MS));
+            await sleep(retryDelayMs(res, serverAttempts - 1, RETRY_BASE_DELAY_MS));
         }
     }
 
@@ -332,21 +351,18 @@ export class CanvasClient {
     }
 
     // the bearer token must only ever travel to the configured Canvas origin
-    private assertCanvasOrigin(url: string, label: string): void {
-        let next: URL;
-        try {
-            next = new URL(url);
-        } catch {
-            throw new CanvasError(502, `Canvas ${label} is invalid.`);
-        }
+    private canvasUrl(raw: string, label: string): URL {
+        const next = canonicalCanvasUrl(raw, this.baseUrl);
+        if (!next) throw new CanvasError(502, `Canvas ${label} is invalid.`);
         if (next.origin !== this.baseOrigin) {
             throw new CanvasError(502, `Canvas ${label} points outside the configured Canvas origin.`);
         }
+        return next;
     }
 
     private async toCanvasError(res: Response, operation: string): Promise<CanvasError> {
         const body = await safeBody(res);
-        const canvasMessage = extractCanvasMessage(body) ?? (res.statusText || `HTTP ${res.status}`);
+        const canvasMessage = canvasFailureDetail(body) ?? (res.statusText || `HTTP ${res.status}`);
         return new CanvasError(res.status, `Canvas ${operation} failed: ${canvasMessage}`, { body });
     }
 
@@ -414,7 +430,39 @@ async function readJsonOrNull<T>(res: Response): Promise<T | null> {
     if (res.status === 204 || res.status === 205) return null;
     const text = await res.text();
     if (text.trim().length === 0) return null;
-    return JSON.parse(text) as T;
+    try {
+        return JSON.parse(text) as T;
+    } catch {
+        throw new CanvasError(502, "Canvas returned a response that is not valid JSON.");
+    }
+}
+
+function arrayPage<T>(body: unknown): T[] {
+    if (!Array.isArray(body)) throw new CanvasError(502, "Canvas pagination response must be an array.");
+    return body as T[];
+}
+
+function fieldPage<T>(body: unknown, field: string): T[] {
+    const wrapped = Array.isArray(body) || body === null || typeof body !== "object"
+        ? body
+        : Object.getOwnPropertyDescriptor(body, field)?.value;
+    if (!Array.isArray(wrapped)) {
+        throw new CanvasError(502, `Canvas pagination response must be an array or include ${field}.`);
+    }
+    return wrapped as T[];
+}
+
+function isRetryableNetworkError(error: unknown): boolean {
+    if (!(error instanceof Error) || error.name === "AbortError" || error.name === "TimeoutError") return false;
+    const cause = error.cause;
+    if (!cause || typeof cause !== "object" || !("code" in cause)) return false;
+    const code = cause.code;
+    return code === "ECONNRESET"
+        || code === "ECONNREFUSED"
+        || code === "ETIMEDOUT"
+        || code === "EAI_AGAIN"
+        || code === "UND_ERR_SOCKET"
+        || code === "UND_ERR_CONNECT_TIMEOUT";
 }
 
 async function safeBody(res: Response): Promise<unknown> {
@@ -429,34 +477,6 @@ async function safeBody(res: Response): Promise<unknown> {
     } catch {
         return undefined;
     }
-}
-
-function extractCanvasMessage(body: unknown): string | undefined {
-    return findCanvasMessage(body);
-}
-
-function findCanvasMessage(value: unknown): string | undefined {
-    if (typeof value === "string") return value.trim() || undefined;
-    if (!value || typeof value !== "object") return undefined;
-
-    if (Array.isArray(value)) {
-        for (const item of value) {
-            const message = findCanvasMessage(item);
-            if (message) return message;
-        }
-        return undefined;
-    }
-
-    const record = value as Record<string, unknown>;
-    for (const key of ["message", "error"]) {
-        const message = findCanvasMessage(record[key]);
-        if (message) return message;
-    }
-    for (const nested of Object.values(record)) {
-        const message = findCanvasMessage(nested);
-        if (message) return message;
-    }
-    return undefined;
 }
 
 function sleep(ms: number): Promise<void> {

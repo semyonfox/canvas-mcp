@@ -3,6 +3,7 @@ import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { CanvasClient } from "./canvas/client.js";
 import { loadConfig, resolveCanvasCredentials } from "./config.js";
 import { createCanvasHttpServer } from "./http.js";
+import { type LogLevel, writeLog } from "./log.js";
 import { createCanvasMcpServer, SERVER_NAME, SERVER_VERSION } from "./server.js";
 
 const USAGE = `Usage: canvas-mcp [--http]
@@ -29,12 +30,10 @@ if (unknown.length > 0) {
 }
 
 const cfg = loadConfig();
-const levels = { debug: 0, info: 1, warn: 2, error: 3 } as const;
 
 // stdout carries the protocol in stdio mode, so logs always go to stderr
-function log(level: keyof typeof levels, event: Record<string, unknown>): void {
-    if (levels[level] < levels[cfg.logLevel]) return;
-    console.error(JSON.stringify({ level, ...event }));
+function log(level: LogLevel, event: Record<string, unknown>): void {
+    writeLog(level, event, cfg.logLevel);
 }
 
 if (args.includes("--http")) {

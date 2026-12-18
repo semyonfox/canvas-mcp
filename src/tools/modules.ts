@@ -1,7 +1,25 @@
 import { z } from "zod";
+import type { CanvasClient } from "../canvas/client.js";
 import { canvasId } from "./canvas-id.js";
 import type { ToolDef } from "./types.js";
 import { jsonResult } from "./types.js";
+
+async function withOmittedItems(
+    canvas: CanvasClient,
+    courseId: string,
+    mod: Record<string, unknown>,
+    include: readonly string[] | undefined,
+): Promise<Record<string, unknown>> {
+    if (Array.isArray(mod.items)) return mod;
+    if (mod.items_count === 0) return { ...mod, items: [] };
+    const id = mod.id;
+    if (typeof id !== "string" && typeof id !== "number") return mod;
+    const items = await canvas.collectPaginated(`/api/v1/courses/${courseId}/modules/${id}/items`, {
+        per_page: 100,
+        ...(include?.includes("content_details") ? { include: ["content_details"] } : {}),
+    });
+    return { ...mod, items };
+}
 
 export const moduleTools: ToolDef[] = [
     {
@@ -14,7 +32,7 @@ export const moduleTools: ToolDef[] = [
             search_term: z.string().optional(),
         }),
         handler: async (args, { canvas }) => {
-            const modules = await canvas.collectPaginated(
+            const modules = await canvas.collectPaginated<Record<string, unknown>>(
                 `/api/v1/courses/${args.course_id}/modules`,
                 {
                     per_page: 100,
@@ -22,7 +40,9 @@ export const moduleTools: ToolDef[] = [
                     ...(args.search_term ? { search_term: args.search_term } : {}),
                 },
             );
-            return jsonResult(modules);
+            if (!args.include?.includes("items")) return jsonResult(modules);
+            const filled = await Promise.all(modules.map((mod) => withOmittedItems(canvas, args.course_id, mod, args.include)));
+            return jsonResult(filled);
         },
     },
     {
