@@ -85,11 +85,12 @@ describe("calendar tools", () => {
                 { id: 2, type: "event", start_at: "2026-12-01T15:00:00Z", end_at: "2026-12-01T16:00:00Z" },
                 { id: 3, type: "assignment", due_at: "2026-10-21T08:00:00-06:00" },
                 { id: 4, type: "event", end_at: "2026-10-20T12:00:00Z" },
+                { id: 5, type: "event", all_day: true, start_at: "2026-10-21T00:00:00Z", end_at: "2026-10-21T00:00:00Z" },
             ]);
             const tool = findTool("canvas_list_upcoming_events");
             const result = await tool.handler({ days: 7 }, { canvas: fakeCanvas({ collectPaginated: collect }) });
             const parsed = JSON.parse(result.content[0].text) as Array<{ id: number }>;
-            expect(parsed.map((event) => event.id)).toEqual([1, 3]);
+            expect(parsed.map((event) => event.id)).toEqual([1, 3, 5]);
         } finally {
             vi.useRealTimers();
         }

@@ -335,7 +335,20 @@ export const submissionTools: ToolDef[] = [
                 }
             }
             const summary = { ...summariseSubmission(submission), previous_attempt: before.used };
-            const { missing, copied } = await matchAttachments(canvas, fileIds, summary.attachments, knownFiles);
+            let matched: Awaited<ReturnType<typeof matchAttachments>>;
+            try {
+                matched = await matchAttachments(canvas, fileIds, summary.attachments, knownFiles);
+            } catch (error) {
+                const reason = error instanceof Error ? error.message : "the attachments could not be checked";
+                return {
+                    ...jsonResult({
+                        error: `Canvas accepted the submission but checking its attachments failed (${reason}). Do not submit again unless you mean to use another attempt.`,
+                        submission: summary,
+                    }),
+                    isError: true,
+                };
+            }
+            const { missing, copied } = matched;
             const copiedNote = Object.keys(copied).length > 0
                 ? { copied_file_ids: copied, copied_note: "Canvas attached a copy of these files under new ids, as it does for files already used in a submission." }
                 : {};

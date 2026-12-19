@@ -12,6 +12,11 @@ describe("logs", () => {
         expect(line).not.toContain("abcdefghijKLMNOP");
     });
 
+    it("keeps a line valid JSON when it redacts a bearer token", () => {
+        const line = formatLogLine("error", { error: "sent Bearer abcdefghijklmnopqrstuvwxyz", status: 401 });
+        expect(JSON.parse(line)).toMatchObject({ error: "sent Bearer [redacted]", status: 401 });
+    });
+
     it("drops lines below the configured level", () => {
         const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
         writeLog("info", { msg: "ready", token: "1234~abcdefghijKLMNOP" }, "warn");

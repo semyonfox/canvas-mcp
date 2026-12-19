@@ -32,6 +32,19 @@ describe("Canvas error text", () => {
         expect((error as Error).message).not.toContain("unauthorized");
     });
 
+    it("reports validation messages Canvas sends as plain strings", async () => {
+        const cases: Array<[unknown, string]> = [
+            [{ errors: ["assignment is locked"] }, "assignment is locked"],
+            [{ errors: { name: ["cannot be blank"] } }, "cannot be blank"],
+            [{ errors: { name: "is too long" } }, "is too long"],
+        ];
+        for (const [body, expected] of cases) {
+            const fetch = vi.fn().mockResolvedValue(json(body, 400));
+            const error = await client(fetch).get("/api/v1/courses/1").catch((cause: unknown) => cause);
+            expect((error as Error).message).toContain(expected);
+        }
+    });
+
     it("redacts a Canvas token echoed in an error message", async () => {
         const fetch = vi.fn().mockResolvedValue(json({
             errors: [{ message: "rejected token 1234~abcdefghijKLMNOP" }],
@@ -241,6 +254,47 @@ describe("submission file checks", () => {
         expect(body.error).toMatch(/accepted the submission/i);
         expect(body.error).toMatch(/do not submit again/i);
         expect(body.error).toContain("temporarily unavailable");
+        expect(body.submission.attempt).toBe(1);
+        expect(fetch.mock.calls.filter((call) => (call[1] as RequestInit | undefined)?.method === "POST")).toHaveLength(1);
+    });
+
+    it("says the submission was accepted when checking a copied attachment fails", async () => {
+        const fetch = vi.fn(async (input: string | URL, init?: RequestInit) => {
+            const method = init?.method ?? "GET";
+            const url = String(input);
+            if (method === "GET" && url.endsWith("/assignments/10")) {
+                return json({ id: "10", submission_types: ["online_upload"], allowed_attempts: -1 });
+            }
+            if (method === "GET" && url.endsWith("/submissions/self")) {
+                return json({ id: "77", attempt: 0, attachments: [] });
+            }
+            if (method === "POST" && url.endsWith("/submissions")) {
+                return json({
+                    id: "77",
+                    workflow_state: "submitted",
+                    attempt: 1,
+                    attachments: [{ id: "901", filename: "essay.pdf", size: 10 }],
+                }, 201);
+            }
+            if (method === "GET" && url.endsWith("/files/900")) {
+                return json({ errors: [{ message: "temporarily unavailable" }] }, 503);
+            }
+            throw new Error(`unexpected ${method} ${url}`);
+        });
+        const tool = submissionTools.find((entry) => entry.name === "canvas_submit_assignment");
+        if (!tool) throw new Error("missing tool");
+        const result = await tool.handler(tool.inputSchema.parse({
+            course_id: "5",
+            assignment_id: "10",
+            submission_type: "online_upload",
+            file_ids: ["900"],
+        }), { canvas: client(fetch) });
+
+        expect(result.isError).toBe(true);
+        const body = result.structuredContent as { error: string; submission: { attempt?: number } };
+        expect(body.error).toMatch(/accepted the submission/i);
+        expect(body.error).toMatch(/do not submit again/i);
+        expect(body.submission.attempt).toBe(1);
         expect(fetch.mock.calls.filter((call) => (call[1] as RequestInit | undefined)?.method === "POST")).toHaveLength(1);
     });
 });

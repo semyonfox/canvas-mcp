@@ -97,12 +97,7 @@ export const quizTools: ToolDef[] = [
         handler: async (args, { canvas }) => {
             const path = `/api/v1/courses/${args.course_id}/quizzes/${args.quiz_id}/submissions`;
             const query = { ...(args.include ? { include: args.include } : {}) };
-            if (typeof canvas.collectPaginated === "function") {
-                return jsonResult(await canvas.collectPaginated(path, { per_page: 100, ...query }, "quiz_submissions"));
-            }
-            const response = await canvas.get<{ quiz_submissions?: unknown[] } | unknown[]>(path, query);
-            const submissions = Array.isArray(response) ? response : response?.quiz_submissions ?? [];
-            return jsonResult(submissions);
+            return jsonResult(await canvas.collectPaginated(path, { per_page: 100, ...query }, "quiz_submissions"));
         },
     },
     {

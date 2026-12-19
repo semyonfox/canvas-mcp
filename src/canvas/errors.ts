@@ -29,11 +29,12 @@ function cleanErrorText(value: string): string | undefined {
     return redacted.length > MAX_ERROR_TEXT ? `${redacted.slice(0, MAX_ERROR_TEXT)}…` : redacted;
 }
 
-function findCanvasMessage(value: unknown): string | undefined {
+function findCanvasMessage(value: unknown, underErrors = false): string | undefined {
+    if (typeof value === "string") return underErrors ? cleanErrorText(value) : undefined;
     if (!value || typeof value !== "object") return undefined;
     if (Array.isArray(value)) {
         for (const item of value) {
-            const message = findCanvasMessage(item);
+            const message = findCanvasMessage(item, underErrors);
             if (message) return message;
         }
         return undefined;
@@ -44,15 +45,15 @@ function findCanvasMessage(value: unknown): string | undefined {
         if (message) return message;
     }
     if (typeof record.error === "string") return cleanErrorText(record.error);
-    const nestedError = record.error ? findCanvasMessage(record.error) : undefined;
+    const nestedError = record.error ? findCanvasMessage(record.error, underErrors) : undefined;
     if (nestedError) return nestedError;
     if ("errors" in record) {
-        const message = findCanvasMessage(record.errors);
+        const message = findCanvasMessage(record.errors, true);
         if (message) return message;
     }
     for (const nested of Object.values(record)) {
-        if (!nested || typeof nested !== "object") continue;
-        const message = findCanvasMessage(nested);
+        if (!nested || (typeof nested !== "object" && !(underErrors && typeof nested === "string"))) continue;
+        const message = findCanvasMessage(nested, underErrors);
         if (message) return message;
     }
     return undefined;

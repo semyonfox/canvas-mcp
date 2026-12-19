@@ -68,7 +68,8 @@ export const calendarTools: ToolDef[] = [
                 const cutoff = now + args.days * 86_400_000;
                 filtered = filtered.filter((event) => {
                     const start = eventInstant(event["start_at"] ?? event["due_at"] ?? event["end_at"]);
-                    const end = eventInstant(event["end_at"] ?? event["due_at"] ?? event["start_at"]);
+                    const lastInstant = eventInstant(event["end_at"] ?? event["due_at"] ?? event["start_at"]);
+                    const end = lastInstant !== undefined && event["all_day"] === true ? lastInstant + 86_400_000 : lastInstant;
                     if (start === undefined && end === undefined) return true;
                     if (end !== undefined && end < now) return false;
                     if (start !== undefined && start > cutoff) return false;

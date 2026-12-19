@@ -54,30 +54,17 @@ describe("quiz tools", () => {
         expect(result.content[0].text).toContain("Final Exam");
     });
 
-    it("canvas_list_my_quiz_submissions reads Canvas's quiz_submissions response wrapper", async () => {
-        const get = vi.fn().mockResolvedValue({ quiz_submissions: [{ id: 1, score: 95 }] });
-        const tool = findTool("canvas_list_my_quiz_submissions");
-        const result = await tool.handler(
-            { course_id: 10, quiz_id: 5 },
-            { canvas: fakeCanvas({ get }) },
-        );
-        expect(get).toHaveBeenCalledWith(
-            "/api/v1/courses/10/quizzes/5/submissions",
-            {},
-        );
-        expect(result.content[0].text).toContain("95");
-    });
-
     it("canvas_list_my_quiz_submissions passes supported include associations", async () => {
-        const get = vi.fn().mockResolvedValue({ quiz_submissions: [] });
+        const collect = vi.fn().mockResolvedValue([]);
         const tool = findTool("canvas_list_my_quiz_submissions");
         await tool.handler(
             { course_id: 10, quiz_id: 5, include: ["submission", "user"] },
-            { canvas: fakeCanvas({ get }) },
+            { canvas: fakeCanvas({ collectPaginated: collect }) },
         );
-        expect(get).toHaveBeenCalledWith(
+        expect(collect).toHaveBeenCalledWith(
             "/api/v1/courses/10/quizzes/5/submissions",
-            { include: ["submission", "user"] },
+            { per_page: 100, include: ["submission", "user"] },
+            "quiz_submissions",
         );
     });
 
