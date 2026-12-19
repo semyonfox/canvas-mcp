@@ -106,4 +106,36 @@ describe("canvas_list_my_coursework", () => {
             filter: ["submittable"],
         }));
     });
+
+    it("does not treat an explicit null due date as the planner placement date", async () => {
+        const rows = [
+            plannerItem(
+                { plannable_id: "9", plannable_date: "2026-09-01T00:00:00Z" },
+                { submitted: false },
+                { title: "Undated lab", due_at: null },
+            ),
+        ];
+        const body = (await run({ status: "all" }, rows, []).result).structuredContent as {
+            items: Array<{ title: string; status: string; due_at: string | null }>;
+        };
+        expect(body.items).toEqual([
+            expect.objectContaining({ title: "Undated lab", status: "not_submitted", due_at: null }),
+        ]);
+    });
+
+    it("compares zoned due times as instants and keeps a date-only due date until that UTC day ends", async () => {
+        const rows = [
+            plannerItem({ plannable_id: "21" }, { submitted: false }, { title: "Offset still open", due_at: "2026-10-21T08:00:00-06:00" }),
+            plannerItem({ plannable_id: "22" }, { submitted: false }, { title: "Date only today", due_at: "2026-10-21" }),
+            plannerItem({ plannable_id: "23" }, { submitted: false }, { title: "Already past", due_at: "2026-10-21T11:00:00Z" }),
+        ];
+        const body = (await run({ status: "all" }, rows, []).result).structuredContent as {
+            items: Array<{ title: string; status: string }>;
+        };
+        expect(Object.fromEntries(body.items.map((row) => [row.title, row.status]))).toEqual({
+            "Offset still open": "not_submitted",
+            "Date only today": "not_submitted",
+            "Already past": "overdue",
+        });
+    });
 });

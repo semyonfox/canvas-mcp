@@ -5,6 +5,12 @@ import { jsonResult } from "./types.js";
 
 const recurringEventScope = z.enum(["one", "all", "following"]);
 
+function eventInstant(value: unknown): number | undefined {
+    if (typeof value !== "string") return undefined;
+    const timestamp = Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T23:59:59.999Z` : value);
+    return Number.isNaN(timestamp) ? undefined : timestamp;
+}
+
 export const calendarTools: ToolDef[] = [
     {
         name: "canvas_list_calendar_events",
@@ -58,12 +64,16 @@ export const calendarTools: ToolDef[] = [
                 filtered = filtered.filter((event) => event["type"] === args.type);
             }
             if (args.days !== undefined) {
-                const cutoff = Date.now() + args.days * 86_400_000;
+                const now = Date.now();
+                const cutoff = now + args.days * 86_400_000;
                 filtered = filtered.filter((event) => {
-                    const when = event["end_at"] ?? event["start_at"] ?? event["due_at"];
-                    if (typeof when !== "string") return true;
-                    const timestamp = Date.parse(when);
-                    return Number.isNaN(timestamp) ? true : timestamp <= cutoff;
+                    const start = eventInstant(event["start_at"] ?? event["due_at"] ?? event["end_at"]);
+                    const lastInstant = eventInstant(event["end_at"] ?? event["due_at"] ?? event["start_at"]);
+                    const end = lastInstant !== undefined && event["all_day"] === true ? lastInstant + 86_400_000 : lastInstant;
+                    if (start === undefined && end === undefined) return true;
+                    if (end !== undefined && end < now) return false;
+                    if (start !== undefined && start > cutoff) return false;
+                    return true;
                 });
             }
             if (args.limit !== undefined) {

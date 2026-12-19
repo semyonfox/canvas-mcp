@@ -92,8 +92,22 @@ const STATUS_RULES: ReadonlyArray<readonly [CourseworkStatus, (flags: PlannerFla
     ["overdue", (_flags, pastDue) => pastDue],
 ];
 
+function dueInstant(dueAt: string): number | undefined {
+    const timestamp = Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(dueAt) ? `${dueAt}T23:59:59.999Z` : dueAt);
+    return Number.isNaN(timestamp) ? undefined : timestamp;
+}
+
+function plannerDueAt(
+    plannable: { due_at?: string | null | undefined } | null | undefined,
+    plannableDate: string | null | undefined,
+): string | null {
+    if (plannable && Object.hasOwn(plannable, "due_at")) return plannable.due_at ?? null;
+    return plannableDate ?? null;
+}
+
 function plannerStatus(flags: PlannerFlags, dueAt: string | null, now: number): CourseworkStatus {
-    const pastDue = dueAt !== null && Date.parse(dueAt) < now;
+    const parsed = dueAt === null ? undefined : dueInstant(dueAt);
+    const pastDue = parsed !== undefined && parsed < now;
     return STATUS_RULES.find(([, matches]) => matches(flags, pastDue))?.[0] ?? "not_submitted";
 }
 
@@ -102,7 +116,7 @@ function plannerToCoursework(raw: unknown, now: number): CourseworkItem | undefi
     if (!parsed.success || !parsed.data.submissions) return undefined;
     const item = parsed.data;
     const flags = parsed.data.submissions;
-    const dueAt = item.plannable?.due_at ?? item.plannable_date ?? null;
+    const dueAt = plannerDueAt(item.plannable, item.plannable_date);
     const assignmentId = item.plannable?.assignment_id
         ?? (item.plannable_type === "assignment" ? item.plannable_id : undefined);
     return {
@@ -145,7 +159,10 @@ function byDueDate(a: CourseworkItem, b: CourseworkItem): number {
     if (a.due_at === b.due_at) return 0;
     if (a.due_at === null) return 1;
     if (b.due_at === null) return -1;
-    return Date.parse(a.due_at) - Date.parse(b.due_at);
+    const aTime = dueInstant(a.due_at);
+    const bTime = dueInstant(b.due_at);
+    if (aTime === undefined || bTime === undefined) return a.due_at < b.due_at ? -1 : 1;
+    return aTime - bTime;
 }
 
 export const courseworkTools: ToolDef[] = [
