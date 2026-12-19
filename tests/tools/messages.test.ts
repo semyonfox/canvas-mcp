@@ -47,11 +47,8 @@ describe("message tools", () => {
             { conversation_id: 5 },
             { canvas: fakeCanvas({ get }) },
         );
-        expect(get).toHaveBeenCalledWith(
-            "/api/v1/conversations/5",
-            expect.any(Object),
-        );
-        expect(result.content[0].text).toContain("Assignment question");
+        expect(get).toHaveBeenCalledWith("/api/v1/conversations/5", { auto_mark_as_read: false });
+        expect(result.structuredContent).toEqual({ id: 5, subject: "Assignment question" });
     });
 
     it("canvas_get_conversation passes optional include", async () => {
@@ -85,11 +82,10 @@ describe("message tools", () => {
             { conversation_id: 5 },
             { canvas: fakeCanvas({ put }) },
         );
-        expect(put).toHaveBeenCalledWith(
-            "/api/v1/conversations/5",
-            expect.objectContaining({ conversation: { workflow_state: "read" } }),
-        );
-        expect(result.content[0].text).toBeTruthy();
+        expect(put).toHaveBeenCalledWith("/api/v1/conversations/5", {
+            conversation: { workflow_state: "read" },
+        });
+        expect(result.structuredContent).toEqual({ id: 5, workflow_state: "read" });
     });
 
     it("canvas_mark_conversation_read passes custom workflow_state", async () => {
@@ -165,11 +161,12 @@ describe("message tools", () => {
             { recipients: ["user_1", "user_2"], body: "Broadcast" },
             { canvas: fakeCanvas({ post }) },
         );
-        expect(post).toHaveBeenCalledWith(
-            "/api/v1/conversations",
-            expect.objectContaining({ bulk_message: true, recipients: ["user_1", "user_2"] }),
-        );
-        expect(result.content[0].text).toBeTruthy();
+        expect(post).toHaveBeenCalledWith("/api/v1/conversations", {
+            recipients: ["user_1", "user_2"],
+            body: "Broadcast",
+            bulk_message: true,
+        });
+        expect(result.structuredContent).toEqual([{ id: 20 }, { id: 21 }]);
     });
 
     it("canvas_send_bulk_messages respects explicit bulk_message false", async () => {

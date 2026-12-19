@@ -20,11 +20,8 @@ describe("submission tools", () => {
             { course_id: 5, assignment_id: 10 },
             { canvas: fakeCanvas({ get }) },
         );
-        expect(get).toHaveBeenCalledWith(
-            "/api/v1/courses/5/assignments/10/submissions/self",
-            expect.any(Object),
-        );
-        expect(result.content[0].text).toContain("graded");
+        expect(get).toHaveBeenCalledWith("/api/v1/courses/5/assignments/10/submissions/self", {});
+        expect(result.structuredContent).toEqual({ id: 101, score: 88, workflow_state: "graded" });
     });
 
     it("canvas_list_my_submissions omits student_ids so Canvas defaults to the caller", async () => {

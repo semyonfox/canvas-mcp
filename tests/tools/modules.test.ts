@@ -34,11 +34,8 @@ describe("module tools", () => {
             { course_id: 10, module_id: 5 },
             { canvas: fakeCanvas({ get }) },
         );
-        expect(get).toHaveBeenCalledWith(
-            "/api/v1/courses/10/modules/5",
-            expect.any(Object),
-        );
-        expect(result.content[0].text).toContain("Intro Module");
+        expect(get).toHaveBeenCalledWith("/api/v1/courses/10/modules/5", {});
+        expect(result.structuredContent).toEqual({ id: 5, name: "Intro Module" });
     });
 
     it("canvas_list_module_items calls collectPaginated for a module", async () => {
@@ -62,11 +59,8 @@ describe("module tools", () => {
             { course_id: 10, module_id: 5, item_id: 99 },
             { canvas: fakeCanvas({ get }) },
         );
-        expect(get).toHaveBeenCalledWith(
-            "/api/v1/courses/10/modules/5/items/99",
-            expect.any(Object),
-        );
-        expect(result.content[0].text).toContain("Quiz 1");
+        expect(get).toHaveBeenCalledWith("/api/v1/courses/10/modules/5/items/99", {});
+        expect(result.structuredContent).toEqual({ id: 99, title: "Quiz 1" });
     });
 
     it("canvas_get_module_item_sequence fetches next/prev navigation", async () => {
@@ -76,11 +70,11 @@ describe("module tools", () => {
             { course_id: 10, asset_type: "Assignment", asset_id: 7 },
             { canvas: fakeCanvas({ get }) },
         );
-        expect(get).toHaveBeenCalledWith(
-            "/api/v1/courses/10/module_item_sequence",
-            expect.objectContaining({ asset_type: "Assignment", asset_id: 7 }),
-        );
-        expect(result.content[0].text).toBeTruthy();
+        expect(get).toHaveBeenCalledWith("/api/v1/courses/10/module_item_sequence", {
+            asset_type: "Assignment",
+            asset_id: 7,
+        });
+        expect(result.structuredContent).toEqual({ items: [], modules: [] });
     });
 
     it("canvas_mark_module_item_read calls post on the mark_read endpoint", async () => {
@@ -90,10 +84,8 @@ describe("module tools", () => {
             { course_id: 10, module_id: 5, item_id: 99 },
             { canvas: fakeCanvas({ post }) },
         );
-        expect(post).toHaveBeenCalledWith(
-            "/api/v1/courses/10/modules/5/items/99/mark_read",
-        );
-        expect(result.content[0].text).toBeTruthy();
+        expect(post).toHaveBeenCalledWith("/api/v1/courses/10/modules/5/items/99/mark_read");
+        expect(result.structuredContent).toEqual({});
     });
 
     it("canvas_mark_module_item_done calls put on the done endpoint", async () => {
@@ -103,10 +95,8 @@ describe("module tools", () => {
             { course_id: 10, module_id: 5, item_id: 99 },
             { canvas: fakeCanvas({ put }) },
         );
-        expect(put).toHaveBeenCalledWith(
-            "/api/v1/courses/10/modules/5/items/99/done",
-        );
-        expect(result.content[0].text).toBeTruthy();
+        expect(put).toHaveBeenCalledWith("/api/v1/courses/10/modules/5/items/99/done");
+        expect(result.structuredContent).toEqual({});
     });
 
     it("canvas_create_module posts to the modules endpoint", async () => {
@@ -145,7 +135,7 @@ describe("module tools", () => {
             { canvas: fakeCanvas({ delete: del }) },
         );
         expect(del).toHaveBeenCalledWith("/api/v1/courses/10/modules/5");
-        expect(result.content[0].text).toBeTruthy();
+        expect(result.structuredContent).toEqual({ id: 5 });
     });
 
     it("canvas_add_module_item posts to the module items endpoint", async () => {
@@ -188,7 +178,7 @@ describe("module tools", () => {
             { canvas: fakeCanvas({ delete: del }) },
         );
         expect(del).toHaveBeenCalledWith("/api/v1/courses/10/modules/5/items/99");
-        expect(result.content[0].text).toBeTruthy();
+        expect(result.structuredContent).toEqual({ id: 99 });
     });
 
     it("canvas_toggle_module_publish puts published flag to module endpoint", async () => {

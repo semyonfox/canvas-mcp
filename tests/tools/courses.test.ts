@@ -31,16 +31,16 @@ describe("course tools", () => {
         const get = vi.fn().mockResolvedValue({ id: 42, name: "CT216" });
         const tool = findTool("canvas_get_course");
         const result = await tool.handler({ course_id: 42 }, { canvas: fakeCanvas({ get }) });
-        expect(get).toHaveBeenCalledWith("/api/v1/courses/42", expect.any(Object));
-        expect(result.content[0].text).toContain("CT216");
+        expect(get).toHaveBeenCalledWith("/api/v1/courses/42", {});
+        expect(result.structuredContent).toEqual({ id: 42, name: "CT216" });
     });
 
     it("canvas_list_sections returns sections for a course", async () => {
         const collect = vi.fn().mockResolvedValue([{ id: 7, name: "Section A" }]);
         const tool = findTool("canvas_list_sections");
         const result = await tool.handler({ course_id: 42 }, { canvas: fakeCanvas({ collectPaginated: collect }) });
-        expect(collect).toHaveBeenCalledWith("/api/v1/courses/42/sections", expect.any(Object));
-        expect(result.content[0].text).toContain("Section A");
+        expect(collect).toHaveBeenCalledWith("/api/v1/courses/42/sections", { per_page: 100 });
+        expect(result.structuredContent).toEqual([{ id: 7, name: "Section A" }]);
     });
 
     it("canvas_create_course posts to account endpoint with course body", async () => {
