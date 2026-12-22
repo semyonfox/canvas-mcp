@@ -49,7 +49,7 @@ export const notificationTools: ToolDef[] = [
 
     {
         name: "canvas_dismiss_account_notification",
-        description: "Dismiss an account-level notification banner by ID. Requires educator permissions.",
+        description: "Dismiss an account-level notification banner by ID.",
         inputSchema: z.object({
             notification_id: canvasId,
         }),
@@ -63,7 +63,7 @@ export const notificationTools: ToolDef[] = [
     {
         name: "canvas_update_notification_preference",
         description:
-            "Update a notification preference for a specific communication channel. Requires educator permissions.",
+            "Update a notification preference for a specific communication channel.",
         inputSchema: z.object({
             channel_id: canvasId,
             notification: z.string().min(1),

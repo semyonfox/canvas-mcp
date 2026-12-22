@@ -4,17 +4,20 @@ Canvas MCP is a v2 MCP server. Keep additions small, testable and faithful to th
 
 ## Add a tool
 
-Copy a neighbouring entry in the right `src/tools/<domain>.ts` file and add a mocked-client test in `tests/tools/<domain>.test.ts` that asserts the Canvas path, the query or body shape and the result. Then add the name to `TOOL_MANIFEST.md` and run `pnpm check`, which CI also runs.
+Copy a neighbouring entry in the right `src/tools/<domain>.ts` file and add a mocked-client test in `tests/tools/<domain>.test.ts` that asserts the Canvas path, the query or body shape and the result. Then add the name to its section in `TOOL_MANIFEST.md`, update the counts and run `pnpm check`, which CI also runs. The counts are the total, read and write numbers near the top of `TOOL_MANIFEST.md` and in three README sentences ("registers its N read tools", "register the N tools" and "lists all N tools").
+
+A new domain needs `src/tools/<domain>.ts` exporting `<domain>Tools`, a `...<domain>Tools,` line in `src/tools/index.ts` and the module count in `TOOL_MANIFEST.md` raised by one.
 
 The "tool registry contract" tests in `tests/server.test.ts` fail if a tool breaks the `canvas_<verb>_<noun>` naming, has no test, is missing from the manifest or the README counts, or takes a Canvas ID that cannot hold a 64-bit decimal string.
 
 - Use `canvasId` for Canvas resource IDs and plain numbers for genuinely numeric fields such as `per_page`, scores or byte sizes.
 - Return JSON with `jsonResult(value)` so clients get both `structuredContent` and a text fallback.
+- Name a tool `canvas_delete_*`, `canvas_bulk_delete_*` or `canvas_revert_*` if it loses data. `src/server.ts` marks those destructive by name so clients ask first.
 - If a tool has unusual semantics, give its `ToolDef` an explicit `title` or MCP annotations and cover them in a server-level test.
 
 ## Read-only default
 
-Only `canvas_get_*` and `canvas_list_*` tools are registered unless `CANVAS_ENABLE_WRITES=true`, so name anything that changes Canvas state (including marking something read) with a verb such as `create`, `update` or `mark`. `tests/server.test.ts` fails if a get or list tool calls a mutating client method.
+Only `canvas_get_*` and `canvas_list_*` tools are registered unless `CANVAS_ENABLE_WRITES=true`, so name anything that changes Canvas state (including marking something read) with a verb such as `create`, `update` or `mark`. `tests/server.test.ts` runs every get and list handler with empty arguments and fails if one calls a mutating client method or never reaches Canvas.
 
 ## File size limit
 
@@ -47,4 +50,6 @@ Preserve the stateless legacy mode unless a deliberate compatibility decision is
 
 ## Releasing
 
-Bump `version` in `package.json` and `SERVER_VERSION` in `src/server.ts` together (a test fails if they differ), merge, then push a tag such as `v0.3.2` on that commit. The release workflow checks the tag matches, runs `pnpm check`, attaches the packed tarball to a GitHub release and publishes to npm through trusted publishing, so no npm token is stored in the repository.
+Bump `version` in `package.json` and `SERVER_VERSION` in `src/server.ts` together (a test fails if they differ), merge, then push a tag such as `v0.3.2` on that commit. The release workflow checks the tag matches, runs `pnpm check`, attaches the packed tarball to a GitHub release and publishes to npm through trusted publishing, so no npm token is stored in the repository. The npm package's trusted publisher must name this repository and `release.yml`.
+
+The GitHub release is created before the npm publish. If the publish fails, delete that release (keep the tag) before re-running the workflow, or it stops at the release step.
