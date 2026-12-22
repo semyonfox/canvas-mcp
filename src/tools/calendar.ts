@@ -15,7 +15,7 @@ export const calendarTools: ToolDef[] = [
     {
         name: "canvas_list_calendar_events",
         description:
-            "List the authenticated user's calendar events (the default type) or assignments. Set type=assignment or type=sub_assignment to retrieve assignment-backed entries; all_events ignores date and undated filters.",
+            "List the authenticated user's calendar events (the default type) or assignments. Set type=assignment or type=sub_assignment to retrieve assignment-backed entries; all_events ignores date and undated filters. With no dates Canvas returns only today, and with no context_codes only the personal calendar, so pass course_<id> codes and a date range for course events.",
         inputSchema: z.object({
             context_codes: z.array(z.string()).max(10).optional(),
             start_date: z.string().optional(),
@@ -256,7 +256,8 @@ export const calendarTools: ToolDef[] = [
     },
     {
         name: "canvas_mark_planner_item_complete",
-        description: "Mark or unmark an item complete on the authenticated user's planner, by planner override ID.",
+        description:
+            "Mark or unmark an item complete on the authenticated user's planner. override_id is planner_override.id from canvas_list_planner_items. Items with no override yet cannot be marked with this tool.",
         inputSchema: z.object({
             override_id: canvasId,
             marked_complete: z.boolean(),

@@ -14,7 +14,8 @@ Use MCP `tools/list` for the authoritative live descriptions, input schemas, tit
 - `canvas_get_conversation` explicitly avoids Canvas's default “mark as read on fetch” behavior.
 - `canvas_upload_file` and `canvas_submit_assignment` (`online_upload`) run Canvas's three-step upload flow, taking bytes from an allowlisted server path (`CANVAS_UPLOAD_ROOTS`) or from the client as base64. `canvas_upload_file` can also hand out an upload slot for the client to post to directly. See the README section on file uploads.
 - `canvas_list_my_coursework` merges planner items with Canvas's missing-submissions list into one status row per assignment, quiz or graded discussion.
-- `canvas_submit_assignment` checks submission type, lock state, attempts left and extensions before submitting. Submitting again is a resubmission: Canvas has no API to edit or delete a submitted file.
+- `canvas_submit_assignment` checks submission type, lock state and attempts left before submitting, and allowed extensions for a file uploaded in the same call. Submitting again is a resubmission: Canvas has no API to edit or delete a submitted file.
+- `canvas_start_quiz_attempt` uses up an attempt and starts any time limit unless `preview` is set. No tool answers or submits a quiz.
 - `canvas_list_my_feedback` is the one tool that uses GraphQL, because it reads unread comment and grade flags without marking anything read. REST's `include[]=read_status` marks submissions read as a side effect.
 - `canvas_get_my_grade_breakdown` is a local calculation; it reports Canvas's own total alongside when the course exposes one.
 - Canvas permissions, not this catalog, determine whether a token may perform a mutating operation. Consult the [official Canvas REST documentation](https://developerdocs.instructure.com/services/canvas) for tenant-specific behavior and permissions.

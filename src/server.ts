@@ -15,23 +15,7 @@ export type CanvasClientProvider = () => CanvasClient;
 const JSON_VALUE_SCHEMA = z.unknown();
 
 const READ_ONLY_PREFIXES = ["canvas_get_", "canvas_list_"];
-const DESTRUCTIVE_NAMES = new Set([
-    "canvas_bulk_delete_announcements",
-    "canvas_delete_announcement",
-    "canvas_delete_assignment",
-    "canvas_delete_calendar_event",
-    "canvas_delete_conversation",
-    "canvas_delete_discussion_topic",
-    "canvas_delete_file",
-    "canvas_delete_module",
-    "canvas_delete_module_item",
-    "canvas_delete_page",
-    "canvas_delete_planner_note",
-    "canvas_delete_quiz",
-    "canvas_delete_quiz_question",
-    "canvas_delete_rubric",
-    "canvas_revert_page_revision",
-]);
+const DESTRUCTIVE_NAME = /^canvas_(bulk_)?(delete|revert)_/;
 
 // the default server registers these prefixes only, so their handlers must never write to Canvas
 export function isReadOnlyTool(tool: Pick<ToolDef, "name">): boolean {
@@ -51,7 +35,7 @@ function defaultAnnotations(tool: ToolDef): ToolAnnotations {
     // only reads can declare destructiveHint false. An omitted hint preserves confirmation for writes
     const destructiveHint = readOnly
         ? false
-        : DESTRUCTIVE_NAMES.has(tool.name)
+        : DESTRUCTIVE_NAME.test(tool.name)
             ? true
             : undefined;
     return {

@@ -67,7 +67,7 @@ export const messageTools: ToolDef[] = [
 
     {
         name: "canvas_send_conversation",
-        description: "Send a new conversation (message) to one or more recipients. Requires educator permissions.",
+        description: "Send a new conversation (message) to one or more recipients.",
         inputSchema: z.object({
             recipients: z.array(z.string()),
             subject: z.string().optional(),
@@ -86,7 +86,7 @@ export const messageTools: ToolDef[] = [
     },
     {
         name: "canvas_reply_to_conversation",
-        description: "Add a reply message to an existing conversation. Requires educator permissions.",
+        description: "Add a reply message to an existing conversation.",
         inputSchema: z.object({
             conversation_id: canvasId,
             body: z.string(),
@@ -126,7 +126,7 @@ export const messageTools: ToolDef[] = [
     },
     {
         name: "canvas_delete_conversation",
-        description: "Delete a conversation by ID. Requires educator permissions.",
+        description: "Delete a conversation from your own inbox. Other participants keep their copy.",
         inputSchema: z.object({
             conversation_id: canvasId,
         }),

@@ -261,8 +261,8 @@ export const submissionTools: ToolDef[] = [
             "only inside CANVAS_UPLOAD_ROOTS) or content_base64 with filename (sent by the client). " +
             "Submitting again is a resubmission: Canvas records a new attempt that replaces the current one for grading and " +
             "keeps earlier attempts in the submission history. There is no way to edit or delete a submitted file, so " +
-            "replacing a file means resubmitting. The submission type, lock state, attempts left and allowed extensions are " +
-            "checked first. The result reports workflow_state, submitted_at, late, attempt and attached files. " +
+            "replacing a file means resubmitting. The submission type, lock state and attempts left are checked first, and " +
+            "allowed extensions for a file uploaded in the same call. The result reports workflow_state, submitted_at, late, attempt and attached files. " +
             "media_recording is not supported.",
         inputSchema: z.object({
             course_id: canvasId,

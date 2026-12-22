@@ -113,7 +113,7 @@ export const fileTools: ToolDef[] = [
             "Send the bytes with file_path (on the MCP server host, inside CANVAS_UPLOAD_ROOTS) or content_base64 + filename. " +
             "For a large file the server cannot read, pass filename + size without bytes to get " +
             "an upload slot instead: POST multipart to upload_url with every upload_params field and the file field last. " +
-            "A 201 response is the file JSON (done); for a 3xx, call this tool again with confirm_location set to the Location header.",
+            "If the response body is the file JSON you are done. Otherwise call this tool again with confirm_location set to the Location header.",
         inputSchema: z.object({
             target: z.enum(["user", "course", "submission", "submission_comment"]),
             course_id: canvasId.optional(),
@@ -122,7 +122,7 @@ export const fileTools: ToolDef[] = [
             size: z.number().int().positive().optional().describe("Byte size, only for requesting an upload slot."),
             parent_folder_path: z.string().optional(),
             on_duplicate: z.enum(["rename", "overwrite"]).default("rename"),
-            confirm_location: z.string().optional().describe("Location header from a 3xx upload-slot response."),
+            confirm_location: z.string().optional().describe("Location header from an upload-slot response without file JSON. The other fields are ignored."),
         }),
         handler: async (args, { canvas, uploadRoots }) => {
             if (args.confirm_location !== undefined) {
@@ -156,7 +156,7 @@ export const fileTools: ToolDef[] = [
                     expires_in_minutes: 30,
                     next_step:
                         `POST multipart/form-data to upload_url with every upload_params field unchanged, then the bytes as "${slot.file_param}" last. ` +
-                        "Do not send the Canvas token there. A 201 body is the finished file; for a 3xx call canvas_upload_file with confirm_location.",
+                        "Do not send the Canvas token there. A body with the file JSON is the finished file. Otherwise call canvas_upload_file with confirm_location set to the Location header.",
                 });
             }
 

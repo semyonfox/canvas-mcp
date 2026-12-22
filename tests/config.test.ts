@@ -11,7 +11,7 @@ describe("loadConfig", () => {
         expect(loadConfig({}).enableWrites).toBe(false);
         expect(loadConfig({ CANVAS_ENABLE_WRITES: "false" }).enableWrites).toBe(false);
         expect(loadConfig({ CANVAS_ENABLE_WRITES: "true" }).enableWrites).toBe(true);
-        expect(() => loadConfig({ CANVAS_ENABLE_WRITES: "yes" })).toThrow();
+        expect(() => loadConfig({ CANVAS_ENABLE_WRITES: "yes" })).toThrow(/^Invalid environment\. CANVAS_ENABLE_WRITES: /);
     });
 
     it("parses and normalises an explicit Canvas deployment", () => {
@@ -66,10 +66,13 @@ describe("loadConfig", () => {
 
     it("requires the default Canvas token and domain as one credential pair", () => {
         expect(() => loadConfig({ CANVAS_API_TOKEN: "tok" })).toThrow(
-            "CANVAS_API_TOKEN and CANVAS_DOMAIN must be configured together",
+            "CANVAS_API_TOKEN and CANVAS_DOMAIN must be configured together. CANVAS_DOMAIN is not set.",
         );
         expect(() => loadConfig({ CANVAS_DOMAIN: "school.example.edu" })).toThrow(
-            "CANVAS_API_TOKEN and CANVAS_DOMAIN must be configured together",
+            "CANVAS_API_TOKEN and CANVAS_DOMAIN must be configured together. CANVAS_API_TOKEN is not set.",
+        );
+        expect(() => loadConfig({ CANVAS_API_TOKEN: "tok", CANVAS_DOMAIN: "https://school.example.edu/courses/1" })).toThrow(
+            /^CANVAS_DOMAIN: .* Use the hostname only/,
         );
     });
 

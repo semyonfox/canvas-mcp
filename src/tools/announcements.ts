@@ -7,7 +7,7 @@ export const announcementTools: ToolDef[] = [
     {
         name: "canvas_list_announcements",
         description:
-            "List announcements across one or more courses. context_codes is required (e.g. ['course_123']). Optionally filter by date range or active_only.",
+            "List announcements across one or more courses. context_codes is required (e.g. ['course_123']). Canvas returns only the last 14 days unless you pass start_date. Optionally filter by end_date or active_only.",
         inputSchema: z.object({
             context_codes: z.array(z.string()),
             start_date: z.string().optional(),

@@ -62,7 +62,12 @@ export function normaliseCanvasDomain(raw: string): string {
     const value = raw.trim();
     if (!value) throw new Error("Canvas domain must not be empty.");
 
-    const url = new URL(value.includes("://") ? value : `https://${value}`);
+    let url: URL;
+    try {
+        url = new URL(value.includes("://") ? value : `https://${value}`);
+    } catch {
+        throw new Error("Canvas domain is not a valid hostname.");
+    }
     if (url.protocol !== "https:") {
         throw new Error("Canvas domain must use HTTPS.");
     }
@@ -107,18 +112,36 @@ function isLoopbackHost(host: string): boolean {
     return host === "localhost" || host === "127.0.0.1" || host === "::1" || host === "[::1]";
 }
 
+function parseEnv(env: Record<string, string | undefined>): z.infer<typeof envSchema> {
+    const parsed = envSchema.safeParse(env);
+    if (parsed.success) return parsed.data;
+    // name the variable instead of printing zod's issue list. Values are left out in case one is a secret
+    const issues = parsed.error.issues.map((issue) => `${issue.path.join(".")}: ${issue.message}`);
+    throw new Error(`Invalid environment. ${issues.join("; ")}`);
+}
+
+function configDomain(variable: string, raw: string): string {
+    try {
+        return normaliseCanvasDomain(raw);
+    } catch (error) {
+        const detail = error instanceof Error ? error.message : "Invalid domain.";
+        throw new Error(`${variable}: ${detail} Use the hostname only, such as your-school.instructure.com.`);
+    }
+}
+
 export function loadConfig(env: Record<string, string | undefined> = process.env): Config {
-    const parsed = envSchema.parse(env);
+    const parsed = parseEnv(env);
     const canvasApiToken = optionalText(parsed.CANVAS_API_TOKEN);
     const rawCanvasDomain = optionalText(parsed.CANVAS_DOMAIN);
-    const canvasDomain = rawCanvasDomain ? normaliseCanvasDomain(rawCanvasDomain) : undefined;
+    const canvasDomain = rawCanvasDomain ? configDomain("CANVAS_DOMAIN", rawCanvasDomain) : undefined;
 
     if (Boolean(canvasApiToken) !== Boolean(canvasDomain)) {
-        throw new Error("CANVAS_API_TOKEN and CANVAS_DOMAIN must be configured together.");
+        const missing = canvasApiToken ? "CANVAS_DOMAIN" : "CANVAS_API_TOKEN";
+        throw new Error(`CANVAS_API_TOKEN and CANVAS_DOMAIN must be configured together. ${missing} is not set.`);
     }
 
     const allowedCanvasDomains = new Set(
-        splitList(parsed.CANVAS_ALLOWED_DOMAINS).map(normaliseCanvasDomain),
+        splitList(parsed.CANVAS_ALLOWED_DOMAINS).map((domain) => configDomain("CANVAS_ALLOWED_DOMAINS", domain)),
     );
 
     const allowRequestCredentials = parsed.CANVAS_ALLOW_REQUEST_CREDENTIALS === "true";

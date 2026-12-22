@@ -118,7 +118,7 @@ export const discussionTools: ToolDef[] = [
     },
     {
         name: "canvas_post_discussion_entry",
-        description: "Post a top-level reply to a discussion topic. Requires educator permissions.",
+        description: "Post a top-level reply to a discussion topic.",
         inputSchema: z.object({
             course_id: canvasId,
             topic_id: canvasId,
@@ -134,7 +134,7 @@ export const discussionTools: ToolDef[] = [
     },
     {
         name: "canvas_reply_to_discussion_entry",
-        description: "Reply to an existing discussion entry. Requires educator permissions.",
+        description: "Reply to an existing discussion entry.",
         inputSchema: z.object({
             course_id: canvasId,
             topic_id: canvasId,

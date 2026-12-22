@@ -369,7 +369,8 @@ export const quizTools: ToolDef[] = [
     },
     {
         name: "canvas_start_quiz_attempt",
-        description: "Start a quiz-taking session. Requires permission to take the quiz.",
+        description:
+            "Start a quiz attempt. Unless preview is true this uses up an attempt and starts any time limit. No tool answers or submits the quiz, so finish it in Canvas.",
         inputSchema: z.object({
             course_id: canvasId,
             quiz_id: canvasId,

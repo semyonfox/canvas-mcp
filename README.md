@@ -85,7 +85,7 @@ That is why this server only registers its 70 read tools by default. Treat the t
 - keep it in your client's config, never in a repository, screenshot or chat
 - use one token per tool, so revoking one doesn't break the others
 
-The server sends the token only to the `CANVAS_DOMAIN` you set. It never forwards it to another host, including pagination links or file-upload storage.
+The server sends the token only to the `CANVAS_DOMAIN` you set (or, on a shared HTTP server, the `X-Canvas-Domain` host from its allowlist). It never forwards it to another host, including pagination links or file-upload storage.
 
 ## Turning on writes
 
@@ -99,7 +99,7 @@ The server is built to stay well inside Canvas's rate limits:
 
 - it runs at most four Canvas requests at once in stdio mode or per HTTP server with a configured token. With request-header credentials, the cap applies per HTTP exchange
 - it pauses when Canvas reports the token's rate-limit budget is running low
-- when Canvas throttles a request (403 "Rate Limit Exceeded" or 429), it backs off and retries up to three times, honouring `Retry-After`
+- when Canvas throttles a request (403 "Rate Limit Exceeded" or 429), it backs off and retries up to three times, honouring `Retry-After` up to five seconds per retry
 - reads that hit a 5xx retry twice with backoff. Writes are never resent after a 5xx, because Canvas may already have applied them
 - list tools follow Canvas pagination, and refuse a page link that repeats or points away from your Canvas host
 
@@ -123,11 +123,11 @@ Canvas identifiers can exceed JavaScript's safe integer range, so pass IDs as de
 | --- | --- | --- |
 | `CANVAS_API_TOKEN` | none | Your Canvas access token. Set together with `CANVAS_DOMAIN`. |
 | `CANVAS_DOMAIN` | none | Canvas HTTPS hostname, such as `your-school.instructure.com`. Not a URL path. |
-| `CANVAS_ENABLE_WRITES` | `false` | `true` registers the tools that change Canvas. |
+| `CANVAS_ENABLE_WRITES` | `false` | `true` registers the tools that change Canvas. Only the exact values `true` and `false` are accepted. |
 | `CANVAS_UPLOAD_ROOTS` | none | Comma-separated absolute directories that `file_path` uploads may read from. Unset disables server-side paths. Only matters with writes on. |
 | `LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error`. Logs go to stderr. |
 
-Discovery and tool listing work without credentials. A tool call fails with a clear message if they are missing.
+Discovery and tool listing work without credentials. A tool call fails with a clear message if both are missing. An invalid value, or only one of the pair, stops the server at startup with a one-line error.
 
 ## Running over HTTP
 
@@ -148,7 +148,7 @@ With request credentials on, a client must send both headers on every Canvas too
 
 The two modes are exclusive. The server refuses to start with `CANVAS_API_TOKEN` and `CANVAS_ALLOW_REQUEST_CREDENTIALS=true` together, so a shared instance can never fall back to the deployer's own Canvas account.
 
-`MCP_ALLOWED_ORIGINS` controls browser CORS only and is not authentication. The HTTP server has no client authentication of its own, so put any non-local deployment behind TLS and an authenticated reverse proxy or a private network.
+Any request with an `Origin` header outside `MCP_ALLOWED_ORIGINS` gets a 403, so browser-based clients need their origin listed. This is not authentication. The HTTP server has no client authentication of its own, so put any non-local deployment behind TLS and an authenticated reverse proxy or a private network.
 
 ### Docker
 
@@ -172,24 +172,37 @@ These need `CANVAS_ENABLE_WRITES=true`.
 
 `canvas_submit_assignment` with `submission_type=online_upload` runs Canvas's whole upload flow and submits in one call. `canvas_upload_file` uploads to your files, course files, or an assignment's submission files. Both take the bytes in one of two ways:
 
-- `file_path` is read on the machine running this server, and only inside `CANVAS_UPLOAD_ROOTS`. Paths are resolved through symlinks, and hidden directories below a root (`.ssh`, `.config`) are refused, so a prompt cannot turn the server into a way to send arbitrary local files to Canvas.
+- `file_path` is read on the machine running this server, and only inside `CANVAS_UPLOAD_ROOTS`. Paths are resolved through symlinks, and hidden files and directories below a root (`.ssh`, `.config`, `.env`) are refused, so a prompt cannot turn the server into a way to send arbitrary local files to Canvas.
 - `content_base64` with `filename` is sent by the client, so it works for a remote server. It suits small files, because an LLM has to emit every byte as tokens.
 
-For a large file on a remote server, call `canvas_upload_file` with `filename` and `size` and no bytes. You get Canvas's signed `upload_url` and `upload_params`. The client posts the file there itself, then passes the resulting file id to `canvas_submit_assignment` as `file_ids`. The signed parameters expire after about 30 minutes and will appear in the client transcript.
+Both are capped at 100 MB.
 
-Submitting again is a resubmission. Canvas records a new attempt that replaces the current one for grading and keeps earlier attempts in the history. There is no API to edit or delete a submitted file. `canvas_submit_assignment` checks the submission type, lock state, attempts left (including extra attempts and redo requests) and allowed extensions before uploading anything. `canvas_post_submission_comment` defaults to your own submission and can attach files.
+For a larger file, or a large file on a remote server, call `canvas_upload_file` with `target=submission`, `filename` and `size` and no bytes. You get Canvas's signed `upload_url` and `upload_params`. The client posts the file there itself. If the response body is not the file JSON, it calls `canvas_upload_file` again with `confirm_location` set to the response's `Location` header. Then it passes the file id to `canvas_submit_assignment` as `file_ids`. The signed parameters expire after about 30 minutes and will appear in the client transcript.
+
+Submitting again is a resubmission. Canvas records a new attempt that replaces the current one for grading and keeps earlier attempts in the history. There is no API to edit or delete a submitted file. `canvas_submit_assignment` checks the submission type, lock state, attempts left (including extra attempts and redo requests) and allowed extensions before uploading anything. Allowed extensions are checked only for a file uploaded in the same call, not for `file_ids`. `canvas_post_submission_comment` defaults to your own submission and can attach files.
 
 `media_recording` submissions (Kaltura) are not supported.
+
+## Troubleshooting
+
+When the server can't start, your client shows it as failed or disconnected, and the reason is on the server's stderr. In Claude Code, `/mcp` shows the server's status, and `claude --debug` prints its stderr. Claude Desktop writes it to `mcp-server-canvas.log` in its logs folder (`~/Library/Logs/Claude` on macOS, `%APPDATA%\Claude\logs` on Windows). You can also run the same command in a terminal with the same environment to see the error directly.
+
+- **`CANVAS_DOMAIN: Canvas domain must be a hostname only`**: use just the hostname, such as `your-school.instructure.com`, not a URL copied from the address bar.
+- **`Invalid environment. CANVAS_ENABLE_WRITES: ...`**: boolean settings take exactly `true` or `false`, and `LOG_LEVEL` takes a lowercase level.
+- **`Invalid access token`** on a tool call: the token is wrong, expired or revoked. Create a new one and update your client's config.
+- **`fetch failed (ENOTFOUND ...)`** on a tool call: the domain doesn't resolve. Check it for typos.
+- **`Canvas returned an HTML error page`**: the domain answers but isn't a Canvas host, such as a university homepage or login page. Use the host you see in the address bar while viewing a course.
 
 ## Developing
 
 ```bash
+corepack enable     # installs the pnpm version pinned in package.json
 pnpm install --frozen-lockfile
-pnpm check          # file size limit, tests, typecheck and build
-pnpm dev            # HTTP server with reload
+pnpm check          # file size and comment limits, tests, typecheck and build
+pnpm dev            # HTTP server with reload, using your shell's environment
 ```
 
-pnpm is pinned in `package.json`. For a representative read-only check against a real Canvas tenant, build and run `node scripts/verify-tools.mjs` with `CANVAS_API_TOKEN` and `CANVAS_DOMAIN` set. Use a test token and treat its output as sensitive.
+Node 26 no longer bundles corepack, so run `npm i -g corepack` first. Nothing reads `.env` automatically. Copy `.env.example` and pass it with `node --env-file=.env dist/index.js --http`. For a representative read-only check against a real Canvas tenant, build and run `node scripts/verify-tools.mjs` with `CANVAS_API_TOKEN` and `CANVAS_DOMAIN` set. Use a test token and treat its output as sensitive.
 
 `pnpm pack` builds the same tarball the release workflow publishes. Releasing is covered in [CONTRIBUTING.md](./CONTRIBUTING.md#releasing).
 

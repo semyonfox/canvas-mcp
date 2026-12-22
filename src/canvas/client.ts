@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { CanvasError, canvasFailureDetail } from "./errors.js";
+import { CanvasError, canvasFailureDetail, networkErrorText, tokenHint } from "./errors.js";
 import { canonicalCanvasUrl, pageIdentity, parseNextLink } from "./pagination.js";
 import { redactSecrets } from "../redact.js";
 
@@ -295,7 +295,7 @@ export class CanvasClient {
                 res = await this.send(url, init);
             } catch (error) {
                 if (!retryServerErrors || serverAttempts >= MAX_READ_RETRIES || !isRetryableNetworkError(error)) {
-                    const detail = error instanceof Error ? redactSecrets(error.message) : "";
+                    const detail = error instanceof Error ? redactSecrets(networkErrorText(error, url)) : "";
                     throw new CanvasError(502, `Canvas request failed before a response.${detail ? ` ${detail}` : ""}`);
                 }
                 serverAttempts += 1;
@@ -363,7 +363,7 @@ export class CanvasClient {
     private async toCanvasError(res: Response, operation: string): Promise<CanvasError> {
         const body = await safeBody(res);
         const canvasMessage = canvasFailureDetail(body) ?? (res.statusText || `HTTP ${res.status}`);
-        return new CanvasError(res.status, `Canvas ${operation} failed: ${canvasMessage}`, { body });
+        return new CanvasError(res.status, `Canvas ${operation} failed: ${canvasMessage}${tokenHint(res.status, canvasMessage)}`, { body });
     }
 
     private buildUrl(path: string, query?: Query): string {
