@@ -144,7 +144,8 @@ export const pageTools: ToolDef[] = [
     },
     {
         name: "canvas_update_page",
-        description: "Update an existing page by URL slug or page_id:<id>. Requires educator permissions.",
+        description:
+            "Update a page by URL slug or page_id:<id>. Canvas creates a new page when the slug matches none, so check the returned url. Requires educator permissions.",
         inputSchema: z.object({
             course_id: canvasId,
             ...pageAddress,

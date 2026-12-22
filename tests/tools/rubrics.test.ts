@@ -91,7 +91,7 @@ describe("rubric tools", () => {
         );
         expect(get).toHaveBeenCalledWith(
             "/api/v1/courses/10/rubrics/3",
-            { include: "assessments" },
+            { include: "assessments", style: "full" },
         );
         expect(result.content[0].text).toContain("Stats Rubric");
     });
@@ -168,12 +168,12 @@ describe("rubric tools", () => {
         const put = vi.fn().mockResolvedValue({ id: 5, title: "Renamed Rubric" });
         const tool = findTool("canvas_update_rubric");
         const result = await tool.handler(
-            { course_id: 10, rubric_id: 5, title: "Renamed Rubric" },
+            { course_id: 10, rubric_id: 5, title: "Renamed Rubric", free_form_criterion_comments: true },
             { canvas: fakeCanvas({ put }) },
         );
         expect(put).toHaveBeenCalledWith(
             "/api/v1/courses/10/rubrics/5",
-            expect.objectContaining({ rubric: expect.objectContaining({ title: "Renamed Rubric" }) }),
+            { rubric: { title: "Renamed Rubric", free_form_criterion_comments: "1" } },
         );
         expect(result.content[0].text).toContain("Renamed Rubric");
     });

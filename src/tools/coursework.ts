@@ -97,10 +97,15 @@ function dueInstant(dueAt: string): number | undefined {
     return Number.isNaN(timestamp) ? undefined : timestamp;
 }
 
+// plannable.due_at is the base date, plannable_date is this student's date after overrides
+const DUE_DATED_TYPES = new Set(["assignment", "quiz", "sub_assignment", "peer_review_sub_assignment"]);
+
 function plannerDueAt(
+    plannableType: string,
     plannable: { due_at?: string | null | undefined } | null | undefined,
     plannableDate: string | null | undefined,
 ): string | null {
+    if (DUE_DATED_TYPES.has(plannableType) && plannableDate !== undefined) return plannableDate;
     if (plannable && Object.hasOwn(plannable, "due_at")) return plannable.due_at ?? null;
     return plannableDate ?? null;
 }
@@ -116,7 +121,7 @@ function plannerToCoursework(raw: unknown, now: number): CourseworkItem | undefi
     if (!parsed.success || !parsed.data.submissions) return undefined;
     const item = parsed.data;
     const flags = parsed.data.submissions;
-    const dueAt = plannerDueAt(item.plannable, item.plannable_date);
+    const dueAt = plannerDueAt(item.plannable_type, item.plannable, item.plannable_date);
     const assignmentId = item.plannable?.assignment_id
         ?? (item.plannable_type === "assignment" ? item.plannable_id : undefined);
     return {

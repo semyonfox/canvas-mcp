@@ -135,7 +135,7 @@ const feedbackQuerySchema = z.object({
 });
 
 // GraphQL reads these flags without marking anything read, which REST's
-// include[]=read_status would do
+// include[]=read_state would do
 const FEEDBACK_QUERY = `
 query MyFeedback($userId: ID!) {
   user(id: $userId) {

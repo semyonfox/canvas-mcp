@@ -20,6 +20,26 @@ export { attemptStatus, matchAttachments };
 const canvasUserId = z.union([z.literal("self"), canvasId]);
 const submissionStudentId = z.union([z.literal("self"), z.literal("all"), canvasId]);
 
+// include[]=read_state makes Canvas mark the submission read, so read tools only take these
+const submissionInclude = z.enum([
+    "submission_history",
+    "submission_comments",
+    "submission_html_comments",
+    "rubric_assessment",
+    "full_rubric_assessment",
+    "assignment",
+    "total_scores",
+    "visibility",
+    "course",
+    "user",
+    "group",
+    "sub_assignment_submissions",
+    "peer_review_submissions",
+    "student_entered_score",
+]);
+
+const PEER_REVIEW_PLANNER_TYPES = new Set(["assessment_request", "peer_review_sub_assignment"]);
+
 export interface SubmissionSummary {
     id: string | undefined;
     assignment_id: string | undefined;
@@ -87,7 +107,7 @@ export const submissionTools: ToolDef[] = [
         inputSchema: z.object({
             course_id: canvasId,
             assignment_id: canvasId,
-            include: z.array(z.string()).optional(),
+            include: z.array(submissionInclude).optional(),
         }),
         handler: async (args, { canvas }) => {
             const submission = await canvas.get(
@@ -108,7 +128,7 @@ export const submissionTools: ToolDef[] = [
             course_id: canvasId,
             student_ids: z.array(submissionStudentId).optional(),
             workflow_state: z.enum(["submitted", "unsubmitted", "graded", "pending_review"]).optional(),
-            include: z.array(z.string()).optional(),
+            include: z.array(submissionInclude).optional(),
         }),
         handler: async (args, { canvas }) => {
             const submissions = await canvas.collectPaginated(
@@ -146,14 +166,16 @@ export const submissionTools: ToolDef[] = [
     {
         name: "canvas_list_peer_reviews_todo",
         description:
-            "List peer-review to-do items for the authenticated student by filtering the user's Canvas to-do list for reviewing items.",
+            "List the authenticated student's incomplete peer reviews from the Canvas planner, from the last 10 years to a year ahead.",
         inputSchema: z.object({}),
         handler: async (_args, { canvas }) => {
-            const todo = await canvas.collectPaginated<Record<string, unknown>>(
-                "/api/v1/users/self/todo",
-                { per_page: 100 },
-            );
-            return jsonResult(todo.filter((item) => item.type === "reviewing"));
+            // the REST to-do list never returns peer reviews, the planner lists them as their own types
+            const items = await canvas.collectPaginated<Record<string, unknown>>("/api/v1/planner/items", {
+                per_page: 100,
+                filter: "incomplete_items",
+                end_date: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString(),
+            });
+            return jsonResult(items.filter((item) => PEER_REVIEW_PLANNER_TYPES.has(String(item.plannable_type))));
         },
     },
     {
@@ -402,7 +424,7 @@ export const submissionTools: ToolDef[] = [
             student_ids: z.array(submissionStudentId).min(1).optional(),
             assignment_ids: z.array(canvasId).optional(),
             workflow_state: z.enum(["submitted", "unsubmitted", "graded", "pending_review"]).optional(),
-            include: z.array(z.string()).optional(),
+            include: z.array(submissionInclude).optional(),
         }),
         handler: async (args, { canvas }) => {
             const submissions = await canvas.collectPaginated(

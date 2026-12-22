@@ -20,6 +20,11 @@ function indexedHash<T>(items: T[]): Record<string, T> {
     return Object.fromEntries(items.map((item, i) => [String(i), item]));
 }
 
+// Canvas compares this flag with the string "1", so a JSON true would store false
+function freeFormComments(value: boolean | undefined): { free_form_criterion_comments?: "1" | "0" } {
+    return value === undefined ? {} : { free_form_criterion_comments: value ? "1" : "0" };
+}
+
 export const rubricTools: ToolDef[] = [
     {
         name: "canvas_list_rubrics",
@@ -74,7 +79,7 @@ export const rubricTools: ToolDef[] = [
         handler: async (args, { canvas }) => {
             const rubric = await canvas.get(
                 `/api/v1/courses/${args.course_id}/rubrics/${args.rubric_id}`,
-                { include: "assessments" },
+                { include: "assessments", style: "full" },
             );
             return jsonResult(rubric);
         },
@@ -108,10 +113,11 @@ export const rubricTools: ToolDef[] = [
             criteria: z.array(rubricCriterion).optional(),
         }),
         handler: async (args, { canvas }) => {
-            const { course_id, criteria, ...fields } = args;
+            const { course_id, criteria, free_form_criterion_comments, ...fields } = args;
             const rubric = await canvas.post(`/api/v1/courses/${course_id}/rubrics`, {
                 rubric: {
                     ...fields,
+                    ...freeFormComments(free_form_criterion_comments),
                     ...(criteria ? {
                         criteria: indexedHash(
                             criteria.map((c: z.infer<typeof rubricCriterion>) => ({ ...c, ratings: indexedHash(c.ratings) })),
@@ -124,7 +130,10 @@ export const rubricTools: ToolDef[] = [
     },
     {
         name: "canvas_update_rubric",
-        description: "Update a rubric in a course. Requires educator permissions.",
+        annotations: { destructiveHint: true },
+        description:
+            "Replace a rubric's title and comment setting. Canvas rebuilds the whole rubric from the request, " +
+            "so this also removes every criterion and resets points to 0. Requires educator permissions.",
         inputSchema: z.object({
             course_id: canvasId,
             rubric_id: canvasId,
@@ -132,10 +141,10 @@ export const rubricTools: ToolDef[] = [
             free_form_criterion_comments: z.boolean().optional(),
         }),
         handler: async (args, { canvas }) => {
-            const { course_id, rubric_id, ...fields } = args;
+            const { course_id, rubric_id, free_form_criterion_comments, ...fields } = args;
             const rubric = await canvas.put(
                 `/api/v1/courses/${course_id}/rubrics/${rubric_id}`,
-                { rubric: fields },
+                { rubric: { ...fields, ...freeFormComments(free_form_criterion_comments) } },
             );
             return jsonResult(rubric);
         },

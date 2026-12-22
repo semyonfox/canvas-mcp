@@ -110,17 +110,39 @@ describe("canvas_list_my_coursework", () => {
     it("does not treat an explicit null due date as the planner placement date", async () => {
         const rows = [
             plannerItem(
-                { plannable_id: "9", plannable_date: "2026-09-01T00:00:00Z" },
+                { plannable_id: "9", plannable_type: "discussion_topic", plannable_date: "2026-09-01T00:00:00Z" },
                 { submitted: false },
-                { title: "Undated lab", due_at: null },
+                { title: "Undated discussion", due_at: null },
             ),
         ];
         const body = (await run({ status: "all" }, rows, []).result).structuredContent as {
             items: Array<{ title: string; status: string; due_at: string | null }>;
         };
         expect(body.items).toEqual([
-            expect.objectContaining({ title: "Undated lab", status: "not_submitted", due_at: null }),
+            expect.objectContaining({ title: "Undated discussion", status: "not_submitted", due_at: null }),
         ]);
+    });
+
+    it("uses the student's overridden due date for assignments, not the base date", async () => {
+        const rows = [
+            plannerItem(
+                { plannable_id: "10", plannable_date: "2026-10-25T23:59:00Z" },
+                { submitted: false },
+                { title: "Extended lab", due_at: "2026-10-18T23:59:00Z" },
+            ),
+            plannerItem(
+                { plannable_id: "11", plannable_date: "2026-10-19T23:59:00Z" },
+                { submitted: false },
+                { title: "Section-only lab", due_at: null },
+            ),
+        ];
+        const body = (await run({ status: "all" }, rows, []).result).structuredContent as {
+            items: Array<{ title: string; status: string; due_at: string | null }>;
+        };
+        expect(body.items).toEqual(expect.arrayContaining([
+            expect.objectContaining({ title: "Extended lab", status: "not_submitted", due_at: "2026-10-25T23:59:00Z" }),
+            expect.objectContaining({ title: "Section-only lab", status: "overdue", due_at: "2026-10-19T23:59:00Z" }),
+        ]));
     });
 
     it("compares zoned due times as instants and keeps a date-only due date until that UTC day ends", async () => {

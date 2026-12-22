@@ -73,7 +73,9 @@ export function courseScore(groups: GradeGroup[], weighted: boolean, fill: numbe
     const included = results.filter((result) => result.percent !== null);
     const totalWeight = included.reduce((sum, result) => sum + result.weight, 0);
     if (totalWeight <= 0) return null;
-    return included.reduce((sum, result) => sum + result.weight * (result.percent ?? 0), 0) / totalWeight;
+    // like Canvas, weights above 100 (extra credit groups) are summed as given, not rescaled
+    const weightedSum = included.reduce((sum, result) => sum + result.weight * (result.percent ?? 0), 0);
+    return weightedSum / Math.min(totalWeight, 100);
 }
 
 // above 1 is out of reach without extra credit, and 0 or below is already secured
