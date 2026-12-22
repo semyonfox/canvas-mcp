@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { CanvasClient } from "./canvas/client.js";
-import { loadConfig, resolveCanvasCredentials } from "./config.js";
+import { type Config, loadConfig, resolveCanvasCredentials } from "./config.js";
 import { createCanvasHttpServer } from "./http.js";
 import { type LogLevel, writeLog } from "./log.js";
 import { createCanvasMcpServer, SERVER_NAME, SERVER_VERSION } from "./server.js";
@@ -16,6 +16,10 @@ Environment:
   CANVAS_API_TOKEN       your Canvas personal access token
   CANVAS_DOMAIN          your Canvas hostname, e.g. your-school.instructure.com
   CANVAS_ENABLE_WRITES   set to true to register tools that change Canvas
+  LOG_LEVEL              debug, info, warn or error (default info)
+  HOST, PORT             --http listen address (default 127.0.0.1:3001)
+
+The README lists every setting: https://github.com/semyonfox/canvas-mcp#configuration
 `;
 
 const args = process.argv.slice(2);
@@ -29,7 +33,13 @@ if (unknown.length > 0) {
     process.exit(2);
 }
 
-const cfg = loadConfig();
+let cfg: Config;
+try {
+    cfg = loadConfig();
+} catch (error) {
+    process.stderr.write(`canvas-mcp: ${error instanceof Error ? error.message : String(error)}\n`);
+    process.exit(1);
+}
 
 // stdout carries the protocol in stdio mode, so logs always go to stderr
 function log(level: LogLevel, event: Record<string, unknown>): void {

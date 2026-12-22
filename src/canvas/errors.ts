@@ -63,3 +63,17 @@ function textField(value: unknown): string | undefined {
     if (typeof value === "string") return cleanErrorText(value);
     return findCanvasMessage(value);
 }
+
+// undici reports only "fetch failed" and keeps the reason, such as ENOTFOUND for a mistyped domain, on cause
+export function networkErrorText(error: Error, url: string): string {
+    const cause = error.cause;
+    const code = cause && typeof cause === "object" && "code" in cause ? cause.code : undefined;
+    return typeof code === "string" ? `${error.message} (${code} from ${new URL(url).host})` : error.message;
+}
+
+// canvas also answers 401 for missing permissions, so only hint when it rejects the token
+export function tokenHint(status: number, message: string): string {
+    return status === 401 && /invalid access token/i.test(message)
+        ? " The token may be wrong, expired or revoked."
+        : "";
+}
