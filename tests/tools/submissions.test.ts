@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { submissionTools } from "../../src/tools/submissions.js";
 import type { CanvasClient } from "../../src/canvas/client.js";
+import { CanvasError } from "../../src/canvas/errors.js";
 
 function findTool(name: string) {
     const tool = submissionTools.find((t) => t.name === name);
@@ -10,6 +11,17 @@ function findTool(name: string) {
 
 function fakeCanvas(overrides: Partial<CanvasClient>): CanvasClient {
     return overrides as unknown as CanvasClient;
+}
+
+const BASE = "/api/v1/courses/5/assignments/10";
+const uploadArgs = { course_id: "5", assignment_id: "10", content_base64: "JVBERg==", filename: "a.pdf" };
+
+function uploadAssignmentGet(files: (path: string) => Promise<unknown> = () => Promise.resolve({})) {
+    return vi.fn((path: string) => {
+        if (path === BASE) return Promise.resolve({ submission_types: ["online_upload"] });
+        if (path === `${BASE}/submissions/self`) return Promise.resolve({});
+        return files(path);
+    });
 }
 
 describe("submission tools", () => {
@@ -193,7 +205,7 @@ describe("submission tools", () => {
         expect(result.content[0].text).toContain("Well done!");
     });
 
-    it("canvas_list_section_submissions calls collectPaginated on section submissions endpoint", async () => {
+    it("canvas_list_section_submissions asks for every student so a teacher does not get only their own", async () => {
         const collect = vi.fn().mockResolvedValue([{ id: 801, user_id: 42, workflow_state: "graded" }]);
         const tool = findTool("canvas_list_section_submissions");
         const result = await tool.handler(
@@ -202,7 +214,7 @@ describe("submission tools", () => {
         );
         expect(collect).toHaveBeenCalledWith(
             "/api/v1/sections/99/students/submissions",
-            expect.objectContaining({ per_page: 100 }),
+            { per_page: 100, student_ids: ["all"] },
         );
         expect(result.content[0].text).toContain("graded");
     });
@@ -211,12 +223,75 @@ describe("submission tools", () => {
         const collect = vi.fn().mockResolvedValue([]);
         const tool = findTool("canvas_list_section_submissions");
         await tool.handler(
-            { section_id: 99, assignment_ids: [10, 11], workflow_state: "submitted" },
+            { section_id: 99, student_ids: ["42"], assignment_ids: [10, 11], workflow_state: "submitted" },
             { canvas: fakeCanvas({ collectPaginated: collect }) },
         );
         expect(collect).toHaveBeenCalledWith(
             "/api/v1/sections/99/students/submissions",
-            expect.objectContaining({ assignment_ids: [10, 11], workflow_state: "submitted" }),
+            expect.objectContaining({ student_ids: ["42"], assignment_ids: [10, 11], workflow_state: "submitted" }),
         );
+    });
+
+    it("canvas_submit_assignment sends a repeated file id once so its copy is not reported missing", async () => {
+        const get = uploadAssignmentGet(() => Promise.resolve({ filename: "a.pdf", size: 4 }));
+        const post = vi.fn().mockResolvedValue({ attachments: [{ id: "950", filename: "a.pdf", size: 4 }] });
+        const result = await findTool("canvas_submit_assignment").handler(
+            { course_id: "5", assignment_id: "10", submission_type: "online_upload", file_ids: ["900", "900"] },
+            { canvas: fakeCanvas({ get, post }) },
+        );
+        expect(post.mock.calls[0]?.[1]).toMatchObject({ submission: { file_ids: ["900"] } });
+        expect(result.isError).toBeUndefined();
+        expect(result.structuredContent).toMatchObject({ copied_file_ids: { "900": "950" } });
+    });
+
+    it("canvas_submit_assignment says the attachment check failed, not that the file is missing, when Canvas throttles", async () => {
+        const get = uploadAssignmentGet(() => Promise.reject(new CanvasError(429, "Canvas GET failed: throttled")));
+        const post = vi.fn().mockResolvedValue({ attachments: [{ id: "950", filename: "a.pdf", size: 4 }] });
+        const result = await findTool("canvas_submit_assignment").handler(
+            { course_id: "5", assignment_id: "10", submission_type: "online_upload", file_ids: ["900"] },
+            { canvas: fakeCanvas({ get, post }) },
+        );
+        expect(result.isError).toBe(true);
+        expect(result.content[0]?.text).toContain("checking its attachments failed");
+    });
+
+    it("canvas_submit_assignment returns the uploaded file id when the submission after it fails", async () => {
+        const uploadFile = vi.fn().mockResolvedValue({ id: "900", filename: "a.pdf", size: 4 });
+        const post = vi.fn().mockRejectedValue(new CanvasError(500, "Canvas POST failed: boom"));
+        const result = await findTool("canvas_submit_assignment").handler(
+            { ...uploadArgs, submission_type: "online_upload" },
+            { canvas: fakeCanvas({ get: uploadAssignmentGet(), post, uploadFile }) },
+        );
+        expect(result.isError).toBe(true);
+        expect(result.structuredContent).toMatchObject({ uploaded_file_id: "900" });
+        expect(result.content[0]?.text).toContain("Pass 900 in file_ids");
+        expect(result.content[0]?.text).toContain("may still have been recorded");
+    });
+
+    it("canvas_post_submission_comment returns the uploaded file id when Canvas rejects the comment", async () => {
+        const uploadFile = vi.fn().mockResolvedValue({ id: "950" });
+        const put = vi.fn().mockRejectedValue(new CanvasError(400, "Canvas PUT failed: attempt is invalid"));
+        const result = await findTool("canvas_post_submission_comment").handler(
+            { ...uploadArgs, comment: "appendix" },
+            { canvas: fakeCanvas({ put, uploadFile }) },
+        );
+        expect(result.isError).toBe(true);
+        expect(result.structuredContent).toMatchObject({ uploaded_file_id: "950" });
+        expect(result.content[0]?.text).not.toContain("may still have been recorded");
+    });
+
+    it("rejects write calls that would change nothing or drop inputs before any request", () => {
+        const grade = findTool("canvas_grade_submission").inputSchema;
+        expect(grade.safeParse({ course_id: "5", assignment_id: "10", user_id: "42" }).success).toBe(false);
+
+        const comment = findTool("canvas_post_submission_comment").inputSchema;
+        expect(comment.safeParse({ course_id: "5", assignment_id: "10", comment: "  " }).success).toBe(false);
+        expect(comment.safeParse({ course_id: "5", assignment_id: "10", comment: "", file_ids: ["9"] }).success).toBe(true);
+
+        const submit = findTool("canvas_submit_assignment").inputSchema;
+        const textEntry = { course_id: "5", assignment_id: "10", submission_type: "online_text_entry", body: "see attached" };
+        expect(submit.safeParse({ ...textEntry, file_ids: ["55"] }).success).toBe(false);
+        expect(submit.safeParse({ ...textEntry, content_base64: "AAAA", filename: "a.pdf" }).success).toBe(false);
+        expect(submit.safeParse(textEntry).success).toBe(true);
     });
 });

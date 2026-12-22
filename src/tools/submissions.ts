@@ -1,12 +1,21 @@
 import { z } from "zod";
 import { canvasId } from "./canvas-id.js";
 import type { ToolDef } from "./types.js";
-import type { CanvasClient } from "../canvas/client.js";
 import { jsonResult, textResult } from "./types.js";
-import { matchAttachments } from "./submission-files.js";
+import {
+    attemptStatus,
+    field,
+    isBoolean,
+    isNumber,
+    isString,
+    matchAttachments,
+    preflightSubmission,
+    writeAfterUploadFailed,
+} from "./submission-files.js";
 import { hasUploadSource, readUploadSource, uploadSourceFields } from "./upload-source.js";
 
-export { matchAttachments };
+export type { AttemptStatus } from "./submission-files.js";
+export { attemptStatus, matchAttachments };
 
 const canvasUserId = z.union([z.literal("self"), canvasId]);
 const submissionStudentId = z.union([z.literal("self"), z.literal("all"), canvasId]);
@@ -32,14 +41,6 @@ export interface SubmissionAttachment {
     content_type?: string;
 }
 
-function field<T>(record: Record<string, unknown>, key: string, guard: (value: unknown) => value is T): T | undefined {
-    const value = record[key];
-    return guard(value) ? value : undefined;
-}
-
-const isString = (value: unknown): value is string => typeof value === "string";
-const isNumber = (value: unknown): value is number => typeof value === "number";
-const isBoolean = (value: unknown): value is boolean => typeof value === "boolean";
 const isIdLike = (value: unknown): value is string | number => isString(value) || isNumber(value);
 
 /** compact submission state without preview or download URLs, which carry verifiers */
@@ -76,82 +77,6 @@ export function summariseSubmission(submission: Record<string, unknown> | null):
             }];
         }),
     };
-}
-
-export interface AttemptStatus {
-    /** null when the assignment allows unlimited attempts */
-    allowed: number | null;
-    extra: number;
-    used: number;
-    remaining: number | null;
-    redo_requested: boolean;
-    graded_attempt_is_current: boolean | undefined;
-    can_submit: boolean;
-    blocked_reason: string | undefined;
-}
-
-export function attemptStatus(
-    assignment: Record<string, unknown> | null,
-    submission: Record<string, unknown> | null,
-): AttemptStatus {
-    const record = submission ?? {};
-    const allowedRaw = field(assignment ?? {}, "allowed_attempts", isNumber);
-    const allowed = allowedRaw === undefined || allowedRaw < 0 ? null : allowedRaw;
-    const extra = field(record, "extra_attempts", isNumber) ?? 0;
-    const used = field(record, "attempt", isNumber) ?? 0;
-    const remaining = allowed === null ? null : Math.max(allowed + extra - used, 0);
-    const redoRequested = record.redo_request === true;
-
-    let blockedReason: string | undefined;
-    if (assignment?.locked_for_user === true) {
-        const explanation = field(assignment, "lock_explanation", isString);
-        blockedReason = `The assignment is locked.${explanation ? ` ${explanation}` : ""}`;
-    } else if (allowed !== null && remaining === 0 && !redoRequested) {
-        // a redo request reopens the assignment, so leave that call to Canvas
-        blockedReason = `All ${allowed + extra} allowed attempts are used.`;
-    }
-    return {
-        allowed,
-        extra,
-        used,
-        remaining,
-        redo_requested: redoRequested,
-        graded_attempt_is_current: field(record, "grade_matches_current_submission", isBoolean),
-        can_submit: blockedReason === undefined,
-        blocked_reason: blockedReason,
-    };
-}
-
-function extensionOf(filename: string): string {
-    return filename.includes(".") ? filename.slice(filename.lastIndexOf(".") + 1).toLowerCase() : "";
-}
-
-// check assignment restrictions before any write so a known rejection leaves no uploaded file behind
-async function preflightSubmission(
-    canvas: CanvasClient,
-    assignmentPath: string,
-    submissionType: string,
-    filenames: readonly string[],
-): Promise<AttemptStatus> {
-    const [assignment, submission] = await Promise.all([
-        canvas.get<Record<string, unknown>>(assignmentPath),
-        canvas.get<Record<string, unknown>>(`${assignmentPath}/submissions/self`),
-    ]);
-    const types = Array.isArray(assignment?.submission_types) ? assignment.submission_types : [];
-    if (!types.includes(submissionType)) {
-        throw new Error(
-            `This assignment does not accept ${submissionType} (submission_types: ${types.join(", ") || "none"}).`,
-        );
-    }
-    const attempts = attemptStatus(assignment, submission);
-    if (attempts.blocked_reason) throw new Error(`Cannot submit: ${attempts.blocked_reason}`);
-
-    const allowed = Array.isArray(assignment?.allowed_extensions)
-        ? assignment.allowed_extensions.filter(isString).map((ext) => ext.toLowerCase().replace(/^\./, ""))
-        : [];
-    const rejected = filenames.find((name) => allowed.length > 0 && !allowed.includes(extensionOf(name)));
-    if (rejected) throw new Error(`This assignment only accepts ${allowed.join(", ")} files; got "${rejected}".`);
-    return attempts;
 }
 
 export const submissionTools: ToolDef[] = [
@@ -273,7 +198,10 @@ export const submissionTools: ToolDef[] = [
             file_ids: z.array(canvasId).min(1).optional(),
             ...uploadSourceFields,
             comment: z.string().optional().describe("Optional comment posted with the submission."),
-        }),
+        }).refine(
+            (args) => args.submission_type === "online_upload" || (args.file_ids === undefined && !hasUploadSource(args)),
+            "file_ids, file_path and content_base64 only apply to submission_type online_upload.",
+        ),
         handler: async (args, { canvas, uploadRoots }) => {
             if (args.submission_type === "media_recording") {
                 return {
@@ -306,18 +234,27 @@ export const submissionTools: ToolDef[] = [
 
             const file = hasUploadSource(args) ? await readUploadSource(args, uploadRoots ?? []) : undefined;
             const before = await preflightSubmission(canvas, base, "online_upload", file ? [file.name] : []);
-            const fileIds: string[] = [...(args.file_ids ?? [])];
+            // Canvas attaches a file once, so a repeated id would otherwise be reported missing
+            const fileIds: string[] = [...new Set<string>(args.file_ids ?? [])];
             const knownFiles = new Map<string, { filename?: string; size?: number }>();
+            let uploadedId: string | undefined;
             if (file) {
                 const uploaded = await canvas.uploadFile(`${base}/submissions/self/files`, file);
+                uploadedId = uploaded.id;
                 fileIds.push(uploaded.id);
                 knownFiles.set(uploaded.id, uploaded);
             }
 
-            let submission = await canvas.post<Record<string, unknown>>(`${base}/submissions`, {
-                submission: { submission_type: "online_upload", file_ids: fileIds },
-                ...comment,
-            });
+            let submission: Record<string, unknown> | null;
+            try {
+                submission = await canvas.post<Record<string, unknown>>(`${base}/submissions`, {
+                    submission: { submission_type: "online_upload", file_ids: fileIds },
+                    ...comment,
+                });
+            } catch (error) {
+                if (uploadedId === undefined) throw error;
+                return writeAfterUploadFailed(uploadedId, "submission", error);
+            }
             // the create response normally lists attachments; re-read once if it does not
             if (!Array.isArray(submission?.attachments)) {
                 const accepted = { ...summariseSubmission(submission), previous_attempt: before.used };
@@ -381,25 +318,36 @@ export const submissionTools: ToolDef[] = [
             group_comment: z.boolean().optional(),
             file_ids: z.array(canvasId).optional(),
             ...uploadSourceFields,
-        }),
+        }).refine(
+            // Canvas skips a blank comment and still returns 200
+            (args) => args.comment.trim() !== "" || (args.file_ids ?? []).length > 0 || hasUploadSource(args),
+            "comment must not be empty unless files are attached.",
+        ),
         handler: async (args, { canvas, uploadRoots }) => {
             const userId = args.user_id ?? "self";
             const submissionPath = `/api/v1/courses/${args.course_id}/assignments/${args.assignment_id}/submissions/${userId}`;
             const fileIds: string[] = [...(args.file_ids ?? [])];
+            let uploadedId: string | undefined;
             if (hasUploadSource(args)) {
                 const file = await readUploadSource(args, uploadRoots ?? []);
                 const uploaded = await canvas.uploadFile(`${submissionPath}/comments/files`, file);
+                uploadedId = uploaded.id;
                 fileIds.push(uploaded.id);
             }
-            const result = await canvas.put(submissionPath, {
-                comment: {
-                    text_comment: args.comment,
-                    ...(args.attempt !== undefined ? { attempt: args.attempt } : {}),
-                    ...(args.group_comment !== undefined ? { group_comment: args.group_comment } : {}),
-                    ...(fileIds.length > 0 ? { file_ids: fileIds } : {}),
-                },
-            });
-            return jsonResult(result);
+            try {
+                const result = await canvas.put(submissionPath, {
+                    comment: {
+                        text_comment: args.comment,
+                        ...(args.attempt !== undefined ? { attempt: args.attempt } : {}),
+                        ...(args.group_comment !== undefined ? { group_comment: args.group_comment } : {}),
+                        ...(fileIds.length > 0 ? { file_ids: fileIds } : {}),
+                    },
+                });
+                return jsonResult(result);
+            } catch (error) {
+                if (uploadedId === undefined) throw error;
+                return writeAfterUploadFailed(uploadedId, "comment", error);
+            }
         },
     },
     {
@@ -411,7 +359,10 @@ export const submissionTools: ToolDef[] = [
             user_id: canvasId,
             posted_grade: z.string().optional(),
             excuse: z.boolean().optional(),
-        }),
+        }).refine(
+            (args) => args.posted_grade !== undefined || args.excuse !== undefined,
+            "Provide posted_grade or excuse.",
+        ),
         handler: async (args, { canvas }) => {
             const result = await canvas.put(
                 `/api/v1/courses/${args.course_id}/assignments/${args.assignment_id}/submissions/${args.user_id}`,
@@ -443,9 +394,12 @@ export const submissionTools: ToolDef[] = [
     },
     {
         name: "canvas_list_section_submissions",
-        description: "List all submissions for a section across assignments. Requires educator permissions.",
+        description:
+            "List submissions for a section across assignments. student_ids defaults to all students in the section; " +
+            "pass specific ids to narrow it. Requires educator permissions.",
         inputSchema: z.object({
             section_id: canvasId,
+            student_ids: z.array(submissionStudentId).min(1).optional(),
             assignment_ids: z.array(canvasId).optional(),
             workflow_state: z.enum(["submitted", "unsubmitted", "graded", "pending_review"]).optional(),
             include: z.array(z.string()).optional(),
@@ -455,6 +409,8 @@ export const submissionTools: ToolDef[] = [
                 `/api/v1/sections/${args.section_id}/students/submissions`,
                 {
                     per_page: 100,
+                    // without student_ids Canvas returns only the caller's own submissions
+                    student_ids: args.student_ids ?? ["all"],
                     ...(args.assignment_ids ? { assignment_ids: args.assignment_ids } : {}),
                     ...(args.workflow_state ? { workflow_state: args.workflow_state } : {}),
                     ...(args.include ? { include: args.include } : {}),

@@ -86,18 +86,35 @@ describe("discussion tools", () => {
         expect(result.content[0].text).toContain("Great point!");
     });
 
-    it("canvas_get_discussion_entry calls get for a single entry", async () => {
-        const get = vi.fn().mockResolvedValue({ id: 100, message: "Hello world" });
+    it("canvas_get_discussion_entry reads the entry through entry_list", async () => {
+        const get = vi.fn().mockResolvedValue([{ id: 100, message: "Hello world" }]);
         const tool = findTool("canvas_get_discussion_entry");
         const result = await tool.handler(
-            { course_id: 10, topic_id: 5, entry_id: 100 },
+            tool.inputSchema.parse({ course_id: 10, topic_id: 5, entry_id: 100 }),
             { canvas: fakeCanvas({ get }) },
         );
         expect(get).toHaveBeenCalledWith(
-            "/api/v1/courses/10/discussion_topics/5/entries/100",
-            {},
+            "/api/v1/courses/10/discussion_topics/5/entry_list",
+            { ids: ["100"] },
         );
-        expect(result.content[0].text).toContain("Hello world");
+        expect(result.structuredContent).toEqual({ id: 100, message: "Hello world" });
+    });
+
+    it("canvas_get_discussion_entry fails clearly when Canvas returns no entry", async () => {
+        const get = vi.fn().mockResolvedValue([]);
+        const tool = findTool("canvas_get_discussion_entry");
+        await expect(tool.handler(
+            tool.inputSchema.parse({ course_id: 10, topic_id: 5, entry_id: 100 }),
+            { canvas: fakeCanvas({ get }) },
+        )).rejects.toThrow("Discussion entry 100 was not found in topic 5.");
+    });
+
+    it("rejects include values Canvas would ignore", () => {
+        for (const name of ["canvas_list_discussion_topics", "canvas_get_discussion_topic"]) {
+            const schema = findTool(name).inputSchema;
+            expect(schema.safeParse({ course_id: 10, topic_id: 5, include: ["section"] }).success).toBe(false);
+            expect(schema.safeParse({ course_id: 10, topic_id: 5, include: ["overrides"] }).success).toBe(true);
+        }
     });
 
     it("canvas_create_discussion_topic posts a new topic", async () => {

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { CanvasClient } from "../canvas/client.js";
+import { canvasDateTime } from "./canvas-date.js";
 import { canvasId } from "./canvas-id.js";
 import type { ToolDef } from "./types.js";
 import { jsonResult } from "./types.js";
@@ -105,7 +106,7 @@ export const moduleTools: ToolDef[] = [
             "Get the module item sequence (next/prev navigation) for a given asset in a course.",
         inputSchema: z.object({
             course_id: canvasId,
-            asset_type: z.string(),
+            asset_type: z.enum(["ModuleItem", "File", "Page", "Discussion", "Assignment", "Quiz", "ExternalTool"]),
             asset_id: canvasId,
         }),
         handler: async (args, { canvas }) => {
@@ -159,7 +160,7 @@ export const moduleTools: ToolDef[] = [
             course_id: canvasId,
             name: z.string(),
             position: z.number().int().positive().optional(),
-            unlock_at: z.string().optional(),
+            unlock_at: canvasDateTime.optional(),
         }),
         handler: async (args, { canvas }) => {
             const module_ = await canvas.post(
@@ -220,10 +221,20 @@ export const moduleTools: ToolDef[] = [
         inputSchema: z.object({
             course_id: canvasId,
             module_id: canvasId,
-            type: z.string(),
+            type: z.enum(["File", "Page", "Discussion", "Assignment", "Quiz", "SubHeader", "ExternalUrl", "ExternalTool"]),
             content_id: canvasId.optional(),
+            page_url: z.string().min(1).optional().describe("Page url slug, required for Page items"),
+            external_url: z.url().optional().describe("Required for ExternalUrl and ExternalTool items"),
             title: z.string().optional(),
             position: z.number().int().positive().optional(),
+        }).superRefine((item, ctx) => {
+            const required = (field: string) =>
+                ctx.addIssue({ code: "custom", path: [field], message: `${field} is required for ${item.type} items.` });
+            const needsContentId = !["ExternalUrl", "Page", "SubHeader"].includes(item.type);
+            if (needsContentId && item.content_id === undefined) required("content_id");
+            if (item.type === "Page" && item.page_url === undefined) required("page_url");
+            const isExternal = item.type === "ExternalUrl" || item.type === "ExternalTool";
+            if (isExternal && item.external_url === undefined) required("external_url");
         }),
         handler: async (args, { canvas }) => {
             const item = await canvas.post(
@@ -232,6 +243,8 @@ export const moduleTools: ToolDef[] = [
                     module_item: {
                         type: args.type,
                         ...(args.content_id !== undefined ? { content_id: args.content_id } : {}),
+                        ...(args.page_url !== undefined ? { page_url: args.page_url } : {}),
+                        ...(args.external_url !== undefined ? { external_url: args.external_url } : {}),
                         ...(args.title !== undefined ? { title: args.title } : {}),
                         ...(args.position !== undefined ? { position: args.position } : {}),
                     },

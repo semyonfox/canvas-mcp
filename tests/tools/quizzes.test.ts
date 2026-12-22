@@ -54,18 +54,19 @@ describe("quiz tools", () => {
         expect(result.content[0].text).toContain("Final Exam");
     });
 
-    it("canvas_list_my_quiz_submissions passes supported include associations", async () => {
-        const collect = vi.fn().mockResolvedValue([]);
+    it("canvas_list_my_quiz_submissions collects quiz_submissions from the submissions endpoint", async () => {
+        const collect = vi.fn().mockResolvedValue([{ id: 1, user_id: 7 }]);
         const tool = findTool("canvas_list_my_quiz_submissions");
-        await tool.handler(
-            { course_id: 10, quiz_id: 5, include: ["submission", "user"] },
+        const result = await tool.handler(
+            { course_id: 10, quiz_id: 5 },
             { canvas: fakeCanvas({ collectPaginated: collect }) },
         );
         expect(collect).toHaveBeenCalledWith(
             "/api/v1/courses/10/quizzes/5/submissions",
-            { per_page: 100, include: ["submission", "user"] },
+            { per_page: 100 },
             "quiz_submissions",
         );
+        expect(result.content[0].text).toContain("user_id");
     });
 
     it("canvas_get_my_quiz_submission uses Canvas's singular current-user endpoint", async () => {
@@ -106,6 +107,17 @@ describe("quiz tools", () => {
         const body = post.mock.calls[0][1] as { quiz: Record<string, unknown> };
         expect(body.quiz).not.toHaveProperty("quiz_type");
         expect(body.quiz).not.toHaveProperty("published");
+    });
+
+    it("canvas_create_quiz and canvas_update_quiz accept -1 or a positive attempt count only", () => {
+        for (const name of ["canvas_create_quiz", "canvas_update_quiz"]) {
+            const schema = findTool(name).inputSchema;
+            const base = { course_id: "10", quiz_id: "5", title: "Quiz" };
+            expect(schema.safeParse({ ...base, allowed_attempts: -1 }).success).toBe(true);
+            expect(schema.safeParse({ ...base, allowed_attempts: 2 }).success).toBe(true);
+            expect(schema.safeParse({ ...base, allowed_attempts: 0 }).success).toBe(false);
+            expect(schema.safeParse({ ...base, allowed_attempts: -100 }).success).toBe(false);
+        }
     });
 
     it("canvas_update_quiz puts to the quiz endpoint", async () => {
@@ -183,6 +195,13 @@ describe("quiz tools", () => {
         const body = post.mock.calls[0][1] as { question: Record<string, unknown> };
         expect(body.question).not.toHaveProperty("question_name");
         expect(body.question).not.toHaveProperty("points_possible");
+    });
+
+    it("canvas_create_quiz_question rejects a question_type Canvas does not know", () => {
+        const schema = findTool("canvas_create_quiz_question").inputSchema;
+        const base = { course_id: "10", quiz_id: "5", question_text: "Q?" };
+        expect(schema.safeParse({ ...base, question_type: "multiple_choice" }).success).toBe(false);
+        expect(schema.safeParse({ ...base, question_type: "multiple_choice_question" }).success).toBe(true);
     });
 
     it("canvas_update_quiz_question puts to the question endpoint", async () => {

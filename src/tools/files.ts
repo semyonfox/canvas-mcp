@@ -38,7 +38,8 @@ export const fileTools: ToolDef[] = [
             course_id: canvasId,
             search_term: z.string().optional(),
             content_types: z.array(z.string()).optional(),
-            sort: z.string().optional(),
+            sort: z.enum(["name", "size", "created_at", "updated_at", "content_type", "user"]).optional(),
+            order: z.enum(["asc", "desc"]).optional(),
         }),
         handler: async (args, { canvas }) => {
             const files = await canvas.collectPaginated(`/api/v1/courses/${args.course_id}/files`, {
@@ -46,6 +47,7 @@ export const fileTools: ToolDef[] = [
                 ...(args.search_term ? { search_term: args.search_term } : {}),
                 ...(args.content_types ? { content_types: args.content_types } : {}),
                 ...(args.sort ? { sort: args.sort } : {}),
+                ...(args.order ? { order: args.order } : {}),
             });
             return jsonResult(files);
         },

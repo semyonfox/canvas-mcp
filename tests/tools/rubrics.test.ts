@@ -58,13 +58,21 @@ describe("rubric tools", () => {
         const get = vi.fn().mockResolvedValue({ id: 3, title: "Rubric" });
         const tool = findTool("canvas_get_rubric");
         await tool.handler(
-            { course_id: 10, rubric_id: 3, include: ["assessments"], style: "full" },
+            { course_id: 10, rubric_id: 3, include: "assessments", style: "full" },
             { canvas: fakeCanvas({ get }) },
         );
         expect(get).toHaveBeenCalledWith(
             "/api/v1/courses/10/rubrics/3",
-            expect.objectContaining({ include: ["assessments"], style: "full" }),
+            { include: "assessments", style: "full" },
         );
+    });
+
+    it("canvas_get_rubric rejects include values Canvas does not support", () => {
+        const schema = findTool("canvas_get_rubric").inputSchema;
+        const ids = { course_id: "10", rubric_id: "3" };
+        expect(schema.safeParse({ ...ids, include: "assessments" }).success).toBe(true);
+        expect(schema.safeParse({ ...ids, include: ["assessments"] }).success).toBe(false);
+        expect(schema.safeParse({ ...ids, include: "assesments" }).success).toBe(false);
     });
 
     it("canvas_get_rubric_statistics fetches assessments and returns stats", async () => {
@@ -83,7 +91,7 @@ describe("rubric tools", () => {
         );
         expect(get).toHaveBeenCalledWith(
             "/api/v1/courses/10/rubrics/3",
-            expect.objectContaining({ include: ["assessments"] }),
+            { include: "assessments" },
         );
         expect(result.content[0].text).toContain("Stats Rubric");
     });
@@ -105,22 +113,55 @@ describe("rubric tools", () => {
         expect(result.content[0].text).toContain("rubric_assessment");
     });
 
-    it("canvas_create_rubric posts rubric fields to the course endpoint", async () => {
+    it("canvas_create_rubric posts criteria and ratings as indexed hashes", async () => {
         const post = vi.fn().mockResolvedValue({ id: 5, title: "New Rubric" });
         const tool = findTool("canvas_create_rubric");
         const result = await tool.handler(
             {
                 course_id: 10,
                 title: "New Rubric",
-                criteria: [{ description: "Grammar", points: 10 }],
+                criteria: [{
+                    description: "Grammar",
+                    ratings: [
+                        { description: "Full marks", points: 10 },
+                        { description: "No marks", points: 0 },
+                    ],
+                }],
             },
             { canvas: fakeCanvas({ post }) },
         );
-        expect(post).toHaveBeenCalledWith(
-            "/api/v1/courses/10/rubrics",
-            expect.objectContaining({ rubric: expect.objectContaining({ title: "New Rubric" }) }),
-        );
+        expect(post).toHaveBeenCalledWith("/api/v1/courses/10/rubrics", {
+            rubric: {
+                title: "New Rubric",
+                criteria: {
+                    "0": {
+                        description: "Grammar",
+                        ratings: {
+                            "0": { description: "Full marks", points: 10 },
+                            "1": { description: "No marks", points: 0 },
+                        },
+                    },
+                },
+            },
+        });
         expect(result.content[0].text).toContain("New Rubric");
+    });
+
+    it("canvas_create_rubric rejects criteria without ratings", () => {
+        const schema = findTool("canvas_create_rubric").inputSchema;
+        const rubric = { course_id: "10", title: "Essay" };
+        expect(schema.safeParse({
+            ...rubric,
+            criteria: [{ description: "Grammar", ratings: [{ description: "Full marks", points: 10 }] }],
+        }).success).toBe(true);
+        expect(schema.safeParse({
+            ...rubric,
+            criteria: [{ description: "Grammar", points: 10 }],
+        }).success).toBe(false);
+        expect(schema.safeParse({
+            ...rubric,
+            criteria: [{ description: "Grammar", ratings: [] }],
+        }).success).toBe(false);
     });
 
     it("canvas_update_rubric puts updated fields to the rubric endpoint", async () => {

@@ -74,6 +74,21 @@ describe("CanvasClient.get", () => {
         expect(fetch).toHaveBeenCalledTimes(1);
     });
 
+    it("refuses a path with a dot segment instead of requesting the parent resource", async () => {
+        const fetch = vi.fn(async () => new Response("{}", { status: 200 }));
+        const client = new CanvasClient({ domain: "x.instructure.com", token: "tok", fetch });
+
+        for (const id of ["..", ".", "%2E%2e", ".%2e"]) {
+            await expect(client.get(`/api/v1/courses/1/pages/${id}`, { include: ["body"] })).rejects.toMatchObject({
+                status: 400,
+                message: expect.stringContaining("'.' or '..' segment"),
+            });
+        }
+        await client.get("/api/v1/courses/1/pages/..x");
+        expect(fetch).toHaveBeenCalledTimes(1);
+        expect(fetch.mock.calls[0]?.[0]).toBe("https://x.instructure.com/api/v1/courses/1/pages/..x");
+    });
+
     it("returns null for 204 and empty successful responses", async () => {
         const fetch = vi
             .fn()
@@ -112,6 +127,21 @@ describe("CanvasClient.post", () => {
 
         await expect(client.post("/api/v1/x", { value: true })).resolves.toEqual({ id: 1 });
         expect(fetch).toHaveBeenCalledTimes(2);
+    });
+
+    it("reports throttling that outlasts the retries as a rate limit, not a denial", async () => {
+        const fetch = vi.fn(async () => new Response("403 Forbidden (Rate Limit Exceeded)", {
+            status: 403,
+            headers: { "retry-after": "0" },
+        }));
+        const client = new CanvasClient({ domain: "x.instructure.com", token: "tok", fetch });
+
+        await expect(client.post("/api/v1/x", { value: true })).rejects.toMatchObject({
+            status: 429,
+            canvasCode: "rate_limited",
+            message: expect.stringContaining("rate limit still exceeded"),
+        });
+        expect(fetch).toHaveBeenCalledTimes(4);
     });
 
     it("does not retry a 403 that is not throttling", async () => {
@@ -246,6 +276,16 @@ describe("CanvasClient.graphql", () => {
         const [url, init] = fetch.mock.calls[0];
         expect(url).toBe("https://x.instructure.com/api/graphql");
         expect(JSON.parse(init.body as string)).toEqual({ query: "query { user }", variables: { id: "1" } });
+    });
+
+    it("retries a server error like a read", async () => {
+        const fetch = mockFetch([
+            { status: 502, body: { error: "bad gateway" }, headers: { "retry-after": "0" } },
+            { status: 200, body: { data: { ok: 1 } } },
+        ]);
+        const client = new CanvasClient({ domain: "x.instructure.com", token: "tok", fetch });
+        await expect(client.graphql("{ ok }")).resolves.toEqual({ ok: 1 });
+        expect(fetch).toHaveBeenCalledTimes(2);
     });
 
     it("turns a 200 with GraphQL errors into a CanvasError", async () => {

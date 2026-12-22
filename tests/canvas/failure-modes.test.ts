@@ -35,14 +35,30 @@ describe("Canvas error text", () => {
     it("reports validation messages Canvas sends as plain strings", async () => {
         const cases: Array<[unknown, string]> = [
             [{ errors: ["assignment is locked"] }, "assignment is locked"],
-            [{ errors: { name: ["cannot be blank"] } }, "cannot be blank"],
-            [{ errors: { name: "is too long" } }, "is too long"],
+            [{ errors: { name: ["cannot be blank"] } }, "name: cannot be blank"],
+            [{ errors: { name: "is too long" } }, "name: is too long"],
         ];
         for (const [body, expected] of cases) {
             const fetch = vi.fn().mockResolvedValue(json(body, 400));
             const error = await client(fetch).get("/api/v1/courses/1").catch((cause: unknown) => cause);
             expect((error as Error).message).toContain(expected);
         }
+    });
+
+    it("names the fields in a Canvas validation error, up to three of them", async () => {
+        const fetch = vi.fn().mockResolvedValue(json({
+            errors: {
+                name: [{ attribute: "name", type: "blank", message: "blank" }],
+                points_possible: [{ attribute: "points_possible", type: "invalid", message: "invalid" }],
+                due_at: [{ attribute: "due_at", type: "invalid", message: "invalid" }],
+                lock_at: [{ attribute: "lock_at", type: "invalid", message: "invalid" }],
+            },
+        }, 400));
+        const error = await client(fetch).post("/api/v1/courses/1/assignments", {}).catch((cause: unknown) => cause);
+
+        expect((error as Error).message).toBe(
+            "Canvas POST /api/v1/courses/1/assignments failed: name: blank; points_possible: invalid; due_at: invalid",
+        );
     });
 
     it("redacts a Canvas token echoed in an error message", async () => {
@@ -139,8 +155,22 @@ describe("pagination edges", () => {
     it("does not retry a dropped connection on a write", async () => {
         const reset = Object.assign(new TypeError("fetch failed"), { cause: { code: "ECONNRESET" } });
         const fetch = vi.fn().mockRejectedValueOnce(reset);
-        await expect(client(fetch).post("/api/v1/x", { value: true })).rejects.toThrow(/before a response/);
+        await expect(client(fetch).post("/api/v1/x", { value: true }))
+            .rejects.toThrow(/may or may not have been applied\. Check Canvas before retrying/);
         expect(fetch).toHaveBeenCalledTimes(1);
+    });
+
+    it("says Canvas answered when a successful write body cannot be read", async () => {
+        const body = new ReadableStream({
+            pull(controller) {
+                controller.error(new DOMException("The operation was aborted due to timeout", "TimeoutError"));
+            },
+        });
+        const fetch = vi.fn().mockResolvedValue(new Response(body, { status: 201 }));
+        await expect(client(fetch).post("/api/v1/x", { value: true })).rejects.toMatchObject({
+            status: 502,
+            message: "Canvas answered with HTTP 201 but the response body could not be read.",
+        });
     });
 });
 

@@ -1,6 +1,7 @@
 import { redactSecrets } from "../redact.js";
 
 const MAX_ERROR_TEXT = 300;
+const MAX_FIELD_ERRORS = 3;
 
 export class CanvasError extends Error {
     readonly status: number;
@@ -25,8 +26,23 @@ function cleanErrorText(value: string): string | undefined {
     const trimmed = value.trim();
     if (!trimmed) return undefined;
     if (/^<!doctype html|^<html[\s>]/i.test(trimmed)) return "Canvas returned an HTML error page.";
-    const redacted = redactSecrets(trimmed);
-    return redacted.length > MAX_ERROR_TEXT ? `${redacted.slice(0, MAX_ERROR_TEXT)}…` : redacted;
+    return truncate(redactSecrets(trimmed));
+}
+
+function truncate(value: string): string {
+    return value.length > MAX_ERROR_TEXT ? `${value.slice(0, MAX_ERROR_TEXT)}…` : value;
+}
+
+// Canvas validation bodies map attribute names to messages that are often just a code like "blank"
+function fieldErrors(errors: object): string | undefined {
+    if (["message", "error_description", "error"].some((key) => key in errors)) return undefined;
+    const parts: string[] = [];
+    for (const [field, value] of Object.entries(errors)) {
+        const message = findCanvasMessage(value, true);
+        if (message) parts.push(`${field}: ${message}`);
+        if (parts.length === MAX_FIELD_ERRORS) break;
+    }
+    return parts.length > 0 ? truncate(parts.join("; ")) : undefined;
 }
 
 function findCanvasMessage(value: unknown, underErrors = false): string | undefined {
@@ -48,7 +64,12 @@ function findCanvasMessage(value: unknown, underErrors = false): string | undefi
     const nestedError = record.error ? findCanvasMessage(record.error, underErrors) : undefined;
     if (nestedError) return nestedError;
     if ("errors" in record) {
-        const message = findCanvasMessage(record.errors, true);
+        const { errors } = record;
+        const fields = errors && typeof errors === "object" && !Array.isArray(errors)
+            ? fieldErrors(errors)
+            : undefined;
+        if (fields) return fields;
+        const message = findCanvasMessage(errors, true);
         if (message) return message;
     }
     for (const nested of Object.values(record)) {

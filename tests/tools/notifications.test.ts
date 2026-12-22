@@ -91,4 +91,12 @@ describe("notification tools", () => {
         );
         expect(result.content[0].text).toContain("daily");
     });
+
+    it("canvas_update_notification_preference rejects names that are not snake_case", () => {
+        const schema = findTool("canvas_update_notification_preference").inputSchema;
+        for (const notification of [".", "..", "new announcement", ""]) {
+            expect(schema.safeParse({ channel_id: 7, notification, frequency: "daily" }).success).toBe(false);
+        }
+        expect(schema.safeParse({ channel_id: 7, notification: "new_announcement", frequency: "daily" }).success).toBe(true);
+    });
 });
