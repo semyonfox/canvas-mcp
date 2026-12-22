@@ -252,6 +252,7 @@ describe("quiz tools", () => {
         expect(collect).toHaveBeenCalledWith(
             "/api/v1/courses/10/quizzes/5/groups",
             expect.objectContaining({ per_page: 100 }),
+            "quiz_groups",
         );
         expect(result.content[0].text).toContain("Group A");
     });

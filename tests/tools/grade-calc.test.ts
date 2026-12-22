@@ -48,6 +48,14 @@ describe("grade calculation", () => {
         expect(courseScore(groups, false, undefined)).toBeCloseTo(90);
     });
 
+    it("keeps extra-credit weight above 100 instead of rescaling it away", () => {
+        const groups = [
+            group({ id: "labs", weight: 100, items: [item("a", 10, 9)] }),
+            group({ id: "bonus", weight: 10, items: [item("b", 10, 10)] }),
+        ];
+        expect(courseScore(groups, true, undefined)).toBeCloseTo(100);
+    });
+
     it("solves for the average needed on remaining work", () => {
         const groups = [
             group({ id: "labs", weight: 40, items: [item("a", 10, 9)] }),

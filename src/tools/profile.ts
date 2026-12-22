@@ -16,7 +16,7 @@ export const profileTools: ToolDef[] = [
     {
         name: "canvas_get_user_profile",
         description:
-            "Get the profile of a user by ID. Students can fetch visible profiles of users in shared courses.",
+            "Get the profile of a user by ID. Canvas allows this for yourself, instructors of the user's courses and admins, so a student usually gets 401 for a classmate.",
         inputSchema: z.object({
             user_id: canvasId,
         }),

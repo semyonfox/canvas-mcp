@@ -88,6 +88,9 @@ describe("Canvas MCP v2 server", () => {
                 openWorldHint: true,
             },
         });
+        expect(toolList.tools.find((tool) => tool.name === "canvas_update_rubric")).toMatchObject({
+            annotations: { destructiveHint: true },
+        });
         expect(toolList.tools.find((tool) => tool.name === "canvas_delete_page")).toMatchObject({
             annotations: { destructiveHint: true },
         });

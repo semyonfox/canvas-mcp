@@ -80,18 +80,34 @@ describe("submission tools", () => {
         expect(result.content[0].text).toContain("Nice work");
     });
 
-    it("canvas_list_peer_reviews_todo paginates todo items and returns reviewing entries", async () => {
+    it("canvas_list_peer_reviews_todo keeps only peer-review planner items", async () => {
         const collect = vi.fn().mockResolvedValue([
-            { type: "reviewing", assignment: { id: 7, name: "Lab Report" } },
-            { type: "submitting", assignment: { id: 8, name: "Essay" } },
+            { plannable_type: "assessment_request", plannable: { title: "Lab Report" } },
+            { plannable_type: "peer_review_sub_assignment", plannable: { title: "Essay review" } },
+            { plannable_type: "assignment", plannable: { title: "Essay" } },
         ]);
         const tool = findTool("canvas_list_peer_reviews_todo");
         const result = await tool.handler(
             {},
             { canvas: fakeCanvas({ collectPaginated: collect }) },
         );
-        expect(collect).toHaveBeenCalledWith("/api/v1/users/self/todo", { per_page: 100 });
-        expect(result.content[0].text).toContain("reviewing");
+        expect(collect).toHaveBeenCalledWith(
+            "/api/v1/planner/items",
+            expect.objectContaining({ filter: "incomplete_items" }),
+        );
+        expect(result.structuredContent).toEqual([
+            { plannable_type: "assessment_request", plannable: { title: "Lab Report" } },
+            { plannable_type: "peer_review_sub_assignment", plannable: { title: "Essay review" } },
+        ]);
+    });
+
+    it("never lets a read tool ask Canvas for read_state, which marks submissions read", () => {
+        for (const name of ["canvas_get_my_submission", "canvas_list_my_submissions", "canvas_list_section_submissions"]) {
+            const parsed = findTool(name).inputSchema.safeParse({
+                course_id: "1", assignment_id: "2", section_id: "3", include: ["read_state"],
+            });
+            expect(parsed.success, name).toBe(false);
+        }
     });
 
     it("canvas_list_peer_reviews_for_assignment calls collectPaginated on peer_reviews endpoint", async () => {

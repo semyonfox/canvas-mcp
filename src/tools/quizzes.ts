@@ -382,6 +382,7 @@ export const quizTools: ToolDef[] = [
             const groups = await canvas.collectPaginated(
                 `/api/v1/courses/${args.course_id}/quizzes/${args.quiz_id}/groups`,
                 { per_page: 100 },
+                "quiz_groups",
             );
             return jsonResult(groups);
         },
