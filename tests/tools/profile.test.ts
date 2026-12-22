@@ -86,4 +86,11 @@ describe("profile tools", () => {
         });
         expect(result.content[0].text).toContain("New User");
     });
+
+    it("update tools reject a call with nothing to change", () => {
+        expect(findTool("canvas_update_user_profile").inputSchema.safeParse({ user_id: 42 }).success).toBe(false);
+        expect(findTool("canvas_update_user_profile").inputSchema.safeParse({ user_id: 42, display_name: "x" }).success).toBe(false);
+        expect(findTool("canvas_update_my_settings").inputSchema.safeParse({}).success).toBe(false);
+        expect(findTool("canvas_update_my_settings").inputSchema.safeParse({ collapse_global_nav: false }).success).toBe(true);
+    });
 });

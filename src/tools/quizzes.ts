@@ -8,6 +8,27 @@ const DAY_MS = 86_400_000;
 const optionalText = z.string().nullable().optional();
 const optionalNumber = z.number().nullable().optional();
 
+const allowedAttempts = z
+    .number()
+    .int()
+    .refine((n) => n === -1 || n >= 1, "use -1 for unlimited or a positive count")
+    .describe("Number of attempts allowed, -1 for unlimited");
+
+const questionType = z.enum([
+    "calculated_question",
+    "essay_question",
+    "file_upload_question",
+    "fill_in_multiple_blanks_question",
+    "matching_question",
+    "multiple_answers_question",
+    "multiple_choice_question",
+    "multiple_dropdowns_question",
+    "numerical_question",
+    "short_answer_question",
+    "text_only_question",
+    "true_false_question",
+]);
+
 const quizSchema = z.looseObject({
     id: idString,
     title: z.string().optional(),
@@ -92,12 +113,10 @@ export const quizTools: ToolDef[] = [
         inputSchema: z.object({
             course_id: canvasId,
             quiz_id: canvasId,
-            include: z.array(z.enum(["submission", "quiz", "user"])).optional(),
         }),
         handler: async (args, { canvas }) => {
             const path = `/api/v1/courses/${args.course_id}/quizzes/${args.quiz_id}/submissions`;
-            const query = { ...(args.include ? { include: args.include } : {}) };
-            return jsonResult(await canvas.collectPaginated(path, { per_page: 100, ...query }, "quiz_submissions"));
+            return jsonResult(await canvas.collectPaginated(path, { per_page: 100 }, "quiz_submissions"));
         },
     },
     {
@@ -209,7 +228,7 @@ export const quizTools: ToolDef[] = [
             title: z.string(),
             quiz_type: z.enum(["practice_quiz", "assignment", "graded_survey", "survey"]).optional(),
             time_limit: z.number().int().positive().optional(),
-            allowed_attempts: z.number().int().optional(),
+            allowed_attempts: allowedAttempts.optional(),
             published: z.boolean().optional(),
         }),
         handler: async (args, { canvas }) => {
@@ -235,7 +254,7 @@ export const quizTools: ToolDef[] = [
             title: z.string().optional(),
             quiz_type: z.enum(["practice_quiz", "assignment", "graded_survey", "survey"]).optional(),
             time_limit: z.number().int().positive().optional(),
-            allowed_attempts: z.number().int().optional(),
+            allowed_attempts: allowedAttempts.optional(),
             published: z.boolean().optional(),
         }),
         handler: async (args, { canvas }) => {
@@ -292,7 +311,7 @@ export const quizTools: ToolDef[] = [
             quiz_id: canvasId,
             question_name: z.string().optional(),
             question_text: z.string(),
-            question_type: z.string(),
+            question_type: questionType,
             points_possible: z.number().optional(),
         }),
         handler: async (args, { canvas }) => {

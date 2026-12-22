@@ -31,7 +31,7 @@ describe("file tools", () => {
         const collect = vi.fn().mockResolvedValue([]);
         const tool = findTool("canvas_list_course_files");
         await tool.handler(
-            { course_id: 10, search_term: "notes", content_types: ["application/pdf"], sort: "name" },
+            { course_id: 10, search_term: "notes", content_types: ["application/pdf"], sort: "updated_at", order: "desc" },
             { canvas: fakeCanvas({ collectPaginated: collect }) },
         );
         expect(collect).toHaveBeenCalledWith(
@@ -40,9 +40,11 @@ describe("file tools", () => {
                 per_page: 100,
                 search_term: "notes",
                 content_types: ["application/pdf"],
-                sort: "name",
+                sort: "updated_at",
+                order: "desc",
             }),
         );
+        expect(tool.inputSchema.safeParse({ course_id: 10, sort: "modified" }).success).toBe(false);
     });
 
     it("canvas_list_folders calls collectPaginated for a course", async () => {

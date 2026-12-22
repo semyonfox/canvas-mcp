@@ -43,7 +43,10 @@ export const profileTools: ToolDef[] = [
             name: z.string().optional(),
             short_name: z.string().optional(),
             bio: z.string().optional(),
-        }),
+        }).refine(
+            (a) => a.name !== undefined || a.short_name !== undefined || a.bio !== undefined,
+            { message: "Provide at least one of name, short_name or bio." },
+        ),
         handler: async (args, { canvas }) => {
             const { user_id, ...fields } = args;
             const result = await canvas.put(`/api/v1/users/${user_id}`, { user: fields });
@@ -56,7 +59,10 @@ export const profileTools: ToolDef[] = [
         inputSchema: z.object({
             manual_mark_as_read: z.boolean().optional(),
             collapse_global_nav: z.boolean().optional(),
-        }),
+        }).refine(
+            (a) => a.manual_mark_as_read !== undefined || a.collapse_global_nav !== undefined,
+            { message: "Provide at least one of manual_mark_as_read or collapse_global_nav." },
+        ),
         handler: async (args, { canvas }) => {
             const result = await canvas.put("/api/v1/users/self/settings", args);
             return jsonResult(result);

@@ -200,6 +200,23 @@ describe("calendar tools", () => {
         );
     });
 
+    it("rejects dates Canvas would silently drop or misread", () => {
+        const create = findTool("canvas_create_calendar_event").inputSchema;
+        const base = { context_code: "course_1", title: "Lecture" };
+        expect(create.safeParse({ ...base, start_at: "next monday" }).success).toBe(false);
+        expect(create.safeParse({ ...base, start_at: "12/01/2026 10:00" }).success).toBe(false);
+        expect(create.safeParse({ ...base, start_at: "2026-12-01T10:00", end_at: "2026-12-01" }).success).toBe(true);
+        expect(findTool("canvas_update_calendar_event").inputSchema
+            .safeParse({ event_id: 1, end_at: "soon" }).success).toBe(false);
+        expect(findTool("canvas_list_calendar_events").inputSchema
+            .safeParse({ start_date: "this week" }).success).toBe(false);
+        const note = findTool("canvas_create_planner_note").inputSchema;
+        expect(note.safeParse({ title: "Revise" }).success).toBe(false);
+        expect(note.safeParse({ title: "Revise", todo_date: "2026-12-01T10:00:00Z" }).success).toBe(false);
+        expect(findTool("canvas_update_planner_note").inputSchema
+            .safeParse({ note_id: 5, todo_date: "friday" }).success).toBe(false);
+    });
+
     it("canvas_update_calendar_event puts to calendar_events/:id", async () => {
         const put = vi.fn().mockResolvedValue({ id: 10, title: "Updated title" });
         const tool = findTool("canvas_update_calendar_event");
@@ -255,12 +272,12 @@ describe("calendar tools", () => {
         const post = vi.fn().mockResolvedValue({ id: 5, title: "Review slides" });
         const tool = findTool("canvas_create_planner_note");
         const result = await tool.handler(
-            { title: "Review slides" },
+            { title: "Review slides", todo_date: "2024-10-01" },
             { canvas: fakeCanvas({ post }) },
         );
         expect(post).toHaveBeenCalledWith(
             "/api/v1/planner_notes",
-            expect.objectContaining({ title: "Review slides" }),
+            { title: "Review slides", todo_date: "2024-10-01" },
         );
         expect(result.content[0].text).toContain("Review slides");
     });

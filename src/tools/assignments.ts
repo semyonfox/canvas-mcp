@@ -1,13 +1,14 @@
 import { z } from "zod";
+import { canvasDateTime } from "./canvas-date.js";
 import { canvasId } from "./canvas-id.js";
 import type { ToolDef } from "./types.js";
 import { jsonResult } from "./types.js";
 
 const assignmentDate = z.object({
     base: z.boolean().optional(),
-    due_at: z.string().nullable().optional(),
-    lock_at: z.string().nullable().optional(),
-    unlock_at: z.string().nullable().optional(),
+    due_at: canvasDateTime.nullable().optional(),
+    lock_at: canvasDateTime.nullable().optional(),
+    unlock_at: canvasDateTime.nullable().optional(),
     title: z.string().optional(),
     id: canvasId.optional(),
 }).refine(
@@ -83,8 +84,8 @@ export const assignmentTools: ToolDef[] = [
             "List missing submissions for the authenticated student, with optional course and filter constraints.",
         inputSchema: z.object({
             course_ids: z.array(canvasId).optional(),
-            include: z.array(z.string()).optional(),
-            filter: z.array(z.string()).optional(),
+            include: z.array(z.enum(["planner_overrides", "course"])).optional(),
+            filter: z.array(z.enum(["submittable", "current_grading_period"])).optional(),
         }),
         handler: async (args, { canvas }) => {
             const missing = await canvas.collectPaginated("/api/v1/users/self/missing_submissions", {
@@ -104,7 +105,7 @@ export const assignmentTools: ToolDef[] = [
             course_id: canvasId,
             name: z.string(),
             submission_types: z.array(z.string()).optional(),
-            due_at: z.string().optional(),
+            due_at: canvasDateTime.optional(),
             points_possible: z.number().optional(),
         }),
         handler: async (args, { canvas }) => {
@@ -128,17 +129,21 @@ export const assignmentTools: ToolDef[] = [
         inputSchema: z.object({
             course_id: canvasId,
             assignment_id: canvasId,
-            name: z.string().optional(),
-            due_at: z.string().optional(),
+            name: z.string().min(1).optional(),
+            due_at: canvasDateTime.nullable().optional(),
             points_possible: z.number().optional(),
-        }),
+        }).refine(
+            (args) => args.name !== undefined || args.due_at !== undefined || args.points_possible !== undefined,
+            "Provide at least one of name, due_at or points_possible to update.",
+        ),
         handler: async (args, { canvas }) => {
             const assignment = await canvas.put(
                 `/api/v1/courses/${args.course_id}/assignments/${args.assignment_id}`,
                 {
                     assignment: {
-                        ...(args.name ? { name: args.name } : {}),
-                        ...(args.due_at ? { due_at: args.due_at } : {}),
+                        ...(args.name !== undefined ? { name: args.name } : {}),
+                        // null is forwarded so Canvas clears the due date
+                        ...(args.due_at !== undefined ? { due_at: args.due_at } : {}),
                         ...(args.points_possible !== undefined ? { points_possible: args.points_possible } : {}),
                     },
                 },

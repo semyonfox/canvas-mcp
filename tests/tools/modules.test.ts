@@ -81,6 +81,7 @@ describe("module tools", () => {
             expect.objectContaining({ asset_type: "Assignment", asset_id: 7 }),
         );
         expect(result.content[0].text).toBeTruthy();
+        expect(tool.inputSchema.safeParse({ course_id: 10, asset_type: "assignment", asset_id: 7 }).success).toBe(false);
     });
 
     it("canvas_mark_module_item_read calls post on the mark_read endpoint", async () => {
@@ -123,6 +124,12 @@ describe("module tools", () => {
         expect(result.content[0].text).toContain("New Module");
     });
 
+    it("canvas_create_module rejects an unlock_at Canvas would silently drop", () => {
+        const schema = findTool("canvas_create_module").inputSchema;
+        expect(schema.safeParse({ course_id: 10, name: "Week 5", unlock_at: "next monday" }).success).toBe(false);
+        expect(schema.safeParse({ course_id: 10, name: "Week 5", unlock_at: "2026-05-10T09:00:00Z" }).success).toBe(true);
+    });
+
     it("canvas_update_module puts to the module endpoint", async () => {
         const put = vi.fn().mockResolvedValue({ id: 5, name: "Renamed", published: false });
         const tool = findTool("canvas_update_module");
@@ -162,6 +169,34 @@ describe("module tools", () => {
             }),
         );
         expect(result.content[0].text).toContain("Assignment");
+    });
+
+    it("canvas_add_module_item forwards external_url for ExternalUrl items", async () => {
+        const post = vi.fn().mockResolvedValue({ id: 56, type: "ExternalUrl" });
+        const tool = findTool("canvas_add_module_item");
+        const args = tool.inputSchema.parse({
+            course_id: 10,
+            module_id: 5,
+            type: "ExternalUrl",
+            title: "Docs",
+            external_url: "https://example.com/docs",
+        });
+        await tool.handler(args, { canvas: fakeCanvas({ post }) });
+        expect(post).toHaveBeenCalledWith("/api/v1/courses/10/modules/5/items", {
+            module_item: { type: "ExternalUrl", title: "Docs", external_url: "https://example.com/docs" },
+        });
+    });
+
+    it("canvas_add_module_item rejects items missing the fields Canvas requires for their type", () => {
+        const schema = findTool("canvas_add_module_item").inputSchema;
+        const base = { course_id: 10, module_id: 5 };
+        expect(schema.safeParse({ ...base, type: "ExternalUrl", title: "Docs" }).success).toBe(false);
+        expect(schema.safeParse({ ...base, type: "ExternalTool", content_id: 3 }).success).toBe(false);
+        expect(schema.safeParse({ ...base, type: "Assignment" }).success).toBe(false);
+        expect(schema.safeParse({ ...base, type: "Page", content_id: 3 }).success).toBe(false);
+        expect(schema.safeParse({ ...base, type: "page", page_url: "intro" }).success).toBe(false);
+        expect(schema.safeParse({ ...base, type: "Page", page_url: "intro" }).success).toBe(true);
+        expect(schema.safeParse({ ...base, type: "SubHeader", title: "Week 1" }).success).toBe(true);
     });
 
     it("canvas_update_module_item puts to the module item endpoint", async () => {

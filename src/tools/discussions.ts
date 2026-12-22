@@ -3,6 +3,8 @@ import { canvasId } from "./canvas-id.js";
 import type { ToolDef } from "./types.js";
 import { jsonResult } from "./types.js";
 
+const discussionInclude = z.array(z.enum(["all_dates", "sections", "sections_user_count", "overrides"]));
+
 export const discussionTools: ToolDef[] = [
     {
         name: "canvas_list_discussion_topics",
@@ -12,7 +14,7 @@ export const discussionTools: ToolDef[] = [
             course_id: canvasId,
             only_announcements: z.boolean().optional(),
             search_term: z.string().optional(),
-            include: z.array(z.string()).optional(),
+            include: discussionInclude.optional(),
         }),
         handler: async (args, { canvas }) => {
             const topics = await canvas.collectPaginated(
@@ -35,7 +37,7 @@ export const discussionTools: ToolDef[] = [
         inputSchema: z.object({
             course_id: canvasId,
             topic_id: canvasId,
-            include: z.array(z.string()).optional(),
+            include: discussionInclude.optional(),
         }),
         handler: async (args, { canvas }) => {
             const topic = await canvas.get(
@@ -87,10 +89,15 @@ export const discussionTools: ToolDef[] = [
             entry_id: canvasId,
         }),
         handler: async (args, { canvas }) => {
-            const entry = await canvas.get(
-                `/api/v1/courses/${args.course_id}/discussion_topics/${args.topic_id}/entries/${args.entry_id}`,
-                {},
+            // Canvas has no GET for entries/:id, single entries are read through entry_list
+            const entries = await canvas.get<unknown>(
+                `/api/v1/courses/${args.course_id}/discussion_topics/${args.topic_id}/entry_list`,
+                { ids: [args.entry_id] },
             );
+            const entry: unknown = Array.isArray(entries) ? entries[0] : undefined;
+            if (entry === undefined) {
+                throw new Error(`Discussion entry ${args.entry_id} was not found in topic ${args.topic_id}.`);
+            }
             return jsonResult(entry);
         },
     },

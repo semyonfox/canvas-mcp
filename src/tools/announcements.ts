@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { redactSecrets } from "../redact.js";
+import { canvasDateTime } from "./canvas-date.js";
 import { canvasId } from "./canvas-id.js";
 import type { ToolDef } from "./types.js";
 import { jsonResult } from "./types.js";
@@ -7,11 +9,11 @@ export const announcementTools: ToolDef[] = [
     {
         name: "canvas_list_announcements",
         description:
-            "List announcements across one or more courses. context_codes is required (e.g. ['course_123']). Canvas returns only the last 14 days unless you pass start_date. Optionally filter by end_date or active_only.",
+            "List announcements across one or more courses. context_codes is required (e.g. ['course_123']). Optionally filter by date range or active_only. Without start_date Canvas returns only the last 14 days, so pass start_date for older announcements or use canvas_list_course_announcements.",
         inputSchema: z.object({
             context_codes: z.array(z.string()),
-            start_date: z.string().optional(),
-            end_date: z.string().optional(),
+            start_date: canvasDateTime.optional(),
+            end_date: canvasDateTime.optional(),
             active_only: z.boolean().optional(),
         }),
         handler: async (args, { canvas }) => {
@@ -79,7 +81,7 @@ export const announcementTools: ToolDef[] = [
             course_id: canvasId,
             title: z.string(),
             message: z.string(),
-            delayed_post_at: z.string().optional(),
+            delayed_post_at: canvasDateTime.optional(),
         }),
         handler: async (args, { canvas }) => {
             const announcement = await canvas.post(
@@ -114,18 +116,21 @@ export const announcementTools: ToolDef[] = [
             "Delete multiple announcements from a course serially to respect Canvas rate limits. Requires educator permissions.",
         inputSchema: z.object({
             course_id: canvasId,
-            announcement_ids: z.array(canvasId),
+            announcement_ids: z.array(canvasId).min(1),
         }),
         handler: async (args, { canvas }) => {
-            const results = [];
-            for (const id of args.announcement_ids) {
-                results.push(
-                    await canvas.delete(
-                        `/api/v1/courses/${args.course_id}/discussion_topics/${id}`,
-                    ),
-                );
+            const deleted: string[] = [];
+            const failed: Array<{ id: string; error: string }> = [];
+            for (const id of new Set<string>(args.announcement_ids)) {
+                try {
+                    await canvas.delete(`/api/v1/courses/${args.course_id}/discussion_topics/${id}`);
+                    deleted.push(id);
+                } catch (error) {
+                    failed.push({ id, error: redactSecrets(error instanceof Error ? error.message : String(error)) });
+                }
             }
-            return jsonResult(results);
+            const result = jsonResult({ deleted, failed });
+            return failed.length > 0 ? { ...result, isError: true } : result;
         },
     },
 ];

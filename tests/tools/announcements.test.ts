@@ -146,13 +146,44 @@ describe("announcement tools", () => {
         const del = vi.fn().mockResolvedValue({ deleted: true });
         const tool = findTool("canvas_bulk_delete_announcements");
         const result = await tool.handler(
-            { course_id: 20, announcement_ids: [1, 2, 3] },
+            tool.inputSchema.parse({ course_id: 20, announcement_ids: [1, 2, 3] }),
             { canvas: fakeCanvas({ delete: del }) },
         );
         expect(del).toHaveBeenCalledTimes(3);
         expect(del).toHaveBeenCalledWith("/api/v1/courses/20/discussion_topics/1");
         expect(del).toHaveBeenCalledWith("/api/v1/courses/20/discussion_topics/2");
         expect(del).toHaveBeenCalledWith("/api/v1/courses/20/discussion_topics/3");
-        expect(result.content[0].text).toContain("deleted");
+        expect(result.isError).toBeUndefined();
+        expect(result.structuredContent).toEqual({ deleted: ["1", "2", "3"], failed: [] });
+    });
+
+    it("canvas_bulk_delete_announcements reports deletes that went through when one fails", async () => {
+        const del = vi.fn()
+            .mockResolvedValueOnce({})
+            .mockRejectedValueOnce(new Error("Canvas DELETE failed: 404"))
+            .mockResolvedValueOnce({});
+        const tool = findTool("canvas_bulk_delete_announcements");
+        const result = await tool.handler(
+            tool.inputSchema.parse({ course_id: 20, announcement_ids: ["11", "12", "11", "13"] }),
+            { canvas: fakeCanvas({ delete: del }) },
+        );
+        expect(del).toHaveBeenCalledTimes(3);
+        expect(result.isError).toBe(true);
+        expect(result.structuredContent).toEqual({
+            deleted: ["11", "13"],
+            failed: [{ id: "12", error: "Canvas DELETE failed: 404" }],
+        });
+    });
+
+    it("rejects dates Canvas would silently drop and empty bulk deletes", () => {
+        const create = findTool("canvas_create_announcement").inputSchema;
+        const base = { course_id: 5, title: "T", message: "M" };
+        expect(create.safeParse({ ...base, delayed_post_at: "tomorrow 9am" }).success).toBe(false);
+        expect(create.safeParse({ ...base, delayed_post_at: "2026-13-01T09:00" }).success).toBe(false);
+        expect(create.safeParse({ ...base, delayed_post_at: "2026-12-01T09:00" }).success).toBe(true);
+        expect(findTool("canvas_list_announcements").inputSchema
+            .safeParse({ context_codes: ["course_1"], start_date: "last month" }).success).toBe(false);
+        expect(findTool("canvas_bulk_delete_announcements").inputSchema
+            .safeParse({ course_id: 5, announcement_ids: [] }).success).toBe(false);
     });
 });

@@ -13,20 +13,27 @@ function fakeCanvas(overrides: Partial<CanvasClient>): CanvasClient {
 }
 
 describe("grade tools", () => {
-    it("canvas_get_my_grades calls collectPaginated with optional course_id + state filters", async () => {
+    it("canvas_get_my_grades scopes a course_id to the caller's enrollment in that course", async () => {
         const collect = vi.fn().mockResolvedValue([
             { id: 10, course_id: 42, grades: { current_grade: "A", final_grade: "A" } },
         ]);
         const tool = findTool("canvas_get_my_grades");
         const result = await tool.handler(
-            { course_id: 42, state: ["active"] },
+            { course_id: "42", state: ["active"] },
             { canvas: fakeCanvas({ collectPaginated: collect }) },
         );
         expect(collect).toHaveBeenCalledWith(
-            "/api/v1/users/self/enrollments",
-            expect.objectContaining({ course_id: 42, state: ["active"], per_page: 100 }),
+            "/api/v1/courses/42/enrollments",
+            { per_page: 100, user_id: "self", state: ["active"] },
         );
         expect(result.content[0].text).toContain("current_grade");
+    });
+
+    it("canvas_get_my_grades lists the caller's own enrollments without a course_id", async () => {
+        const collect = vi.fn().mockResolvedValue([]);
+        const tool = findTool("canvas_get_my_grades");
+        await tool.handler({}, { canvas: fakeCanvas({ collectPaginated: collect }) });
+        expect(collect).toHaveBeenCalledWith("/api/v1/users/self/enrollments", { per_page: 100 });
     });
 
     it("canvas_get_my_grades applies client-side limit", async () => {
@@ -85,6 +92,12 @@ describe("grade tools", () => {
             "/api/v1/courses/42/assignments/5/submissions/8",
             { submission: { excuse: true } },
         );
+    });
+
+    it("canvas_submit_grade rejects a call with neither posted_grade nor excuse", () => {
+        const tool = findTool("canvas_submit_grade");
+        const parsed = tool.inputSchema.safeParse({ course_id: "42", assignment_id: "5", user_id: "7" });
+        expect(parsed.success).toBe(false);
     });
 
     it("canvas_get_all_students_status passes workflow_state and include filters", async () => {

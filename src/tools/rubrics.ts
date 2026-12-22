@@ -3,6 +3,23 @@ import { canvasId } from "./canvas-id.js";
 import type { ToolDef } from "./types.js";
 import { jsonResult } from "./types.js";
 
+const rubricRating = z.object({
+    description: z.string().min(1),
+    long_description: z.string().optional(),
+    points: z.number(),
+});
+
+const rubricCriterion = z.object({
+    description: z.string().min(1),
+    long_description: z.string().optional(),
+    criterion_use_range: z.boolean().optional(),
+    ratings: z.array(rubricRating).min(1),
+});
+
+function indexedHash<T>(items: T[]): Record<string, T> {
+    return Object.fromEntries(items.map((item, i) => [String(i), item]));
+}
+
 export const rubricTools: ToolDef[] = [
     {
         name: "canvas_list_rubrics",
@@ -26,12 +43,12 @@ export const rubricTools: ToolDef[] = [
         name: "canvas_get_rubric",
         description:
             "Get details for a single rubric by course and rubric ID. " +
-            "include[] supports `assessments`, `graded_assessments`, `peer_assessments`. " +
+            "include can be one of `assessments`, `graded_assessments`, `peer_assessments`. " +
             "style can be `full` or `comments_only`.",
         inputSchema: z.object({
             course_id: canvasId,
             rubric_id: canvasId,
-            include: z.array(z.string()).optional(),
+            include: z.enum(["assessments", "graded_assessments", "peer_assessments"]).optional(),
             style: z.enum(["full", "comments_only"]).optional(),
         }),
         handler: async (args, { canvas }) => {
@@ -57,7 +74,7 @@ export const rubricTools: ToolDef[] = [
         handler: async (args, { canvas }) => {
             const rubric = await canvas.get(
                 `/api/v1/courses/${args.course_id}/rubrics/${args.rubric_id}`,
-                { include: ["assessments"] },
+                { include: "assessments" },
             );
             return jsonResult(rubric);
         },
@@ -81,21 +98,26 @@ export const rubricTools: ToolDef[] = [
 
     {
         name: "canvas_create_rubric",
-        description: "Create a rubric in a course. Requires educator permissions.",
+        description:
+            "Create a rubric in a course. Requires educator permissions. " +
+            "Each criterion needs at least one rating, and Canvas derives its points from the ratings.",
         inputSchema: z.object({
             course_id: canvasId,
             title: z.string(),
             free_form_criterion_comments: z.boolean().optional(),
-            criteria: z.array(z.object({
-                description: z.string(),
-                points: z.number(),
-                criterion_use_range: z.boolean().optional(),
-            })).optional(),
+            criteria: z.array(rubricCriterion).optional(),
         }),
         handler: async (args, { canvas }) => {
-            const { course_id, ...fields } = args;
+            const { course_id, criteria, ...fields } = args;
             const rubric = await canvas.post(`/api/v1/courses/${course_id}/rubrics`, {
-                rubric: fields,
+                rubric: {
+                    ...fields,
+                    ...(criteria ? {
+                        criteria: indexedHash(
+                            criteria.map((c: z.infer<typeof rubricCriterion>) => ({ ...c, ratings: indexedHash(c.ratings) })),
+                        ),
+                    } : {}),
+                },
             });
             return jsonResult(rubric);
         },

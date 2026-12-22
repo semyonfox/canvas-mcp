@@ -66,7 +66,7 @@ export const notificationTools: ToolDef[] = [
             "Update a notification preference for a specific communication channel.",
         inputSchema: z.object({
             channel_id: canvasId,
-            notification: z.string().min(1),
+            notification: z.string().regex(/^[a-z0-9_]+$/, "Canvas notification name, e.g. new_announcement"),
             frequency: z.enum(["immediately", "daily", "weekly", "never"]),
         }),
         handler: async (args, { canvas }) => {

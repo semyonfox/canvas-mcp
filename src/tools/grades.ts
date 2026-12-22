@@ -49,10 +49,10 @@ export const gradeTools: ToolDef[] = [
         }),
         handler: async (args, { canvas }) => {
             const enrollments = await canvas.collectPaginated<Record<string, unknown>>(
-                "/api/v1/users/self/enrollments",
+                args.course_id ? `/api/v1/courses/${args.course_id}/enrollments` : "/api/v1/users/self/enrollments",
                 {
                     per_page: 100,
-                    ...(args.course_id ? { course_id: args.course_id } : {}),
+                    ...(args.course_id ? { user_id: "self" } : {}),
                     ...(args.state ? { state: args.state } : {}),
                 },
             );
@@ -179,6 +179,8 @@ export const gradeTools: ToolDef[] = [
             user_id: canvasId,
             posted_grade: z.string().optional(),
             excuse: z.boolean().optional(),
+        }).refine((a) => a.posted_grade !== undefined || a.excuse !== undefined, {
+            message: "Provide posted_grade or excuse.",
         }),
         handler: async (args, { canvas }) => {
             const result = await canvas.put(

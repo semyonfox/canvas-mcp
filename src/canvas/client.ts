@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { CanvasError, canvasFailureDetail, networkErrorText, tokenHint } from "./errors.js";
 import { canonicalCanvasUrl, pageIdentity, parseNextLink } from "./pagination.js";
+import { backoffMs, isRetryableNetworkError, isServerError, isThrottled, retryDelayMs, sleep } from "./retry.js";
 import { redactSecrets } from "../redact.js";
 
 export type FetchLike = typeof fetch;
@@ -17,7 +18,6 @@ const UPLOAD_TIMEOUT_MS = 300_000;
 const CANVAS_ACCEPT_HEADER = "application/json+canvas-string-ids";
 const MAX_READ_RETRIES = 2;
 const RETRY_BASE_DELAY_MS = 200;
-const MAX_RETRY_DELAY_MS = 5_000;
 // Canvas throttles per token with a leaky bucket, and parallel requests drain it fastest
 const MAX_CONCURRENT_REQUESTS = 4;
 const MAX_THROTTLE_RETRIES = 3;
@@ -118,7 +118,13 @@ export class CanvasClient {
 
     // Canvas reports GraphQL query errors in a successful HTTP response
     async graphql(query: string, variables: Record<string, unknown> = {}): Promise<unknown> {
-        const body = await this.post<{ data?: unknown; errors?: unknown }>("/api/graphql", { query, variables });
+        // only queries go through here, so a server error is as safe to retry as a GET
+        const res = await this.request("/api/graphql", {
+            method: "POST",
+            body: { query, variables },
+            retryServerErrors: true,
+        });
+        const body = await readJsonOrNull<{ data?: unknown; errors?: unknown }>(res);
         if (body && Array.isArray(body.errors) && body.errors.length > 0) {
             const message = canvasFailureDetail(body.errors) ?? "unknown error";
             throw new CanvasError(502, `Canvas GraphQL query failed: ${message}`, { body: body.errors });
@@ -258,7 +264,10 @@ export class CanvasClient {
         return res;
     }
 
-    private async request(path: string, opts: { method: string; query?: Query; body?: unknown }): Promise<Response> {
+    private async request(
+        path: string,
+        opts: { method: string; query?: Query; body?: unknown; retryServerErrors?: boolean },
+    ): Promise<Response> {
         const url = this.buildUrl(path, opts.query);
         const headers = new Headers({
             authorization: `Bearer ${this.token}`,
@@ -274,7 +283,7 @@ export class CanvasClient {
         });
 
         // a 5xx write may already have been applied, so only reads retry it
-        const res = await this.fetchWithRetries(url, init, opts.method === "GET");
+        const res = await this.fetchWithRetries(url, init, opts.retryServerErrors ?? opts.method === "GET");
 
         if (!res.ok) {
             throw await this.toCanvasError(res, `${opts.method} ${path}`);
@@ -296,17 +305,26 @@ export class CanvasClient {
             } catch (error) {
                 if (!retryServerErrors || serverAttempts >= MAX_READ_RETRIES || !isRetryableNetworkError(error)) {
                     const detail = error instanceof Error ? redactSecrets(networkErrorText(error, url)) : "";
-                    throw new CanvasError(502, `Canvas request failed before a response.${detail ? ` ${detail}` : ""}`);
+                    const summary = retryServerErrors
+                        ? "Canvas request failed before a response."
+                        : "Canvas did not answer, so this change may or may not have been applied. Check Canvas before retrying.";
+                    throw new CanvasError(502, `${summary}${detail ? ` ${detail}` : ""}`);
                 }
                 serverAttempts += 1;
-                await sleep(Math.min(RETRY_BASE_DELAY_MS * 2 ** (serverAttempts - 1), MAX_RETRY_DELAY_MS));
+                await sleep(backoffMs(serverAttempts - 1, RETRY_BASE_DELAY_MS));
                 continue;
             }
             // Canvas refuses a throttled request before running it, so even a write is safe to resend
             if (await isThrottled(res)) {
-                if (throttleAttempts >= MAX_THROTTLE_RETRIES) return res;
-                throttleAttempts += 1;
                 await res.body?.cancel();
+                if (throttleAttempts >= MAX_THROTTLE_RETRIES) {
+                    throw new CanvasError(
+                        429,
+                        "Canvas rate limit still exceeded after retries. Wait a minute before trying again.",
+                        { canvasCode: "rate_limited" },
+                    );
+                }
+                throttleAttempts += 1;
                 await sleep(retryDelayMs(res, throttleAttempts - 1, THROTTLE_RETRY_BASE_DELAY_MS));
                 continue;
             }
@@ -367,6 +385,14 @@ export class CanvasClient {
     }
 
     private buildUrl(path: string, query?: Query): string {
+        // encodeURIComponent keeps "." and "..", which new URL() would resolve away from the intended resource
+        const segments = (path.split("?")[0] ?? "").split(/[/\\]/);
+        if (segments.some((segment) => /^(\.|%2e){1,2}$/i.test(segment))) {
+            throw new CanvasError(
+                400,
+                "Canvas request path contains a '.' or '..' segment, which is not a valid identifier.",
+            );
+        }
         const url = new URL(path.startsWith("/") ? path : `/${path}`, this.baseUrl);
         if (query) {
             for (const [k, v] of Object.entries(query)) {
@@ -380,35 +406,6 @@ export class CanvasClient {
         }
         return url.toString();
     }
-}
-
-function isServerError(status: number): boolean {
-    return status >= 500 && status < 600;
-}
-
-// Canvas signals throttling with 403 "Rate Limit Exceeded" rather than 429
-async function isThrottled(res: Response): Promise<boolean> {
-    if (res.status === 429) return true;
-    if (res.status !== 403) return false;
-    const body = await res.clone().text().catch(() => "");
-    return body.toLowerCase().includes("rate limit exceeded");
-}
-
-function retryDelayMs(res: Response, attempt: number, baseDelayMs: number): number {
-    const retryAfter = retryAfterMs(res.headers.get("retry-after"));
-    if (retryAfter !== undefined) return retryAfter;
-    return Math.min(baseDelayMs * 2 ** attempt, MAX_RETRY_DELAY_MS);
-}
-
-function retryAfterMs(value: string | null): number | undefined {
-    if (!value) return undefined;
-    const seconds = Number(value);
-    if (Number.isFinite(seconds) && seconds >= 0) {
-        return Math.min(seconds * 1_000, MAX_RETRY_DELAY_MS);
-    }
-    const timestamp = Date.parse(value);
-    if (Number.isNaN(timestamp)) return undefined;
-    return Math.min(Math.max(timestamp - Date.now(), 0), MAX_RETRY_DELAY_MS);
 }
 
 function parseUploadedFile(body: unknown): UploadedFile {
@@ -428,7 +425,12 @@ function parseUploadedFile(body: unknown): UploadedFile {
 
 async function readJsonOrNull<T>(res: Response): Promise<T | null> {
     if (res.status === 204 || res.status === 205) return null;
-    const text = await res.text();
+    let text: string;
+    try {
+        text = await res.text();
+    } catch {
+        throw new CanvasError(502, `Canvas answered with HTTP ${res.status} but the response body could not be read.`);
+    }
     if (text.trim().length === 0) return null;
     try {
         return JSON.parse(text) as T;
@@ -452,19 +454,6 @@ function fieldPage<T>(body: unknown, field: string): T[] {
     return wrapped as T[];
 }
 
-function isRetryableNetworkError(error: unknown): boolean {
-    if (!(error instanceof Error) || error.name === "AbortError" || error.name === "TimeoutError") return false;
-    const cause = error.cause;
-    if (!cause || typeof cause !== "object" || !("code" in cause)) return false;
-    const code = cause.code;
-    return code === "ECONNRESET"
-        || code === "ECONNREFUSED"
-        || code === "ETIMEDOUT"
-        || code === "EAI_AGAIN"
-        || code === "UND_ERR_SOCKET"
-        || code === "UND_ERR_CONNECT_TIMEOUT";
-}
-
 async function safeBody(res: Response): Promise<unknown> {
     try {
         const text = await res.text();
@@ -477,8 +466,4 @@ async function safeBody(res: Response): Promise<unknown> {
     } catch {
         return undefined;
     }
-}
-
-function sleep(ms: number): Promise<void> {
-    return new Promise((r) => setTimeout(r, ms));
 }

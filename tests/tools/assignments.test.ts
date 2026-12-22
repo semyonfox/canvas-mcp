@@ -79,6 +79,12 @@ describe("assignment tools", () => {
         expect(result.content[0].text).toContain("Lab Report");
     });
 
+    it("canvas_list_missing_assignments rejects a filter Canvas would silently ignore", () => {
+        const schema = findTool("canvas_list_missing_assignments").inputSchema;
+        expect(schema.safeParse({ filter: ["submitable"] }).success).toBe(false);
+        expect(schema.safeParse({ filter: ["submittable", "current_grading_period"] }).success).toBe(true);
+    });
+
     it("canvas_create_assignment posts to assignments endpoint", async () => {
         const post = vi.fn().mockResolvedValue({ id: 99, name: "New Essay" });
         const tool = findTool("canvas_create_assignment");
@@ -105,6 +111,38 @@ describe("assignment tools", () => {
             expect.objectContaining({ assignment: expect.objectContaining({ name: "Updated Midterm" }) }),
         );
         expect(result.content[0].text).toContain("Updated Midterm");
+    });
+
+    it("canvas_update_assignment forwards a null due_at so Canvas clears the date", async () => {
+        const put = vi.fn().mockResolvedValue({ id: "20", due_at: null });
+        const tool = findTool("canvas_update_assignment");
+        await tool.handler(
+            tool.inputSchema.parse({ course_id: "5", assignment_id: "20", due_at: null }),
+            { canvas: fakeCanvas({ put }) },
+        );
+        expect(put).toHaveBeenCalledWith("/api/v1/courses/5/assignments/20", { assignment: { due_at: null } });
+    });
+
+    it("canvas_update_assignment rejects a call that would send an empty update", () => {
+        const tool = findTool("canvas_update_assignment");
+        expect(tool.inputSchema.safeParse({ course_id: "5", assignment_id: "20" }).success).toBe(false);
+        expect(tool.inputSchema.safeParse({ course_id: "5", assignment_id: "20", name: "" }).success).toBe(false);
+        expect(tool.inputSchema.safeParse({ course_id: "5", assignment_id: "20", due_at: "" }).success).toBe(false);
+    });
+
+    it("assignment date fields reject strings Canvas would cast to nil", () => {
+        const update = findTool("canvas_update_assignment").inputSchema;
+        expect(update.safeParse({ course_id: "5", assignment_id: "20", due_at: "next friday" }).success).toBe(false);
+        expect(update.safeParse({ course_id: "5", assignment_id: "20", due_at: "2026-12-25T23:59:00Z" }).success).toBe(true);
+        const create = findTool("canvas_create_assignment").inputSchema;
+        expect(create.safeParse({ course_id: "5", name: "Essay", due_at: "25/12/2026" }).success).toBe(false);
+        const bulk = findTool("canvas_bulk_update_assignment_dates").inputSchema;
+        expect(
+            bulk.safeParse({
+                course_id: "5",
+                assignment_dates: [{ id: "10", all_dates: [{ base: true, lock_at: "tomorrow" }] }],
+            }).success,
+        ).toBe(false);
     });
 
     it("canvas_delete_assignment deletes from assignment endpoint", async () => {

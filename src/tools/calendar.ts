@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { canvasDate, canvasDateTime } from "./canvas-date.js";
 import { canvasId } from "./canvas-id.js";
 import type { ToolDef } from "./types.js";
 import { jsonResult } from "./types.js";
@@ -18,8 +19,8 @@ export const calendarTools: ToolDef[] = [
             "List the authenticated user's calendar events (the default type) or assignments. Set type=assignment or type=sub_assignment to retrieve assignment-backed entries; all_events ignores date and undated filters. With no dates Canvas returns only today, and with no context_codes only the personal calendar, so pass course_<id> codes and a date range for course events.",
         inputSchema: z.object({
             context_codes: z.array(z.string()).max(10).optional(),
-            start_date: z.string().optional(),
-            end_date: z.string().optional(),
+            start_date: canvasDateTime.optional(),
+            end_date: canvasDateTime.optional(),
             type: z.enum(["event", "assignment", "sub_assignment"]).optional(),
             undated: z.boolean().optional(),
             all_events: z.boolean().optional(),
@@ -118,8 +119,8 @@ export const calendarTools: ToolDef[] = [
         inputSchema: z.object({
             context_code: z.string(),
             title: z.string(),
-            start_at: z.string().optional(),
-            end_at: z.string().optional(),
+            start_at: canvasDateTime.optional(),
+            end_at: canvasDateTime.optional(),
             description: z.string().optional(),
             location_name: z.string().optional(),
             location_address: z.string().optional(),
@@ -155,8 +156,8 @@ export const calendarTools: ToolDef[] = [
             event_id: canvasId,
             context_code: z.string().optional(),
             title: z.string().optional(),
-            start_at: z.string().optional(),
-            end_at: z.string().optional(),
+            start_at: canvasDateTime.optional(),
+            end_at: canvasDateTime.optional(),
             description: z.string().optional(),
             location_name: z.string().optional(),
             location_address: z.string().optional(),
@@ -212,14 +213,14 @@ export const calendarTools: ToolDef[] = [
         inputSchema: z.object({
             title: z.string(),
             details: z.string().optional(),
-            todo_date: z.string().optional(),
+            todo_date: canvasDate,
             course_id: canvasId.optional(),
         }),
         handler: async (args, { canvas }) => {
             const note = await canvas.post("/api/v1/planner_notes", {
                 title: args.title,
                 ...(args.details ? { details: args.details } : {}),
-                ...(args.todo_date ? { todo_date: args.todo_date } : {}),
+                todo_date: args.todo_date,
                 ...(args.course_id !== undefined ? { course_id: args.course_id } : {}),
             });
             return jsonResult(note);
@@ -232,7 +233,7 @@ export const calendarTools: ToolDef[] = [
             note_id: canvasId,
             title: z.string().optional(),
             details: z.string().optional(),
-            todo_date: z.string().optional(),
+            todo_date: canvasDate.optional(),
         }),
         handler: async (args, { canvas }) => {
             const note = await canvas.put(`/api/v1/planner_notes/${args.note_id}`, {
