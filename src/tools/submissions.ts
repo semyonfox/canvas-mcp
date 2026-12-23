@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { canvasId } from "./canvas-id.js";
-import type { ToolDef } from "./types.js";
-import { jsonResult, textResult } from "./types.js";
+import { defineTools, jsonResult, textResult } from "./types.js";
 import {
     attemptStatus,
     field,
@@ -99,7 +98,7 @@ export function summariseSubmission(submission: Record<string, unknown> | null):
     };
 }
 
-export const submissionTools: ToolDef[] = [
+export const submissionTools = defineTools(
     {
         name: "canvas_get_my_submission",
         description:
@@ -441,4 +440,4 @@ export const submissionTools: ToolDef[] = [
             return jsonResult(submissions);
         },
     },
-];
+);

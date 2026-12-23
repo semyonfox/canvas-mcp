@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { canvasId, idString } from "./canvas-id.js";
-import type { ToolDef } from "./types.js";
-import { jsonResult } from "./types.js";
+import { defineTools, jsonResult } from "./types.js";
 
 const DAY_MS = 86_400_000;
 
@@ -170,7 +169,7 @@ function byDueDate(a: CourseworkItem, b: CourseworkItem): number {
     return aTime - bTime;
 }
 
-export const courseworkTools: ToolDef[] = [
+export const courseworkTools = defineTools(
     {
         name: "canvas_list_my_coursework",
         description:
@@ -227,4 +226,4 @@ export const courseworkTools: ToolDef[] = [
             return jsonResult({ window: { start, end }, counts, items: rows });
         },
     },
-];
+);

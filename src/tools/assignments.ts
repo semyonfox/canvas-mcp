@@ -1,8 +1,7 @@
 import { z } from "zod";
 import { canvasDateTime } from "./canvas-date.js";
 import { canvasId } from "./canvas-id.js";
-import type { ToolDef } from "./types.js";
-import { jsonResult } from "./types.js";
+import { defineTools, jsonResult } from "./types.js";
 
 const assignmentDate = z.object({
     base: z.boolean().optional(),
@@ -16,7 +15,7 @@ const assignmentDate = z.object({
     "Each assignment date must be either the base date (base: true) or an override date (id), not both.",
 );
 
-export const assignmentTools: ToolDef[] = [
+export const assignmentTools = defineTools(
     {
         name: "canvas_list_assignments",
         description:
@@ -221,4 +220,4 @@ export const assignmentTools: ToolDef[] = [
             return jsonResult(review);
         },
     },
-];
+);

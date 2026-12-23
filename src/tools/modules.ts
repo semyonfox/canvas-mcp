@@ -2,8 +2,7 @@ import { z } from "zod";
 import type { CanvasClient } from "../canvas/client.js";
 import { canvasDateTime } from "./canvas-date.js";
 import { canvasId } from "./canvas-id.js";
-import type { ToolDef } from "./types.js";
-import { jsonResult } from "./types.js";
+import { defineTools, jsonResult } from "./types.js";
 
 async function withOmittedItems(
     canvas: CanvasClient,
@@ -22,7 +21,7 @@ async function withOmittedItems(
     return { ...mod, items };
 }
 
-export const moduleTools: ToolDef[] = [
+export const moduleTools = defineTools(
     {
         name: "canvas_list_modules",
         description:
@@ -309,4 +308,4 @@ export const moduleTools: ToolDef[] = [
             return jsonResult(module_);
         },
     },
-];
+);

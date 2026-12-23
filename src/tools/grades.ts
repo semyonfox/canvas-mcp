@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { canvasId, idString } from "./canvas-id.js";
-import type { ToolDef } from "./types.js";
-import { jsonResult } from "./types.js";
+import { defineTools, jsonResult } from "./types.js";
 import { courseScore, type GradeGroup, neededOnRemaining, scoreGroup } from "./grade-calc.js";
 
 const assignmentGroupSchema = z.looseObject({
@@ -37,7 +36,7 @@ const courseTotalsSchema = z.looseObject({
 
 const round = (value: number | null): number | null => (value === null ? null : Math.round(value * 100) / 100);
 
-export const gradeTools: ToolDef[] = [
+export const gradeTools = defineTools(
     {
         name: "canvas_get_my_grades",
         description:
@@ -84,7 +83,7 @@ export const gradeTools: ToolDef[] = [
             const course = courseTotalsSchema.parse(rawCourse ?? {});
             const weighted = course.apply_assignment_group_weights ?? false;
             const whatIf = new Map<string, number>(
-                (args.what_if ?? []).map((entry: { assignment_id: string; score: number }) => [entry.assignment_id, entry.score]),
+                (args.what_if ?? []).map((entry) => [entry.assignment_id, entry.score]),
             );
             const applied: string[] = [];
 
@@ -237,4 +236,4 @@ export const gradeTools: ToolDef[] = [
             return jsonResult({ enrollments, submissions });
         },
     },
-];
+);

@@ -1,9 +1,8 @@
 import { z } from "zod";
 import { canvasId } from "./canvas-id.js";
-import type { ToolDef } from "./types.js";
-import { jsonResult } from "./types.js";
+import { defineTools, jsonResult } from "./types.js";
 
-export const courseTools: ToolDef[] = [
+export const courseTools = defineTools(
     {
         name: "canvas_list_courses",
         description:
@@ -67,4 +66,4 @@ export const courseTools: ToolDef[] = [
             return jsonResult(course);
         },
     },
-];
+);

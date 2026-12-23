@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { canvasId } from "./canvas-id.js";
-import type { ToolDef } from "./types.js";
-import { jsonResult } from "./types.js";
+import { defineTools, jsonResult } from "./types.js";
 import { hasUploadSource, readUploadSource, uploadSourceFields } from "./upload-source.js";
 
 function uploadInitPath(
@@ -29,7 +28,7 @@ function downloadUrlResult(file: unknown, fileId: string | number) {
     return { ...result, isError: true };
 }
 
-export const fileTools: ToolDef[] = [
+export const fileTools = defineTools(
     {
         name: "canvas_list_course_files",
         description:
@@ -178,4 +177,4 @@ export const fileTools: ToolDef[] = [
             return jsonResult(result);
         },
     },
-];
+);

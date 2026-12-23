@@ -1,8 +1,7 @@
 import { z } from "zod";
 import { canvasDate, canvasDateTime } from "./canvas-date.js";
 import { canvasId } from "./canvas-id.js";
-import type { ToolDef } from "./types.js";
-import { jsonResult } from "./types.js";
+import { defineTools, jsonResult } from "./types.js";
 
 const recurringEventScope = z.enum(["one", "all", "following"]);
 
@@ -12,7 +11,7 @@ function eventInstant(value: unknown): number | undefined {
     return Number.isNaN(timestamp) ? undefined : timestamp;
 }
 
-export const calendarTools: ToolDef[] = [
+export const calendarTools = defineTools(
     {
         name: "canvas_list_calendar_events",
         description:
@@ -270,4 +269,4 @@ export const calendarTools: ToolDef[] = [
             return jsonResult(result);
         },
     },
-];
+);

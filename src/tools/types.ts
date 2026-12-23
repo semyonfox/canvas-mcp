@@ -8,13 +8,35 @@ export interface ToolContext {
     uploadRoots?: readonly string[];
 }
 
-export interface ToolDef<Schema extends z.ZodType = z.ZodType<any>> {
+interface ToolMetadata {
     name: string;
     title?: string;
     description: string;
     annotations?: ToolAnnotations;
-    inputSchema: Schema;
-    handler: (args: z.infer<Schema>, ctx: ToolContext) => Promise<ToolResult>;
+}
+
+/** a tool whose handler takes exactly what its own schema produces */
+export interface TypedTool<Args> extends ToolMetadata {
+    inputSchema: z.ZodType<Args>;
+    handler: (args: Args, ctx: ToolContext) => Promise<ToolResult>;
+}
+
+/** a tool in the registry, where tools with different arguments share one list */
+export interface ToolDef extends ToolMetadata {
+    inputSchema: z.ZodType;
+    /** takes never because the argument type is hidden here, so go through withTypes to call it */
+    handler: (args: never, ctx: ToolContext) => Promise<ToolResult>;
+    withTypes: <Result>(use: <Args>(tool: TypedTool<Args>) => Result) => Result;
+}
+
+function defineTool<Args>(tool: TypedTool<Args>): ToolDef {
+    return { ...tool, withTypes: (use) => use(tool) };
+}
+
+export function defineTools<ArgsList extends readonly unknown[]>(
+    ...tools: { [Index in keyof ArgsList]: TypedTool<ArgsList[Index]> }
+): ToolDef[] {
+    return tools.map((tool) => defineTool(tool));
 }
 
 export interface ToolResult {

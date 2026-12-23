@@ -30,7 +30,7 @@ function humaniseToolName(name: string): string {
         .join(" ")}`;
 }
 
-function defaultAnnotations(tool: ToolDef): ToolAnnotations {
+function defaultAnnotations(tool: Pick<ToolDef, "name" | "annotations">): ToolAnnotations {
     const readOnly = isReadOnlyTool(tool);
     // only reads can declare destructiveHint false. An omitted hint preserves confirmation for writes
     const destructiveHint = readOnly
@@ -98,8 +98,8 @@ export function createCanvasMcpServer(
     );
 
     const tools = options.enableWrites ? allTools : allTools.filter(isReadOnlyTool);
-    for (const tool of tools) {
-        server.registerTool(
+    for (const { withTypes } of tools) {
+        withTypes((tool) => server.registerTool(
             tool.name,
             {
                 title: tool.title ?? humaniseToolName(tool.name),
@@ -119,7 +119,7 @@ export function createCanvasMcpServer(
                     return errorResult(error);
                 }
             },
-        );
+        ));
     }
 
     return server;
