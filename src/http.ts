@@ -106,7 +106,14 @@ export function createCanvasHttpServer(cfg: Config, options: HttpServerOptions =
         }
         if (origin) setCorsHeaders(res, origin);
 
-        const url = new URL(req.url ?? "/", "http://canvas-mcp.local");
+        // node passes on targets like "//" that URL rejects, and a throw in here ends the process
+        const target = req.url ?? "/";
+        const base = "http://canvas-mcp.local";
+        if (!URL.canParse(target, base)) {
+            writeJson(res, 400, { error: "Bad request." });
+            return;
+        }
+        const url = new URL(target, base);
         if (req.method === "OPTIONS" && url.pathname === "/mcp") {
             res.writeHead(204);
             res.end();
