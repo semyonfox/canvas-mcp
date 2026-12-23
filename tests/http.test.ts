@@ -95,6 +95,22 @@ describe("Canvas MCP HTTP shell", () => {
         }
     });
 
+    it("offers write tools over HTTP only when CANVAS_ENABLE_WRITES is true", async () => {
+        for (const env of [{}, { CANVAS_ENABLE_WRITES: "true" }]) {
+            const { server, url } = await startServer(loadConfig(env));
+            const client = new Client({ name: "canvas-mcp-http-test", version: "1.0.0" });
+            try {
+                await client.connect(new StreamableHTTPClientTransport(new URL(`${url}/mcp`)));
+                const names = (await client.listTools()).tools.map((tool) => tool.name);
+                expect(names).toContain("canvas_get_my_profile");
+                expect(names.includes("canvas_delete_file")).toBe("CANVAS_ENABLE_WRITES" in env);
+            } finally {
+                await client.close();
+                await stopServer(server);
+            }
+        }
+    });
+
     it("keeps the endpoint surface and browser origins constrained", async () => {
         const { server, url } = await startServer(
             loadConfig({ MCP_ALLOWED_ORIGINS: "https://client.example.test" }),
