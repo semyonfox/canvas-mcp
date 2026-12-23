@@ -4,7 +4,7 @@ Canvas MCP is a v2 MCP server. Keep additions small, testable and faithful to th
 
 ## Add a tool
 
-Copy a neighbouring entry in the right `src/tools/<domain>.ts` file and add a mocked-client test in `tests/tools/<domain>.test.ts` that asserts the Canvas path, the query or body shape and the result. Then add the name to its section in `TOOL_MANIFEST.md`, update the counts and run `pnpm check`, which CI also runs. The counts are the total, read and write numbers near the top of `TOOL_MANIFEST.md` and in three README sentences ("registers its N read tools", "register the N tools" and "lists all N tools").
+Copy a neighbouring entry in the right `src/tools/<domain>.ts` file (submitting work is in `submit-assignment.ts` and the quiz status list is in `my-quizzes.ts`) and add a mocked-client test in `tests/tools/<domain>.test.ts` that asserts the Canvas path, the query or body shape and the result. Then add the name to its section in `TOOL_MANIFEST.md`, update the counts and run `pnpm check`, which CI also runs. The counts are the total, read and write numbers near the top of `TOOL_MANIFEST.md` and in three README sentences ("registers its N read tools", "register the N tools" and "lists all N tools").
 
 A new domain needs `src/tools/<domain>.ts` exporting `<domain>Tools`, a `...<domain>Tools,` line in `src/tools/index.ts` and the module count in `TOOL_MANIFEST.md` raised by one.
 
@@ -13,7 +13,7 @@ The "tool registry contract" tests in `tests/server.test.ts` fail if a tool brea
 - Use `canvasId` for Canvas resource IDs and plain numbers for genuinely numeric fields such as `per_page`, scores or byte sizes.
 - Return JSON with `jsonResult(value)` so clients get both `structuredContent` and a text fallback.
 - Name a tool `canvas_delete_*`, `canvas_bulk_delete_*` or `canvas_revert_*` if it loses data. `src/server.ts` marks those destructive by name so clients ask first.
-- If a tool has unusual semantics, give its `ToolDef` an explicit `title` or MCP annotations and cover them in a server-level test.
+- If a tool has unusual semantics, give its entry an explicit `title` or MCP annotations and cover them in a server-level test.
 
 ## Read-only default
 
@@ -21,7 +21,7 @@ Only `canvas_get_*` and `canvas_list_*` tools are registered unless `CANVAS_ENAB
 
 ## File size limit
 
-`pnpm install` points git at `.githooks/`, whose pre-commit hook blocks staged files over 5,000 tokens (bytes / 4) so an agent can read any file whole. Lockfiles, binaries, generated and vendored files are skipped. `pnpm check` runs the same check over every tracked file. Files listed in `scripts/oversized-files.json` were already over the limit and may not grow past their recorded size. Delete an entry when you split its file, and never add one.
+`pnpm install` points git at `.githooks/`, whose pre-commit hook blocks staged files over 5,000 tokens (bytes / 4) so an agent can read any file whole. Lockfiles, binaries, generated and vendored files are skipped. `pnpm check` runs the same check over every tracked file. There is no exception list, so split a file that reaches the limit.
 
 ## Source comments
 

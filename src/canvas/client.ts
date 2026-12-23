@@ -1,7 +1,15 @@
-import { z } from "zod";
 import { CanvasError, canvasFailureDetail, networkErrorText, tokenHint } from "./errors.js";
-import { canonicalCanvasUrl, pageIdentity, parseNextLink } from "./pagination.js";
+import { arrayPage, canonicalCanvasUrl, fieldPage, pageIdentity, parseNextLink } from "./pagination.js";
+import { readJsonOrNull, safeBody } from "./responses.js";
 import { backoffMs, isRetryableNetworkError, isServerError, isThrottled, retryDelayMs, sleep } from "./retry.js";
+import {
+    parseUploadedFile,
+    type UploadedFile,
+    type UploadFile,
+    type UploadOptions,
+    type UploadSlot,
+    uploadSlotSchema,
+} from "./uploads.js";
 import { redactSecrets } from "../redact.js";
 
 export type FetchLike = typeof fetch;
@@ -25,47 +33,7 @@ const THROTTLE_RETRY_BASE_DELAY_MS = 1_000;
 const LOW_RATE_LIMIT_REMAINING = 100;
 const LOW_RATE_LIMIT_PAUSE_MS = 1_000;
 
-export interface UploadFile {
-    name: string;
-    bytes: Uint8Array<ArrayBuffer>;
-    contentType?: string;
-}
-
-export interface UploadOptions {
-    parentFolderPath?: string;
-    onDuplicate?: "overwrite" | "rename";
-}
-
-export interface UploadSlot {
-    upload_url: string;
-    upload_params: Record<string, string>;
-    file_param: string;
-}
-
-export interface UploadedFile {
-    id: string;
-    display_name?: string;
-    filename?: string;
-    size?: number;
-    "content-type"?: string;
-    upload_status?: string;
-}
-
-const uploadSlotSchema = z.object({
-    upload_url: z.string().url(),
-    upload_params: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).default({}),
-    file_param: z.string().optional(),
-});
-
-const uploadedFileSchema = z.looseObject({
-    id: z.union([z.string(), z.number()]).transform(String),
-    display_name: z.string().optional(),
-    filename: z.string().optional(),
-    size: z.number().optional(),
-    "content-type": z.string().optional(),
-    upload_status: z.string().optional(),
-});
-
+// undefined query values and body fields never reach Canvas, so tools pass optional arguments straight through
 type QueryValue = string | number | boolean | undefined | null | Array<string | number | boolean>;
 export type Query = Record<string, QueryValue>;
 
@@ -88,32 +56,28 @@ export class CanvasClient {
     }
 
     async get<T>(path: string, query?: Query): Promise<T | null> {
-        const res = await this.request(path, { method: "GET", ...(query !== undefined ? { query } : {}) });
+        const res = await this.request(path, { method: "GET", query });
         return readJsonOrNull<T>(res);
     }
 
     async post<T>(path: string, body?: unknown): Promise<T | null> {
-        const res = await this.request(path, { method: "POST", ...(body !== undefined ? { body } : {}) });
+        const res = await this.request(path, { method: "POST", body });
         return readJsonOrNull<T>(res);
     }
 
     async put<T>(path: string, body?: unknown): Promise<T | null> {
-        const res = await this.request(path, { method: "PUT", ...(body !== undefined ? { body } : {}) });
+        const res = await this.request(path, { method: "PUT", body });
         return readJsonOrNull<T>(res);
     }
 
     async patch<T>(path: string, body?: unknown): Promise<T | null> {
-        const res = await this.request(path, { method: "PATCH", ...(body !== undefined ? { body } : {}) });
+        const res = await this.request(path, { method: "PATCH", body });
         return readJsonOrNull<T>(res);
     }
 
     async delete<T>(path: string, body?: unknown): Promise<T | null> {
-        const res = await this.request(path, { method: "DELETE", ...(body !== undefined ? { body } : {}) });
+        const res = await this.request(path, { method: "DELETE", body });
         return readJsonOrNull<T>(res);
-    }
-
-    async getRaw(path: string, query?: Query): Promise<Response> {
-        return this.request(path, { method: "GET", ...(query !== undefined ? { query } : {}) });
     }
 
     // Canvas reports GraphQL query errors in a successful HTTP response
@@ -141,9 +105,9 @@ export class CanvasClient {
         const raw = await this.post(initPath, {
             name: file.name,
             size: file.size,
-            ...(file.contentType ? { content_type: file.contentType } : {}),
-            ...(opts.parentFolderPath ? { parent_folder_path: opts.parentFolderPath } : {}),
-            ...(opts.onDuplicate ? { on_duplicate: opts.onDuplicate } : {}),
+            content_type: file.contentType || undefined,
+            parent_folder_path: opts.parentFolderPath || undefined,
+            on_duplicate: opts.onDuplicate,
         });
         const parsed = uploadSlotSchema.safeParse(raw);
         if (!parsed.success) {
@@ -236,7 +200,7 @@ export class CanvasClient {
     }
 
     private async *pages<T>(path: string, query: Query | undefined, read: (body: unknown) => T[]): AsyncIterable<T[]> {
-        let res = await this.request(path, { method: "GET", ...(query !== undefined ? { query } : {}) });
+        let res = await this.request(path, { method: "GET", query });
         const first = this.canvasUrl(this.buildUrl(path, query), "pagination link");
         const visited = new Set([pageIdentity(first)]);
         while (true) {
@@ -266,7 +230,7 @@ export class CanvasClient {
 
     private async request(
         path: string,
-        opts: { method: string; query?: Query; body?: unknown; retryServerErrors?: boolean },
+        opts: { method: string; query?: Query | undefined; body?: unknown; retryServerErrors?: boolean },
     ): Promise<Response> {
         const url = this.buildUrl(path, opts.query);
         const headers = new Headers({
@@ -405,65 +369,5 @@ export class CanvasClient {
             }
         }
         return url.toString();
-    }
-}
-
-function parseUploadedFile(body: unknown): UploadedFile {
-    const parsed = uploadedFileSchema.safeParse(body);
-    if (!parsed.success) throw new CanvasError(502, "Canvas upload confirmation did not include a file id.");
-    const { id, display_name, filename, size, upload_status } = parsed.data;
-    const contentType = parsed.data["content-type"];
-    return {
-        id,
-        ...(display_name !== undefined ? { display_name } : {}),
-        ...(filename !== undefined ? { filename } : {}),
-        ...(size !== undefined ? { size } : {}),
-        ...(contentType !== undefined ? { "content-type": contentType } : {}),
-        ...(upload_status !== undefined ? { upload_status } : {}),
-    };
-}
-
-async function readJsonOrNull<T>(res: Response): Promise<T | null> {
-    if (res.status === 204 || res.status === 205) return null;
-    let text: string;
-    try {
-        text = await res.text();
-    } catch {
-        throw new CanvasError(502, `Canvas answered with HTTP ${res.status} but the response body could not be read.`);
-    }
-    if (text.trim().length === 0) return null;
-    try {
-        return JSON.parse(text) as T;
-    } catch {
-        throw new CanvasError(502, "Canvas returned a response that is not valid JSON.");
-    }
-}
-
-function arrayPage<T>(body: unknown): T[] {
-    if (!Array.isArray(body)) throw new CanvasError(502, "Canvas pagination response must be an array.");
-    return body as T[];
-}
-
-function fieldPage<T>(body: unknown, field: string): T[] {
-    const wrapped = Array.isArray(body) || body === null || typeof body !== "object"
-        ? body
-        : Object.getOwnPropertyDescriptor(body, field)?.value;
-    if (!Array.isArray(wrapped)) {
-        throw new CanvasError(502, `Canvas pagination response must be an array or include ${field}.`);
-    }
-    return wrapped as T[];
-}
-
-async function safeBody(res: Response): Promise<unknown> {
-    try {
-        const text = await res.text();
-        if (text.trim().length === 0) return undefined;
-        try {
-            return JSON.parse(text) as unknown;
-        } catch {
-            return text;
-        }
-    } catch {
-        return undefined;
     }
 }

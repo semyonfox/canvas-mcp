@@ -2,7 +2,7 @@ import type { z } from "zod";
 import type { ToolAnnotations } from "@modelcontextprotocol/server";
 import type { CanvasClient } from "../canvas/client.js";
 
-export interface ToolContext {
+interface ToolContext {
     canvas: CanvasClient;
     /** directories file_path uploads may read from; empty disables server-side paths */
     uploadRoots?: readonly string[];
@@ -64,4 +64,8 @@ export function jsonResult(value: unknown): ToolResult {
         content: [{ type: "text", text }],
         structuredContent: JSON.parse(text) as unknown,
     };
+}
+
+export function jsonErrorResult(value: unknown): ToolResult {
+    return { ...jsonResult(value), isError: true };
 }

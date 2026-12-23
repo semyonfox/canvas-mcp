@@ -1,7 +1,7 @@
 // a local approximation of Canvas's course grade, used for breakdowns and
 // what-if questions; Canvas stays the authority when it exposes a total
 
-export interface GradeItem {
+interface GradeItem {
     id: string;
     name: string;
     points_possible: number;
@@ -20,9 +20,7 @@ export interface GradeGroup {
     items: GradeItem[];
 }
 
-export interface GroupResult {
-    id: string;
-    name: string;
+interface GroupResult {
     weight: number;
     earned: number;
     possible: number;
@@ -92,8 +90,6 @@ export function scoreGroup(group: GradeGroup, fill: number | undefined): GroupRe
     const earned = kept.reduce((sum, { score }) => sum + score, 0);
     const possible = kept.reduce((sum, { item }) => sum + item.points_possible, 0);
     return {
-        id: group.id,
-        name: group.name,
         weight: group.weight,
         earned,
         possible,

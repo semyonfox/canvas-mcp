@@ -6,7 +6,6 @@ import { readFileSync } from "node:fs";
 const MAX_TOKENS = 5000;
 const BYTES_PER_TOKEN = 4;
 const MAX_BYTES = MAX_TOKENS * BYTES_PER_TOKEN;
-const BASELINE_PATH = "scripts/oversized-files.json";
 
 const LOCKFILES = new Set([
     "pnpm-lock.yaml",
@@ -52,16 +51,9 @@ function advice(path) {
             "move large inline payloads (JSON responses, file contents) into fixture files",
         ];
     }
-    if ([".tsx", ".jsx"].includes(ext)) {
-        return [
-            "one component per file, and move subcomponents next to it",
-            "move hooks and pure helpers into their own modules",
-            "move types into a sibling types.ts",
-        ];
-    }
     if ([".ts", ".mts", ".cts", ".js", ".mjs", ".cjs"].includes(ext)) {
         return [
-            "split it by responsibility, e.g. src/tools/<domain>/<group>.ts re-exported from an index",
+            "split it by responsibility, the way src/tools/quizzes.ts takes one group of tools from my-quizzes.ts",
             "move shared types and zod schemas into a sibling types.ts or schemas.ts",
             "move pure helpers (formatting, parsing, validation) into their own module",
         ];
@@ -79,29 +71,7 @@ function advice(path) {
             "if it is generated, add it to the skip rules in scripts/check-file-size.mjs instead",
         ];
     }
-    if ([".py", ".go", ".rs", ".java"].includes(ext)) {
-        return [
-            "split it into one module per responsibility",
-            "move types and data classes into their own module",
-            "move tests and fixtures out of the source file",
-        ];
-    }
     return ["split it into smaller files by responsibility, each under the limit"];
-}
-
-function loadBaseline() {
-    const raw = JSON.parse(readFileSync(BASELINE_PATH, "utf8"));
-    if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
-        throw new Error(`${BASELINE_PATH} must map file paths to byte sizes`);
-    }
-    const baseline = new Map();
-    for (const [path, bytes] of Object.entries(raw)) {
-        if (!Number.isInteger(bytes) || bytes <= MAX_BYTES) {
-            throw new Error(`${BASELINE_PATH}: ${path} must be an integer byte size over ${MAX_BYTES}`);
-        }
-        baseline.set(path, bytes);
-    }
-    return baseline;
 }
 
 function stagedFiles() {
@@ -127,9 +97,7 @@ function trackedFiles() {
         }));
 }
 
-const all = process.argv.includes("--all");
-const baseline = loadBaseline();
-const files = all ? trackedFiles() : stagedFiles();
+const files = process.argv.includes("--all") ? trackedFiles() : stagedFiles();
 const failures = [];
 
 for (const file of files) {
@@ -137,35 +105,15 @@ for (const file of files) {
     const bytes = file.size();
     if (bytes <= MAX_BYTES) continue;
     if (skipReasonForContent(file.content())) continue;
-    const allowed = baseline.get(file.path);
-    if (allowed !== undefined && bytes <= allowed) continue;
-    failures.push({ path: file.path, bytes, allowed });
+    failures.push({ path: file.path, bytes });
 }
 
-const stale = [];
-if (all) {
-    const tracked = new Set(files.map((file) => file.path));
-    for (const [path] of baseline) {
-        if (!tracked.has(path)) stale.push(`${path} is no longer tracked`);
-        else if (readFileSync(path).length <= MAX_BYTES) stale.push(`${path} is back under the limit`);
-    }
-}
-
-for (const { path, bytes, allowed } of failures) {
-    const size = `${bytes} bytes, about ${tokens(bytes)} tokens`;
-    const why =
-        allowed === undefined
-            ? `is over the ${MAX_TOKENS} token limit`
-            : `is in the oversized baseline at ${allowed} bytes (${tokens(allowed)} tokens) and grew`;
-    console.error(`\n${path} (${size}) ${why}.`);
+for (const { path, bytes } of failures) {
+    console.error(`\n${path} (${bytes} bytes, about ${tokens(bytes)} tokens) is over the ${MAX_TOKENS} token limit.`);
     console.error("To fix it:");
     for (const line of advice(path)) console.error(`  - ${line}`);
 }
-for (const line of stale) {
-    console.error(`\n${BASELINE_PATH}: ${line}. Delete its entry so the baseline only shrinks.`);
-}
-
-if (failures.length > 0 || stale.length > 0) {
+if (failures.length > 0) {
     console.error(
         `\nFiles are limited to ${MAX_TOKENS} tokens (bytes / ${BYTES_PER_TOKEN}) so an agent can read any one of them whole.` +
             "\nLockfiles, binaries, generated and vendored files are skipped.",

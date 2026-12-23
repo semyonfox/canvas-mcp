@@ -1,124 +1,25 @@
-import { mkdtemp, mkdir, rm, symlink, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { CanvasClient } from "../../src/canvas/client.js";
-import { fileTools } from "../../src/tools/files.js";
+import { describe, expect, it } from "vitest";
 import { submissionTools } from "../../src/tools/submissions.js";
-import type { ToolDef } from "../../src/tools/types.js";
-
-const DOMAIN = "x.instructure.com";
-const API = `https://${DOMAIN}/api/v1`;
-const UPLOAD_URL = "https://inst-fs.example.net/files?token=signed-upload-token";
-const PDF = new TextEncoder().encode("%PDF-1.7 tiny test file");
-const PDF_BASE64 = Buffer.from(PDF).toString("base64");
-
-interface Call {
-    method: string;
-    url: string;
-    headers: Headers;
-    body: RequestInit["body"];
-}
-
-type Route = (call: Call) => Response | undefined;
-
-function json(status: number, body: unknown, headers: Record<string, string> = {}): Response {
-    return new Response(JSON.stringify(body), {
-        status,
-        headers: { "content-type": "application/json", ...headers },
-    });
-}
-
-function fakeNetwork(routes: Route[]) {
-    const calls: Call[] = [];
-    const fetch = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
-        const call: Call = {
-            method: init?.method ?? "GET",
-            url: String(input),
-            headers: new Headers(init?.headers),
-            body: init?.body,
-        };
-        calls.push(call);
-        for (const route of routes) {
-            const res = route(call);
-            if (res) return res;
-        }
-        throw new Error(`unexpected request ${call.method} ${call.url}`);
-    });
-    const canvas = new CanvasClient({ domain: DOMAIN, token: "secret-token", fetch });
-    return { canvas, calls };
-}
-
-const on = (method: string, url: string, reply: (call: Call) => Response): Route =>
-    (call) => (call.method === method && call.url === url ? reply(call) : undefined);
-
-const assignmentOnly = (overrides: Record<string, unknown> = {}) =>
-    on("GET", `${API}/courses/5/assignments/10`, () =>
-        json(200, { id: "10", submission_types: ["online_upload"], allowed_extensions: ["pdf"], allowed_attempts: -1, ...overrides }));
-
-const currentSubmission = (overrides: Record<string, unknown> = {}) =>
-    on("GET", `${API}/courses/5/assignments/10/submissions/self`, () =>
-        json(200, { id: "77", workflow_state: "unsubmitted", attempt: null, ...overrides }));
-
-const assignment = (overrides: Record<string, unknown> = {}, submission: Record<string, unknown> = {}): Route => {
-    const routes = [assignmentOnly(overrides), currentSubmission(submission)];
-    return (call) => routes.reduce<Response | undefined>((found, route) => found ?? route(call), undefined);
-};
-
-const callTo = (calls: Call[], method: string, url: string) =>
-    calls.find((call) => call.method === method && call.url === url);
-const SLOT_PATH = `${API}/courses/5/assignments/10/submissions/self/files`;
-const SUBMIT_PATH = `${API}/courses/5/assignments/10/submissions`;
-
-const uploadSlot = on("POST", SLOT_PATH, () =>
-    json(200, {
-        upload_url: UPLOAD_URL,
-        upload_params: { filename: "report.pdf", content_type: "application/pdf", signature: "sig-123" },
-    }));
-
-const fileJson = (overrides: Record<string, unknown> = {}) => ({
-    id: "900",
-    display_name: "report.pdf",
-    filename: "report.pdf",
-    size: PDF.byteLength,
-    "content-type": "application/pdf",
-    url: `https://${DOMAIN}/files/900/download?verifier=do-not-leak`,
-    ...overrides,
-});
-
-const submitted = on("POST", `${API}/courses/5/assignments/10/submissions`, () =>
-    json(201, {
-        id: "77",
-        assignment_id: "10",
-        workflow_state: "submitted",
-        submission_type: "online_upload",
-        submitted_at: "2026-10-21T22:10:00Z",
-        attempt: 1,
-        late: false,
-        missing: false,
-        seconds_late: 0,
-        preview_url: `https://${DOMAIN}/preview?verifier=do-not-leak`,
-        attachments: [fileJson()],
-    }));
-
-function tool(tools: ToolDef[], name: string): ToolDef {
-    const found = tools.find((t) => t.name === name);
-    if (!found) throw new Error(`tool ${name} not registered`);
-    return found;
-}
-
-async function run(tools: ToolDef[], name: string, args: Record<string, unknown>, canvas: CanvasClient, uploadRoots: string[] = []) {
-    const t = tool(tools, name);
-    return t.handler(t.inputSchema.parse(args), { canvas, uploadRoots });
-}
-
-const submitArgs = {
-    course_id: "5",
-    assignment_id: "10",
-    submission_type: "online_upload",
-    content_base64: PDF_BASE64,
-    filename: "report.pdf",
-};
+import {
+    API,
+    assignment,
+    assignmentOnly,
+    callTo,
+    currentSubmission,
+    fakeNetwork,
+    fileJson,
+    json,
+    on,
+    PDF,
+    PDF_BASE64,
+    run,
+    SLOT_PATH,
+    SUBMIT_PATH,
+    submitArgs,
+    submitted,
+    UPLOAD_URL,
+    uploadSlot,
+} from "../fixtures/uploads.js";
 
 describe("online_upload submission flow", () => {
     it("uploads with a 201 storage response, then submits and summarises the state", async () => {
@@ -444,64 +345,6 @@ describe("online_upload submission flow", () => {
     });
 });
 
-describe("file_path uploads", () => {
-    let root: string;
-    let outside: string;
-
-    beforeAll(async () => {
-        root = await mkdtemp(join(tmpdir(), "canvas-upload-root-"));
-        outside = await mkdtemp(join(tmpdir(), "canvas-upload-outside-"));
-        await writeFile(join(root, "report.pdf"), PDF);
-        await mkdir(join(root, ".secret"));
-        await writeFile(join(root, ".secret", "key.pdf"), PDF);
-        await writeFile(join(outside, "other.pdf"), PDF);
-        await symlink(join(outside, "other.pdf"), join(root, "escape.pdf"));
-    });
-
-    afterAll(async () => {
-        await rm(root, { recursive: true, force: true });
-        await rm(outside, { recursive: true, force: true });
-    });
-
-    const pathArgs = (file_path: string) => ({
-        course_id: "5",
-        assignment_id: "10",
-        submission_type: "online_upload",
-        file_path,
-    });
-
-    it("uploads a file inside an allowed root under its basename", async () => {
-        const { canvas, calls } = fakeNetwork([
-            assignment(),
-            uploadSlot,
-            on("POST", UPLOAD_URL, () => json(201, fileJson())),
-            submitted,
-        ]);
-
-        const result = await run(submissionTools, "canvas_submit_assignment", pathArgs(join(root, "report.pdf")), canvas, [root]);
-
-        expect(result.isError).toBeUndefined();
-        expect(JSON.parse(String(callTo(calls, "POST", SLOT_PATH)?.body))).toMatchObject({ name: "report.pdf", size: PDF.byteLength });
-    });
-
-    it.each([
-        ["outside every root", () => join(outside, "other.pdf")],
-        ["inside a hidden directory", () => join(root, ".secret", "key.pdf")],
-        ["a symlink that escapes the root", () => join(root, "escape.pdf")],
-    ])("rejects a path %s", async (_label, path) => {
-        const { canvas, calls } = fakeNetwork([]);
-        await expect(run(submissionTools, "canvas_submit_assignment", pathArgs(path()), canvas, [root]))
-            .rejects.toThrow(/outside CANVAS_UPLOAD_ROOTS or inside a hidden directory/);
-        expect(calls).toHaveLength(0);
-    });
-
-    it("is disabled when no upload roots are configured", async () => {
-        const { canvas } = fakeNetwork([]);
-        await expect(run(submissionTools, "canvas_submit_assignment", pathArgs(join(root, "report.pdf")), canvas, []))
-            .rejects.toThrow(/CANVAS_UPLOAD_ROOTS is not set/);
-    });
-});
-
 describe("canvas_post_submission_comment", () => {
     it("lets a student comment on their own attempt with an uploaded file", async () => {
         const commentFiles = `${API}/courses/5/assignments/10/submissions/self/comments/files`;
@@ -523,96 +366,5 @@ describe("canvas_post_submission_comment", () => {
         expect(JSON.parse(String(callTo(calls, "PUT", `${SUBMIT_PATH}/self`)?.body))).toEqual({
             comment: { text_comment: "corrected appendix attached", attempt: 2, file_ids: ["950"] },
         });
-    });
-});
-
-describe("canvas_upload_file", () => {
-    it("uploads to the user's files and renames on duplicate by default", async () => {
-        const { canvas, calls } = fakeNetwork([
-            on("POST", `${API}/users/self/files`, () => json(200, { upload_url: UPLOAD_URL, upload_params: { key: "k" } })),
-            on("POST", UPLOAD_URL, () => json(201, fileJson())),
-        ]);
-
-        const result = await run(fileTools, "canvas_upload_file", {
-            target: "user",
-            content_base64: PDF_BASE64,
-            filename: "report.pdf",
-            parent_folder_path: "uploads",
-        }, canvas);
-
-        expect(JSON.parse(String(calls[0]?.body))).toEqual({
-            name: "report.pdf",
-            size: PDF.byteLength,
-            parent_folder_path: "uploads",
-            on_duplicate: "rename",
-        });
-        expect(result.structuredContent).toMatchObject({ id: "900", size: PDF.byteLength });
-        expect(result.content[0]?.text).not.toContain("verifier");
-    });
-
-    it("uses the course files endpoint and requires course_id", async () => {
-        const { canvas, calls } = fakeNetwork([
-            on("POST", `${API}/courses/5/files`, () => json(200, { upload_url: UPLOAD_URL, upload_params: {} })),
-            on("POST", UPLOAD_URL, () => json(201, fileJson())),
-        ]);
-
-        await run(fileTools, "canvas_upload_file", {
-            target: "course",
-            course_id: "5",
-            content_base64: PDF_BASE64,
-            filename: "report.pdf",
-        }, canvas);
-        expect(calls[0]?.url).toBe(`${API}/courses/5/files`);
-
-        await expect(run(fileTools, "canvas_upload_file", {
-            target: "course",
-            content_base64: PDF_BASE64,
-            filename: "report.pdf",
-        }, canvas)).rejects.toThrow(/course_id is required/);
-    });
-
-    it("returns an upload slot without sending bytes when only filename and size are given", async () => {
-        const { canvas, calls } = fakeNetwork([uploadSlot]);
-
-        const result = await run(fileTools, "canvas_upload_file", {
-            target: "submission",
-            course_id: "5",
-            assignment_id: "10",
-            filename: "big.pdf",
-            size: 50_000_000,
-        }, canvas);
-
-        expect(calls).toHaveLength(1);
-        expect(JSON.parse(String(calls[0]?.body))).toEqual({ name: "big.pdf", size: 50_000_000 });
-        expect(result.structuredContent).toMatchObject({
-            upload_url: UPLOAD_URL,
-            upload_params: { signature: "sig-123" },
-            file_param: "file",
-        });
-    });
-
-    it("confirms a client-side upload redirect only on the Canvas origin", async () => {
-        const confirm = `${API}/files/900/create_success?uuid=abc`;
-        const { canvas } = fakeNetwork([on("GET", confirm, () => json(200, fileJson()))]);
-
-        const ok = await run(fileTools, "canvas_upload_file", { target: "user", confirm_location: confirm }, canvas);
-        expect(ok.structuredContent).toMatchObject({ id: "900" });
-
-        await expect(run(fileTools, "canvas_upload_file", {
-            target: "user",
-            confirm_location: "https://evil.example/api/v1/files/1",
-        }, canvas)).rejects.toThrow(/outside the configured Canvas origin/);
-    });
-
-    it.each([
-        ["malformed base64", "not base64!", /not valid base64/],
-        ["an empty file", "", /empty file/],
-    ])("rejects %s", async (_label, content_base64, message) => {
-        const { canvas } = fakeNetwork([]);
-        await expect(run(fileTools, "canvas_upload_file", {
-            target: "user",
-            content_base64,
-            filename: "x.pdf",
-        }, canvas)).rejects.toThrow(message);
     });
 });

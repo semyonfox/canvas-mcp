@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { canvasId, idString } from "./canvas-id.js";
 import { defineTools, jsonResult } from "./types.js";
+import { gradeSubmissionTool } from "./grade-submission.js";
 import { courseScore, type GradeGroup, neededOnRemaining, scoreGroup } from "./grade-calc.js";
 
 const assignmentGroupSchema = z.looseObject({
@@ -52,7 +53,7 @@ export const gradeTools = defineTools(
                 {
                     per_page: 100,
                     ...(args.course_id ? { user_id: "self" } : {}),
-                    ...(args.state ? { state: args.state } : {}),
+                    state: args.state,
                 },
             );
             const result = args.limit !== undefined ? enrollments.slice(0, args.limit) : enrollments;
@@ -169,31 +170,7 @@ export const gradeTools = defineTools(
         },
     },
 
-    {
-        name: "canvas_submit_grade",
-        description: "Grade a student's submission for an assignment. Requires educator permissions.",
-        inputSchema: z.object({
-            course_id: canvasId,
-            assignment_id: canvasId,
-            user_id: canvasId,
-            posted_grade: z.string().optional(),
-            excuse: z.boolean().optional(),
-        }).refine((a) => a.posted_grade !== undefined || a.excuse !== undefined, {
-            message: "Provide posted_grade or excuse.",
-        }),
-        handler: async (args, { canvas }) => {
-            const result = await canvas.put(
-                `/api/v1/courses/${args.course_id}/assignments/${args.assignment_id}/submissions/${args.user_id}`,
-                {
-                    submission: {
-                        ...(args.posted_grade !== undefined ? { posted_grade: args.posted_grade } : {}),
-                        ...(args.excuse !== undefined ? { excuse: args.excuse } : {}),
-                    },
-                },
-            );
-            return jsonResult(result);
-        },
-    },
+    gradeSubmissionTool("canvas_submit_grade"),
     {
         name: "canvas_get_all_students_status",
         description: "List all student submissions for a course across assignments. Requires educator permissions.",
@@ -208,8 +185,8 @@ export const gradeTools = defineTools(
                 {
                     per_page: 100,
                     student_ids: ["all"],
-                    ...(args.workflow_state ? { workflow_state: args.workflow_state } : {}),
-                    ...(args.include ? { include: args.include } : {}),
+                    workflow_state: args.workflow_state,
+                    include: args.include,
                 },
             );
             return jsonResult(submissions);

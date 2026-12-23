@@ -13,7 +13,7 @@ if (!token || !domain) {
 const canvas = new CanvasClient({ domain, token });
 const ctx = { canvas };
 
-// Known self-state changes that this script may discover but must not perform.
+// these change the account the token belongs to, so they are only ever reported as skipped
 const SIDE_EFFECT = new Set([
     "canvas_mark_module_item_read",
     "canvas_mark_module_item_done",

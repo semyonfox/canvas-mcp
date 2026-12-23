@@ -2,7 +2,7 @@ import { z } from "zod";
 import { redactSecrets } from "../redact.js";
 import { canvasDateTime } from "./canvas-date.js";
 import { canvasId } from "./canvas-id.js";
-import { defineTools, jsonResult } from "./types.js";
+import { defineTools, jsonErrorResult, jsonResult } from "./types.js";
 
 export const announcementTools = defineTools(
     {
@@ -19,9 +19,9 @@ export const announcementTools = defineTools(
             const announcements = await canvas.collectPaginated("/api/v1/announcements", {
                 per_page: 100,
                 context_codes: args.context_codes,
-                ...(args.start_date ? { start_date: args.start_date } : {}),
-                ...(args.end_date ? { end_date: args.end_date } : {}),
-                ...(args.active_only !== undefined ? { active_only: args.active_only } : {}),
+                start_date: args.start_date,
+                end_date: args.end_date,
+                active_only: args.active_only,
             });
             return jsonResult(announcements);
         },
@@ -89,7 +89,7 @@ export const announcementTools = defineTools(
                     is_announcement: true,
                     title: args.title,
                     message: args.message,
-                    ...(args.delayed_post_at ? { delayed_post_at: args.delayed_post_at } : {}),
+                    delayed_post_at: args.delayed_post_at,
                 },
             );
             return jsonResult(announcement);
@@ -128,8 +128,7 @@ export const announcementTools = defineTools(
                     failed.push({ id, error: redactSecrets(error instanceof Error ? error.message : String(error)) });
                 }
             }
-            const result = jsonResult({ deleted, failed });
-            return failed.length > 0 ? { ...result, isError: true } : result;
+            return failed.length > 0 ? jsonErrorResult({ deleted, failed }) : jsonResult({ deleted, failed });
         },
     },
 );

@@ -1,10 +1,9 @@
 import { z } from "zod";
+import { canvasInstant, DAY_MS } from "./canvas-date.js";
 import { canvasId, idString } from "./canvas-id.js";
 import { defineTools, jsonResult } from "./types.js";
 
-const DAY_MS = 86_400_000;
-
-export type CourseworkStatus =
+type CourseworkStatus =
     | "excused"
     | "graded"
     | "redo_requested"
@@ -26,7 +25,7 @@ const IS_TODO: Readonly<Record<CourseworkStatus, boolean>> = {
     not_submitted: true,
 };
 
-export interface CourseworkItem {
+interface CourseworkItem {
     key: string;
     course_id: string | undefined;
     course: string | undefined;
@@ -91,11 +90,6 @@ const STATUS_RULES: ReadonlyArray<readonly [CourseworkStatus, (flags: PlannerFla
     ["overdue", (_flags, pastDue) => pastDue],
 ];
 
-function dueInstant(dueAt: string): number | undefined {
-    const timestamp = Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(dueAt) ? `${dueAt}T23:59:59.999Z` : dueAt);
-    return Number.isNaN(timestamp) ? undefined : timestamp;
-}
-
 // plannable.due_at is the base date, plannable_date is this student's date after overrides
 const DUE_DATED_TYPES = new Set(["assignment", "quiz", "sub_assignment", "peer_review_sub_assignment"]);
 
@@ -110,7 +104,7 @@ function plannerDueAt(
 }
 
 function plannerStatus(flags: PlannerFlags, dueAt: string | null, now: number): CourseworkStatus {
-    const parsed = dueAt === null ? undefined : dueInstant(dueAt);
+    const parsed = dueAt === null ? undefined : canvasInstant(dueAt);
     const pastDue = parsed !== undefined && parsed < now;
     return STATUS_RULES.find(([, matches]) => matches(flags, pastDue))?.[0] ?? "not_submitted";
 }
@@ -163,8 +157,8 @@ function byDueDate(a: CourseworkItem, b: CourseworkItem): number {
     if (a.due_at === b.due_at) return 0;
     if (a.due_at === null) return 1;
     if (b.due_at === null) return -1;
-    const aTime = dueInstant(a.due_at);
-    const bTime = dueInstant(b.due_at);
+    const aTime = canvasInstant(a.due_at);
+    const bTime = canvasInstant(b.due_at);
     if (aTime === undefined || bTime === undefined) return a.due_at < b.due_at ? -1 : 1;
     return aTime - bTime;
 }
@@ -194,13 +188,13 @@ export const courseworkTools = defineTools(
                     per_page: 100,
                     start_date: start,
                     end_date: end,
-                    ...(courseIds ? { context_codes: courseIds.map((id) => `course_${id}`) } : {}),
+                    context_codes: courseIds?.map((id) => `course_${id}`),
                 }),
                 canvas.collectPaginated<unknown>("/api/v1/users/self/missing_submissions", {
                     per_page: 100,
                     filter: ["submittable"],
                     include: ["course"],
-                    ...(courseIds ? { course_ids: courseIds } : {}),
+                    course_ids: courseIds,
                 }),
             ]);
 

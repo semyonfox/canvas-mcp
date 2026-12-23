@@ -1,8 +1,6 @@
 import { McpServer, type ToolAnnotations } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { CanvasClient } from "./canvas/client.js";
-import { CanvasCredentialsError } from "./config.js";
-import { CanvasError } from "./canvas/errors.js";
+import type { CanvasClient } from "./canvas/client.js";
 import { redactSecrets } from "./redact.js";
 import { allTools } from "./tools/index.js";
 import type { ToolDef, ToolResult } from "./tools/types.js";
@@ -61,9 +59,7 @@ function asMcpResult(result: ToolResult) {
 
 function errorResult(error: unknown) {
     const message = redactSecrets(
-        error instanceof CanvasCredentialsError || error instanceof CanvasError || error instanceof Error
-            ? error.message
-            : "Unexpected Canvas tool failure.",
+        error instanceof Error ? error.message : "Unexpected Canvas tool failure.",
     );
     return {
         content: [{ type: "text" as const, text: message }],

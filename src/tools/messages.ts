@@ -15,9 +15,9 @@ export const messageTools = defineTools(
         handler: async (args, { canvas }) => {
             const conversations = await canvas.collectPaginated("/api/v1/conversations", {
                 per_page: 100,
-                ...(args.scope ? { scope: args.scope } : {}),
-                ...(args.filter ? { filter: args.filter } : {}),
-                ...(args.include ? { include: args.include } : {}),
+                scope: args.scope,
+                filter: args.filter,
+                include: args.include,
             });
             return jsonResult(conversations);
         },
@@ -33,7 +33,7 @@ export const messageTools = defineTools(
         handler: async (args, { canvas }) => {
             const conversation = await canvas.get(`/api/v1/conversations/${args.conversation_id}`, {
                 auto_mark_as_read: false,
-                ...(args.include ? { include: args.include } : {}),
+                include: args.include,
             });
             return jsonResult(conversation);
         },
@@ -96,7 +96,7 @@ export const messageTools = defineTools(
                 `/api/v1/conversations/${args.conversation_id}/add_message`,
                 {
                     body: args.body,
-                    ...(args.recipients ? { recipients: args.recipients } : {}),
+                    recipients: args.recipients,
                 },
             );
             return jsonResult(result);

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { canvasId } from "./canvas-id.js";
-import { defineTools, jsonResult } from "./types.js";
+import { defineTools, jsonErrorResult, jsonResult } from "./types.js";
 import { hasUploadSource, readUploadSource, uploadSourceFields } from "./upload-source.js";
 
 function uploadInitPath(
@@ -22,10 +22,7 @@ function downloadUrlResult(file: unknown, fileId: string | number) {
         : undefined;
     if (url) return jsonResult({ url });
 
-    const result = jsonResult({
-        error: `Canvas did not return a download URL for file ${fileId}.`,
-    });
-    return { ...result, isError: true };
+    return jsonErrorResult({ error: `Canvas did not return a download URL for file ${fileId}.` });
 }
 
 export const fileTools = defineTools(
@@ -43,10 +40,10 @@ export const fileTools = defineTools(
         handler: async (args, { canvas }) => {
             const files = await canvas.collectPaginated(`/api/v1/courses/${args.course_id}/files`, {
                 per_page: 100,
-                ...(args.search_term ? { search_term: args.search_term } : {}),
-                ...(args.content_types ? { content_types: args.content_types } : {}),
-                ...(args.sort ? { sort: args.sort } : {}),
-                ...(args.order ? { order: args.order } : {}),
+                search_term: args.search_term || undefined,
+                content_types: args.content_types,
+                sort: args.sort,
+                order: args.order,
             });
             return jsonResult(files);
         },
@@ -87,9 +84,7 @@ export const fileTools = defineTools(
             include: z.array(z.string()).optional(),
         }),
         handler: async (args, { canvas }) => {
-            const file = await canvas.get(`/api/v1/files/${args.file_id}`, {
-                ...(args.include ? { include: args.include } : {}),
-            });
+            const file = await canvas.get(`/api/v1/files/${args.file_id}`, { include: args.include });
             return jsonResult(file);
         },
     },

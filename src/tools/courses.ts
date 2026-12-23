@@ -14,8 +14,8 @@ export const courseTools = defineTools(
         handler: async (args, { canvas }) => {
             const courses = await canvas.collectPaginated("/api/v1/courses", {
                 per_page: 100,
-                ...(args.enrollment_state ? { enrollment_state: args.enrollment_state } : {}),
-                ...(args.include ? { include: args.include } : {}),
+                enrollment_state: args.enrollment_state,
+                include: args.include,
             });
             return jsonResult(courses);
         },
@@ -28,9 +28,7 @@ export const courseTools = defineTools(
             include: z.array(z.string()).optional(),
         }),
         handler: async (args, { canvas }) => {
-            const course = await canvas.get(`/api/v1/courses/${args.course_id}`, {
-                ...(args.include ? { include: args.include } : {}),
-            });
+            const course = await canvas.get(`/api/v1/courses/${args.course_id}`, { include: args.include });
             return jsonResult(course);
         },
     },
@@ -57,13 +55,9 @@ export const courseTools = defineTools(
             course_code: z.string().optional(),
         }),
         handler: async (args, { canvas }) => {
-            const course = await canvas.post(`/api/v1/accounts/${args.account_id}/courses`, {
-                course: {
-                    name: args.name,
-                    ...(args.course_code !== undefined ? { course_code: args.course_code } : {}),
-                },
-            });
-            return jsonResult(course);
+            const { account_id, ...course } = args;
+            const created = await canvas.post(`/api/v1/accounts/${account_id}/courses`, { course });
+            return jsonResult(created);
         },
     },
 );

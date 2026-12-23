@@ -16,6 +16,5 @@
     "sourceMap": true,
     "types": ["node"]
   },
-  "include": ["src/**/*"],
-  "exclude": ["dist", "node_modules", "tests", "reference"]
+  "include": ["src/**/*"]
 }
