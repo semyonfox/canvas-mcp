@@ -15,7 +15,7 @@
   "src/tools/discussions.ts": 1,
   "src/tools/feedback.ts": 4,
   "src/tools/files.ts": 1,
-  "src/tools/grade-calc.ts": 6,
+  "src/tools/grade-calc.ts": 13,
   "src/tools/notifications.ts": 2,
   "src/tools/quizzes.ts": 2,
   "src/tools/rubrics.ts": 1,
@@ -25,5 +25,6 @@
   "src/tools/upload-source.ts": 3,
   "tests/server.test.ts": 1,
   "tests/tools/coursework.test.ts": 1,
-  "tests/tools/file-submission.test.ts": 1
+  "tests/tools/file-submission.test.ts": 1,
+  "tests/tools/grade-calc.test.ts": 2
 }

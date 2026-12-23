@@ -66,8 +66,8 @@ export const gradeTools: ToolDef[] = [
             "Break down the authenticated student's grade in one course by assignment group, and answer what-if questions. " +
             "what_if substitutes hypothetical scores (points) for any assignments. target_percent reports the average " +
             "percentage needed on all still-ungraded work to finish there. current_percent ignores ungraded work and " +
-            "final_percent counts it as zero, like Canvas. This is a local calculation: drop rules are approximated and " +
-            "grading periods are not weighted separately, so Canvas's own total is included for comparison when the course shows it.",
+            "final_percent counts it as zero, like Canvas. This is a local calculation that follows Canvas's drop rules but " +
+            "does not weight grading periods separately, so Canvas's own total is included for comparison when the course shows it.",
         inputSchema: z.object({
             course_id: canvasId,
             what_if: z.array(z.object({ assignment_id: canvasId, score: z.number().min(0) })).optional(),
