@@ -604,12 +604,15 @@ describe("canvas_upload_file", () => {
         }, canvas)).rejects.toThrow(/outside the configured Canvas origin/);
     });
 
-    it("rejects malformed base64", async () => {
+    it.each([
+        ["malformed base64", "not base64!", /not valid base64/],
+        ["an empty file", "", /empty file/],
+    ])("rejects %s", async (_label, content_base64, message) => {
         const { canvas } = fakeNetwork([]);
         await expect(run(fileTools, "canvas_upload_file", {
             target: "user",
-            content_base64: "not base64!",
+            content_base64,
             filename: "x.pdf",
-        }, canvas)).rejects.toThrow(/not valid base64/);
+        }, canvas)).rejects.toThrow(message);
     });
 });
