@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { canvasId, idString } from "./canvas-id.js";
-import { attemptStatus } from "./submissions.js";
+import { attemptStatus } from "./submission-state.js";
 import { defineTools, jsonResult } from "./types.js";
 
 const optionalNumber = z.number().nullable().optional();

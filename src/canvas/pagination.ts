@@ -1,3 +1,5 @@
+import { CanvasError } from "./errors.js";
+
 const SECRET_QUERY_KEYS = ["access_token", "verifier", "refresh_token", "client_secret"];
 
 export function parseNextLink(header: string | null): string | null {
@@ -31,4 +33,19 @@ export function pageIdentity(url: URL): string {
     });
     const query = new URLSearchParams(params).toString();
     return `${url.origin}${url.pathname}${query ? `?${query}` : ""}`;
+}
+
+export function arrayPage<T>(body: unknown): T[] {
+    if (!Array.isArray(body)) throw new CanvasError(502, "Canvas pagination response must be an array.");
+    return body as T[];
+}
+
+export function fieldPage<T>(body: unknown, field: string): T[] {
+    const wrapped = Array.isArray(body) || body === null || typeof body !== "object"
+        ? body
+        : Object.getOwnPropertyDescriptor(body, field)?.value;
+    if (!Array.isArray(wrapped)) {
+        throw new CanvasError(502, `Canvas pagination response must be an array or include ${field}.`);
+    }
+    return wrapped as T[];
 }

@@ -4,7 +4,7 @@ import { CanvasError } from "../../src/canvas/errors.js";
 import { quizTools } from "../../src/tools/quizzes.js";
 import { moduleTools } from "../../src/tools/modules.js";
 import { submissionTools } from "../../src/tools/submissions.js";
-import { matchAttachments } from "../../src/tools/submissions.js";
+import { matchAttachments } from "../../src/tools/submission-files.js";
 
 const DOMAIN = "x.instructure.com";
 

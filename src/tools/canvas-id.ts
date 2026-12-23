@@ -8,4 +8,6 @@ export const canvasId = z
     ])
     .transform((value) => String(value));
 
+export const canvasUserId = z.union([z.literal("self"), canvasId]);
+
 export const idString = z.union([z.string(), z.number()]).transform(String);
