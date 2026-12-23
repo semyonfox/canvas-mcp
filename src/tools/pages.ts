@@ -11,9 +11,17 @@ const pageAddress = {
     page_url: pageUrlOrId.optional().describe("Legacy alias for page_url_or_id."),
 };
 
+const pageAddressRequired = "Provide page_url_or_id or the legacy page_url.";
+
 type PageAddress = {
     page_url_or_id?: string | undefined;
     page_url?: string | undefined;
+};
+
+const pageContent = {
+    body: z.string().optional(),
+    published: z.boolean().optional(),
+    front_page: z.boolean().optional(),
 };
 
 function hasPageAddress(address: PageAddress): boolean {
@@ -22,7 +30,7 @@ function hasPageAddress(address: PageAddress): boolean {
 
 function pageRoute(courseId: string, address: PageAddress): string {
     const pageIdentifier = address.page_url_or_id ?? address.page_url;
-    if (!pageIdentifier) throw new Error("Provide page_url_or_id or the legacy page_url.");
+    if (!pageIdentifier) throw new Error(pageAddressRequired);
     return `/api/v1/courses/${courseId}/pages/${encodeURIComponent(pageIdentifier)}`;
 }
 
@@ -42,9 +50,9 @@ export const pageTools = defineTools(
                 `/api/v1/courses/${args.course_id}/pages`,
                 {
                     per_page: 100,
-                    ...(args.sort ? { sort: args.sort } : {}),
-                    ...(args.search_term ? { search_term: args.search_term } : {}),
-                    ...(args.published !== undefined ? { published: args.published } : {}),
+                    sort: args.sort,
+                    search_term: args.search_term || undefined,
+                    published: args.published,
                 },
             );
             return jsonResult(pages);
@@ -57,7 +65,7 @@ export const pageTools = defineTools(
         inputSchema: z.object({
             course_id: canvasId,
             ...pageAddress,
-        }).refine(hasPageAddress, { message: "Provide page_url_or_id or the legacy page_url." }),
+        }).refine(hasPageAddress, pageAddressRequired),
         handler: async (args, { canvas }) => {
             const page = await canvas.get(
                 pageRoute(args.course_id, args),
@@ -86,7 +94,7 @@ export const pageTools = defineTools(
         inputSchema: z.object({
             course_id: canvasId,
             ...pageAddress,
-        }).refine(hasPageAddress, { message: "Provide page_url_or_id or the legacy page_url." }),
+        }).refine(hasPageAddress, pageAddressRequired),
         handler: async (args, { canvas }) => {
             const revisions = await canvas.collectPaginated(
                 `${pageRoute(args.course_id, args)}/revisions`,
@@ -104,13 +112,11 @@ export const pageTools = defineTools(
             ...pageAddress,
             revision_id: canvasId,
             summary: z.boolean().optional(),
-        }).refine(hasPageAddress, { message: "Provide page_url_or_id or the legacy page_url." }),
+        }).refine(hasPageAddress, pageAddressRequired),
         handler: async (args, { canvas }) => {
             const revision = await canvas.get(
                 `${pageRoute(args.course_id, args)}/revisions/${args.revision_id}`,
-                {
-                    ...(args.summary !== undefined ? { summary: args.summary } : {}),
-                },
+                { summary: args.summary },
             );
             return jsonResult(revision);
         },
@@ -122,9 +128,7 @@ export const pageTools = defineTools(
         inputSchema: z.object({
             course_id: canvasId,
             title: z.string(),
-            body: z.string().optional(),
-            published: z.boolean().optional(),
-            front_page: z.boolean().optional(),
+            ...pageContent,
         }),
         handler: async (args, { canvas }) => {
             const page = await canvas.post(
@@ -132,9 +136,9 @@ export const pageTools = defineTools(
                 {
                     wiki_page: {
                         title: args.title,
-                        ...(args.body !== undefined ? { body: args.body } : {}),
-                        ...(args.published !== undefined ? { published: args.published } : {}),
-                        ...(args.front_page !== undefined ? { front_page: args.front_page } : {}),
+                        body: args.body,
+                        published: args.published,
+                        front_page: args.front_page,
                     },
                 },
             );
@@ -149,19 +153,17 @@ export const pageTools = defineTools(
             course_id: canvasId,
             ...pageAddress,
             title: z.string().optional(),
-            body: z.string().optional(),
-            published: z.boolean().optional(),
-            front_page: z.boolean().optional(),
-        }).refine(hasPageAddress, { message: "Provide page_url_or_id or the legacy page_url." }),
+            ...pageContent,
+        }).refine(hasPageAddress, pageAddressRequired),
         handler: async (args, { canvas }) => {
             const page = await canvas.put(
                 pageRoute(args.course_id, args),
                 {
                     wiki_page: {
-                        ...(args.title !== undefined ? { title: args.title } : {}),
-                        ...(args.body !== undefined ? { body: args.body } : {}),
-                        ...(args.published !== undefined ? { published: args.published } : {}),
-                        ...(args.front_page !== undefined ? { front_page: args.front_page } : {}),
+                        title: args.title,
+                        body: args.body,
+                        published: args.published,
+                        front_page: args.front_page,
                     },
                 },
             );
@@ -174,7 +176,7 @@ export const pageTools = defineTools(
         inputSchema: z.object({
             course_id: canvasId,
             ...pageAddress,
-        }).refine(hasPageAddress, { message: "Provide page_url_or_id or the legacy page_url." }),
+        }).refine(hasPageAddress, pageAddressRequired),
         handler: async (args, { canvas }) => {
             const result = await canvas.delete(
                 pageRoute(args.course_id, args),
@@ -189,7 +191,7 @@ export const pageTools = defineTools(
             course_id: canvasId,
             ...pageAddress,
             revision_id: canvasId,
-        }).refine(hasPageAddress, { message: "Provide page_url_or_id or the legacy page_url." }),
+        }).refine(hasPageAddress, pageAddressRequired),
         handler: async (args, { canvas }) => {
             const revision = await canvas.post(
                 `${pageRoute(args.course_id, args)}/revisions/${args.revision_id}`,

@@ -1,15 +1,21 @@
 import { z } from "zod";
-import { canvasDate, canvasDateTime } from "./canvas-date.js";
+import { canvasDate, canvasDateTime, canvasInstant, DAY_MS } from "./canvas-date.js";
 import { canvasId } from "./canvas-id.js";
 import { defineTools, jsonResult } from "./types.js";
 
-const recurringEventScope = z.enum(["one", "all", "following"]);
+const eventDetails = {
+    start_at: canvasDateTime.optional(),
+    end_at: canvasDateTime.optional(),
+    description: z.string().optional(),
+    location_name: z.string().optional(),
+    location_address: z.string().optional(),
+    time_zone_edited: z.string().optional(),
+    all_day: z.boolean().optional(),
+    rrule: z.string().optional(),
+    blackout_date: z.boolean().optional(),
+};
 
-function eventInstant(value: unknown): number | undefined {
-    if (typeof value !== "string") return undefined;
-    const timestamp = Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T23:59:59.999Z` : value);
-    return Number.isNaN(timestamp) ? undefined : timestamp;
-}
+const recurringEventScope = z.enum(["one", "all", "following"]);
 
 export const calendarTools = defineTools(
     {
@@ -31,16 +37,16 @@ export const calendarTools = defineTools(
         handler: async (args, { canvas }) => {
             const events = await canvas.collectPaginated("/api/v1/calendar_events", {
                 per_page: 100,
-                ...(args.context_codes ? { context_codes: args.context_codes } : {}),
-                ...(args.start_date ? { start_date: args.start_date } : {}),
-                ...(args.end_date ? { end_date: args.end_date } : {}),
-                ...(args.type ? { type: args.type } : {}),
-                ...(args.undated !== undefined ? { undated: args.undated } : {}),
-                ...(args.all_events !== undefined ? { all_events: args.all_events } : {}),
-                ...(args.excludes ? { excludes: args.excludes } : {}),
-                ...(args.includes ? { includes: args.includes } : {}),
-                ...(args.important_dates !== undefined ? { important_dates: args.important_dates } : {}),
-                ...(args.blackout_date !== undefined ? { blackout_date: args.blackout_date } : {}),
+                context_codes: args.context_codes,
+                start_date: args.start_date || undefined,
+                end_date: args.end_date || undefined,
+                type: args.type,
+                undated: args.undated,
+                all_events: args.all_events,
+                excludes: args.excludes,
+                includes: args.includes,
+                important_dates: args.important_dates,
+                blackout_date: args.blackout_date,
             });
             return jsonResult(events);
         },
@@ -65,11 +71,11 @@ export const calendarTools = defineTools(
             }
             if (args.days !== undefined) {
                 const now = Date.now();
-                const cutoff = now + args.days * 86_400_000;
+                const cutoff = now + args.days * DAY_MS;
                 filtered = filtered.filter((event) => {
-                    const start = eventInstant(event["start_at"] ?? event["due_at"] ?? event["end_at"]);
-                    const lastInstant = eventInstant(event["end_at"] ?? event["due_at"] ?? event["start_at"]);
-                    const end = lastInstant !== undefined && event["all_day"] === true ? lastInstant + 86_400_000 : lastInstant;
+                    const start = canvasInstant(event["start_at"] ?? event["due_at"] ?? event["end_at"]);
+                    const lastInstant = canvasInstant(event["end_at"] ?? event["due_at"] ?? event["start_at"]);
+                    const end = lastInstant !== undefined && event["all_day"] === true ? lastInstant + DAY_MS : lastInstant;
                     if (start === undefined && end === undefined) return true;
                     if (end !== undefined && end < now) return false;
                     if (start !== undefined && start > cutoff) return false;
@@ -94,9 +100,9 @@ export const calendarTools = defineTools(
         handler: async (args, { canvas }) => {
             const items = await canvas.collectPaginated("/api/v1/planner/items", {
                 per_page: 100,
-                ...(args.start_date ? { start_date: args.start_date } : {}),
-                ...(args.end_date ? { end_date: args.end_date } : {}),
-                ...(args.context_codes ? { context_codes: args.context_codes } : {}),
+                start_date: args.start_date || undefined,
+                end_date: args.end_date || undefined,
+                context_codes: args.context_codes,
             });
             return jsonResult(items);
         },
@@ -118,30 +124,22 @@ export const calendarTools = defineTools(
         inputSchema: z.object({
             context_code: z.string(),
             title: z.string(),
-            start_at: canvasDateTime.optional(),
-            end_at: canvasDateTime.optional(),
-            description: z.string().optional(),
-            location_name: z.string().optional(),
-            location_address: z.string().optional(),
-            time_zone_edited: z.string().optional(),
-            all_day: z.boolean().optional(),
-            rrule: z.string().optional(),
-            blackout_date: z.boolean().optional(),
+            ...eventDetails,
         }),
         handler: async (args, { canvas }) => {
             const event = await canvas.post("/api/v1/calendar_events", {
                 calendar_event: {
                     context_code: args.context_code,
                     title: args.title,
-                    ...(args.start_at ? { start_at: args.start_at } : {}),
-                    ...(args.end_at ? { end_at: args.end_at } : {}),
-                    ...(args.description ? { description: args.description } : {}),
-                    ...(args.location_name ? { location_name: args.location_name } : {}),
-                    ...(args.location_address ? { location_address: args.location_address } : {}),
-                    ...(args.time_zone_edited ? { time_zone_edited: args.time_zone_edited } : {}),
-                    ...(args.all_day !== undefined ? { all_day: args.all_day } : {}),
-                    ...(args.rrule ? { rrule: args.rrule } : {}),
-                    ...(args.blackout_date !== undefined ? { blackout_date: args.blackout_date } : {}),
+                    start_at: args.start_at,
+                    end_at: args.end_at,
+                    description: args.description || undefined,
+                    location_name: args.location_name || undefined,
+                    location_address: args.location_address || undefined,
+                    time_zone_edited: args.time_zone_edited || undefined,
+                    all_day: args.all_day,
+                    rrule: args.rrule || undefined,
+                    blackout_date: args.blackout_date,
                 },
             });
             return jsonResult(event);
@@ -155,34 +153,12 @@ export const calendarTools = defineTools(
             event_id: canvasId,
             context_code: z.string().optional(),
             title: z.string().optional(),
-            start_at: canvasDateTime.optional(),
-            end_at: canvasDateTime.optional(),
-            description: z.string().optional(),
-            location_name: z.string().optional(),
-            location_address: z.string().optional(),
-            time_zone_edited: z.string().optional(),
-            all_day: z.boolean().optional(),
-            rrule: z.string().optional(),
-            blackout_date: z.boolean().optional(),
+            ...eventDetails,
             which: recurringEventScope.optional(),
         }),
         handler: async (args, { canvas }) => {
-            const event = await canvas.put(`/api/v1/calendar_events/${args.event_id}`, {
-                calendar_event: {
-                    ...(args.context_code !== undefined ? { context_code: args.context_code } : {}),
-                    ...(args.title !== undefined ? { title: args.title } : {}),
-                    ...(args.start_at !== undefined ? { start_at: args.start_at } : {}),
-                    ...(args.end_at !== undefined ? { end_at: args.end_at } : {}),
-                    ...(args.description !== undefined ? { description: args.description } : {}),
-                    ...(args.location_name !== undefined ? { location_name: args.location_name } : {}),
-                    ...(args.location_address !== undefined ? { location_address: args.location_address } : {}),
-                    ...(args.time_zone_edited !== undefined ? { time_zone_edited: args.time_zone_edited } : {}),
-                    ...(args.all_day !== undefined ? { all_day: args.all_day } : {}),
-                    ...(args.rrule !== undefined ? { rrule: args.rrule } : {}),
-                    ...(args.blackout_date !== undefined ? { blackout_date: args.blackout_date } : {}),
-                },
-                ...(args.which !== undefined ? { which: args.which } : {}),
-            });
+            const { event_id, which, ...calendar_event } = args;
+            const event = await canvas.put(`/api/v1/calendar_events/${event_id}`, { calendar_event, which });
             return jsonResult(event);
         },
     },
@@ -218,9 +194,9 @@ export const calendarTools = defineTools(
         handler: async (args, { canvas }) => {
             const note = await canvas.post("/api/v1/planner_notes", {
                 title: args.title,
-                ...(args.details ? { details: args.details } : {}),
+                details: args.details || undefined,
                 todo_date: args.todo_date,
-                ...(args.course_id !== undefined ? { course_id: args.course_id } : {}),
+                course_id: args.course_id,
             });
             return jsonResult(note);
         },
@@ -235,12 +211,9 @@ export const calendarTools = defineTools(
             todo_date: canvasDate.optional(),
         }),
         handler: async (args, { canvas }) => {
-            const note = await canvas.put(`/api/v1/planner_notes/${args.note_id}`, {
-                ...(args.title !== undefined ? { title: args.title } : {}),
-                ...(args.details !== undefined ? { details: args.details } : {}),
-                ...(args.todo_date !== undefined ? { todo_date: args.todo_date } : {}),
-            });
-            return jsonResult(note);
+            const { note_id, ...note } = args;
+            const updated = await canvas.put(`/api/v1/planner_notes/${note_id}`, note);
+            return jsonResult(updated);
         },
     },
     {

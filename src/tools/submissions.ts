@@ -1,6 +1,8 @@
 import { z } from "zod";
+import { DAY_MS } from "./canvas-date.js";
 import { canvasId } from "./canvas-id.js";
-import { defineTools, jsonResult, textResult } from "./types.js";
+import { gradeSubmissionTool } from "./grade-submission.js";
+import { defineTools, jsonErrorResult, jsonResult, textResult } from "./types.js";
 import {
     attemptStatus,
     field,
@@ -35,6 +37,8 @@ const submissionInclude = z.enum([
     "peer_review_submissions",
     "student_entered_score",
 ]);
+
+const submissionState = z.enum(["submitted", "unsubmitted", "graded", "pending_review"]);
 
 const PEER_REVIEW_PLANNER_TYPES = new Set(["assessment_request", "peer_review_sub_assignment"]);
 
@@ -110,9 +114,7 @@ export const submissionTools = defineTools(
         handler: async (args, { canvas }) => {
             const submission = await canvas.get(
                 `/api/v1/courses/${args.course_id}/assignments/${args.assignment_id}/submissions/self`,
-                {
-                    ...(args.include ? { include: args.include } : {}),
-                },
+                { include: args.include },
             );
             return jsonResult(submission);
         },
@@ -125,7 +127,7 @@ export const submissionTools = defineTools(
         inputSchema: z.object({
             course_id: canvasId,
             student_ids: z.array(submissionStudentId).optional(),
-            workflow_state: z.enum(["submitted", "unsubmitted", "graded", "pending_review"]).optional(),
+            workflow_state: submissionState.optional(),
             include: z.array(submissionInclude).optional(),
         }),
         handler: async (args, { canvas }) => {
@@ -133,9 +135,9 @@ export const submissionTools = defineTools(
                 `/api/v1/courses/${args.course_id}/students/submissions`,
                 {
                     per_page: 100,
-                    ...(args.student_ids ? { student_ids: args.student_ids } : {}),
-                    ...(args.workflow_state ? { workflow_state: args.workflow_state } : {}),
-                    ...(args.include ? { include: args.include } : {}),
+                    student_ids: args.student_ids,
+                    workflow_state: args.workflow_state,
+                    include: args.include,
                 },
             );
             return jsonResult(submissions);
@@ -171,7 +173,7 @@ export const submissionTools = defineTools(
             const items = await canvas.collectPaginated<Record<string, unknown>>("/api/v1/planner/items", {
                 per_page: 100,
                 filter: "incomplete_items",
-                end_date: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString(),
+                end_date: new Date(Date.now() + 365 * DAY_MS).toISOString(),
             });
             return jsonResult(items.filter((item) => PEER_REVIEW_PLANNER_TYPES.has(String(item.plannable_type))));
         },
@@ -190,7 +192,7 @@ export const submissionTools = defineTools(
                 `/api/v1/courses/${args.course_id}/assignments/${args.assignment_id}/peer_reviews`,
                 {
                     per_page: 100,
-                    ...(args.include ? { include: args.include } : {}),
+                    include: args.include,
                 },
             );
             return jsonResult(reviews);
@@ -240,8 +242,8 @@ export const submissionTools = defineTools(
                 const result = await canvas.post<Record<string, unknown>>(`${base}/submissions`, {
                     submission: {
                         submission_type: args.submission_type,
-                        ...(args.body !== undefined ? { body: args.body } : {}),
-                        ...(args.url !== undefined ? { url: args.url } : {}),
+                        body: args.body,
+                        url: args.url,
                     },
                     ...comment,
                 });
@@ -282,13 +284,10 @@ export const submissionTools = defineTools(
                     submission = await canvas.get<Record<string, unknown>>(`${base}/submissions/self`);
                 } catch (error) {
                     const reason = error instanceof Error ? error.message : "the submission could not be read";
-                    return {
-                        ...jsonResult({
-                            error: `Canvas accepted the submission but reading it back failed (${reason}). Do not submit again unless you mean to use another attempt.`,
-                            submission: accepted,
-                        }),
-                        isError: true,
-                    };
+                    return jsonErrorResult({
+                        error: `Canvas accepted the submission but reading it back failed (${reason}). Do not submit again unless you mean to use another attempt.`,
+                        submission: accepted,
+                    });
                 }
             }
             const summary = { ...summariseSubmission(submission), previous_attempt: before.used };
@@ -297,27 +296,21 @@ export const submissionTools = defineTools(
                 matched = await matchAttachments(canvas, fileIds, summary.attachments, knownFiles);
             } catch (error) {
                 const reason = error instanceof Error ? error.message : "the attachments could not be checked";
-                return {
-                    ...jsonResult({
-                        error: `Canvas accepted the submission but checking its attachments failed (${reason}). Do not submit again unless you mean to use another attempt.`,
-                        submission: summary,
-                    }),
-                    isError: true,
-                };
+                return jsonErrorResult({
+                    error: `Canvas accepted the submission but checking its attachments failed (${reason}). Do not submit again unless you mean to use another attempt.`,
+                    submission: summary,
+                });
             }
             const { missing, copied } = matched;
             const copiedNote = Object.keys(copied).length > 0
                 ? { copied_file_ids: copied, copied_note: "Canvas attached a copy of these files under new ids, as it does for files already used in a submission." }
                 : {};
             if (missing.length > 0) {
-                return {
-                    ...jsonResult({
-                        error: `Canvas accepted the submission but file(s) ${missing.join(", ")} are not attached to it. Check the submission in Canvas.`,
-                        submission: summary,
-                        ...copiedNote,
-                    }),
-                    isError: true,
-                };
+                return jsonErrorResult({
+                    error: `Canvas accepted the submission but file(s) ${missing.join(", ")} are not attached to it. Check the submission in Canvas.`,
+                    submission: summary,
+                    ...copiedNote,
+                });
             }
             return jsonResult({ ...summary, ...copiedNote });
         },
@@ -358,8 +351,8 @@ export const submissionTools = defineTools(
                 const result = await canvas.put(submissionPath, {
                     comment: {
                         text_comment: args.comment,
-                        ...(args.attempt !== undefined ? { attempt: args.attempt } : {}),
-                        ...(args.group_comment !== undefined ? { group_comment: args.group_comment } : {}),
+                        attempt: args.attempt,
+                        group_comment: args.group_comment,
                         ...(fileIds.length > 0 ? { file_ids: fileIds } : {}),
                     },
                 });
@@ -370,32 +363,7 @@ export const submissionTools = defineTools(
             }
         },
     },
-    {
-        name: "canvas_grade_submission",
-        description: "Grade a student's submission for an assignment. Requires educator permissions.",
-        inputSchema: z.object({
-            course_id: canvasId,
-            assignment_id: canvasId,
-            user_id: canvasId,
-            posted_grade: z.string().optional(),
-            excuse: z.boolean().optional(),
-        }).refine(
-            (args) => args.posted_grade !== undefined || args.excuse !== undefined,
-            "Provide posted_grade or excuse.",
-        ),
-        handler: async (args, { canvas }) => {
-            const result = await canvas.put(
-                `/api/v1/courses/${args.course_id}/assignments/${args.assignment_id}/submissions/${args.user_id}`,
-                {
-                    submission: {
-                        ...(args.posted_grade !== undefined ? { posted_grade: args.posted_grade } : {}),
-                        ...(args.excuse !== undefined ? { excuse: args.excuse } : {}),
-                    },
-                },
-            );
-            return jsonResult(result);
-        },
-    },
+    gradeSubmissionTool("canvas_grade_submission"),
     {
         name: "canvas_bulk_grade_submissions",
         description: "Bulk update grades for multiple submissions on an assignment. Requires educator permissions.",
@@ -421,7 +389,7 @@ export const submissionTools = defineTools(
             section_id: canvasId,
             student_ids: z.array(submissionStudentId).min(1).optional(),
             assignment_ids: z.array(canvasId).optional(),
-            workflow_state: z.enum(["submitted", "unsubmitted", "graded", "pending_review"]).optional(),
+            workflow_state: submissionState.optional(),
             include: z.array(submissionInclude).optional(),
         }),
         handler: async (args, { canvas }) => {
@@ -431,9 +399,9 @@ export const submissionTools = defineTools(
                     per_page: 100,
                     // without student_ids Canvas returns only the caller's own submissions
                     student_ids: args.student_ids ?? ["all"],
-                    ...(args.assignment_ids ? { assignment_ids: args.assignment_ids } : {}),
-                    ...(args.workflow_state ? { workflow_state: args.workflow_state } : {}),
-                    ...(args.include ? { include: args.include } : {}),
+                    assignment_ids: args.assignment_ids,
+                    workflow_state: args.workflow_state,
+                    include: args.include,
                 },
             );
             return jsonResult(submissions);

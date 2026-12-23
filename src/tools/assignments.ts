@@ -33,9 +33,9 @@ export const assignmentTools = defineTools(
                 `/api/v1/courses/${args.course_id}/assignments`,
                 {
                     per_page: 100,
-                    ...(args.bucket ? { bucket: args.bucket } : {}),
-                    ...(args.include ? { include: args.include } : {}),
-                    ...(args.search_term ? { search_term: args.search_term } : {}),
+                    bucket: args.bucket,
+                    include: args.include,
+                    search_term: args.search_term || undefined,
                 },
             );
             return jsonResult(assignments);
@@ -52,9 +52,7 @@ export const assignmentTools = defineTools(
         handler: async (args, { canvas }) => {
             const assignment = await canvas.get(
                 `/api/v1/courses/${args.course_id}/assignments/${args.assignment_id}`,
-                {
-                    ...(args.include ? { include: args.include } : {}),
-                },
+                { include: args.include },
             );
             return jsonResult(assignment);
         },
@@ -71,7 +69,7 @@ export const assignmentTools = defineTools(
                 `/api/v1/courses/${args.course_id}/assignment_groups`,
                 {
                     per_page: 100,
-                    ...(args.include ? { include: args.include } : {}),
+                    include: args.include,
                 },
             );
             return jsonResult(groups);
@@ -89,9 +87,9 @@ export const assignmentTools = defineTools(
         handler: async (args, { canvas }) => {
             const missing = await canvas.collectPaginated("/api/v1/users/self/missing_submissions", {
                 per_page: 100,
-                ...(args.course_ids ? { course_ids: args.course_ids } : {}),
-                ...(args.include ? { include: args.include } : {}),
-                ...(args.filter ? { filter: args.filter } : {}),
+                course_ids: args.course_ids,
+                include: args.include,
+                filter: args.filter,
             });
             return jsonResult(missing);
         },
@@ -113,9 +111,9 @@ export const assignmentTools = defineTools(
                 {
                     assignment: {
                         name: args.name,
-                        ...(args.submission_types ? { submission_types: args.submission_types } : {}),
-                        ...(args.due_at ? { due_at: args.due_at } : {}),
-                        ...(args.points_possible !== undefined ? { points_possible: args.points_possible } : {}),
+                        submission_types: args.submission_types,
+                        due_at: args.due_at,
+                        points_possible: args.points_possible,
                     },
                 },
             );
@@ -140,10 +138,10 @@ export const assignmentTools = defineTools(
                 `/api/v1/courses/${args.course_id}/assignments/${args.assignment_id}`,
                 {
                     assignment: {
-                        ...(args.name !== undefined ? { name: args.name } : {}),
+                        name: args.name,
                         // null is forwarded so Canvas clears the due date
-                        ...(args.due_at !== undefined ? { due_at: args.due_at } : {}),
-                        ...(args.points_possible !== undefined ? { points_possible: args.points_possible } : {}),
+                        due_at: args.due_at,
+                        points_possible: args.points_possible,
                     },
                 },
             );
@@ -177,7 +175,7 @@ export const assignmentTools = defineTools(
                 `/api/v1/courses/${args.course_id}/assignment_groups`,
                 {
                     name: args.name,
-                    ...(args.group_weight !== undefined ? { group_weight: args.group_weight } : {}),
+                    group_weight: args.group_weight,
                 },
             );
             return jsonResult(group);

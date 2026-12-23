@@ -36,8 +36,8 @@ export const moduleTools = defineTools(
                 `/api/v1/courses/${args.course_id}/modules`,
                 {
                     per_page: 100,
-                    ...(args.include ? { include: args.include } : {}),
-                    ...(args.search_term ? { search_term: args.search_term } : {}),
+                    include: args.include,
+                    search_term: args.search_term || undefined,
                 },
             );
             if (!args.include?.includes("items")) return jsonResult(modules);
@@ -56,9 +56,7 @@ export const moduleTools = defineTools(
         handler: async (args, { canvas }) => {
             const module_ = await canvas.get(
                 `/api/v1/courses/${args.course_id}/modules/${args.module_id}`,
-                {
-                    ...(args.include ? { include: args.include } : {}),
-                },
+                { include: args.include },
             );
             return jsonResult(module_);
         },
@@ -77,7 +75,7 @@ export const moduleTools = defineTools(
                 `/api/v1/courses/${args.course_id}/modules/${args.module_id}/items`,
                 {
                     per_page: 100,
-                    ...(args.include ? { include: args.include } : {}),
+                    include: args.include,
                 },
             );
             return jsonResult(items);
@@ -167,8 +165,8 @@ export const moduleTools = defineTools(
                 {
                     module: {
                         name: args.name,
-                        ...(args.position !== undefined ? { position: args.position } : {}),
-                        ...(args.unlock_at !== undefined ? { unlock_at: args.unlock_at } : {}),
+                        position: args.position,
+                        unlock_at: args.unlock_at,
                     },
                 },
             );
@@ -190,9 +188,9 @@ export const moduleTools = defineTools(
                 `/api/v1/courses/${args.course_id}/modules/${args.module_id}`,
                 {
                     module: {
-                        ...(args.name !== undefined ? { name: args.name } : {}),
-                        ...(args.position !== undefined ? { position: args.position } : {}),
-                        ...(args.published !== undefined ? { published: args.published } : {}),
+                        name: args.name,
+                        position: args.position,
+                        published: args.published,
                     },
                 },
             );
@@ -241,11 +239,11 @@ export const moduleTools = defineTools(
                 {
                     module_item: {
                         type: args.type,
-                        ...(args.content_id !== undefined ? { content_id: args.content_id } : {}),
-                        ...(args.page_url !== undefined ? { page_url: args.page_url } : {}),
-                        ...(args.external_url !== undefined ? { external_url: args.external_url } : {}),
-                        ...(args.title !== undefined ? { title: args.title } : {}),
-                        ...(args.position !== undefined ? { position: args.position } : {}),
+                        content_id: args.content_id,
+                        page_url: args.page_url,
+                        external_url: args.external_url,
+                        title: args.title,
+                        position: args.position,
                     },
                 },
             );
@@ -268,9 +266,9 @@ export const moduleTools = defineTools(
                 `/api/v1/courses/${args.course_id}/modules/${args.module_id}/items/${args.item_id}`,
                 {
                     module_item: {
-                        ...(args.title !== undefined ? { title: args.title } : {}),
-                        ...(args.position !== undefined ? { position: args.position } : {}),
-                        ...(args.published !== undefined ? { published: args.published } : {}),
+                        title: args.title,
+                        position: args.position,
+                        published: args.published,
                     },
                 },
             );

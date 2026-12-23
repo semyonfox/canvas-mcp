@@ -16,9 +16,7 @@ export const notificationTools = defineTools(
         handler: async (args, { canvas }) => {
             const stream = await canvas.collectPaginated("/api/v1/users/self/activity_stream", {
                 per_page: 100,
-                ...(args.only_active_courses !== undefined
-                    ? { only_active_courses: args.only_active_courses }
-                    : {}),
+                only_active_courses: args.only_active_courses,
             });
             return jsonResult(stream);
         },

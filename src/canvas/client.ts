@@ -66,6 +66,7 @@ const uploadedFileSchema = z.looseObject({
     upload_status: z.string().optional(),
 });
 
+// undefined query values and body fields never reach Canvas, so tools pass optional arguments straight through
 type QueryValue = string | number | boolean | undefined | null | Array<string | number | boolean>;
 export type Query = Record<string, QueryValue>;
 
@@ -88,27 +89,27 @@ export class CanvasClient {
     }
 
     async get<T>(path: string, query?: Query): Promise<T | null> {
-        const res = await this.request(path, { method: "GET", ...(query !== undefined ? { query } : {}) });
+        const res = await this.request(path, { method: "GET", query });
         return readJsonOrNull<T>(res);
     }
 
     async post<T>(path: string, body?: unknown): Promise<T | null> {
-        const res = await this.request(path, { method: "POST", ...(body !== undefined ? { body } : {}) });
+        const res = await this.request(path, { method: "POST", body });
         return readJsonOrNull<T>(res);
     }
 
     async put<T>(path: string, body?: unknown): Promise<T | null> {
-        const res = await this.request(path, { method: "PUT", ...(body !== undefined ? { body } : {}) });
+        const res = await this.request(path, { method: "PUT", body });
         return readJsonOrNull<T>(res);
     }
 
     async patch<T>(path: string, body?: unknown): Promise<T | null> {
-        const res = await this.request(path, { method: "PATCH", ...(body !== undefined ? { body } : {}) });
+        const res = await this.request(path, { method: "PATCH", body });
         return readJsonOrNull<T>(res);
     }
 
     async delete<T>(path: string, body?: unknown): Promise<T | null> {
-        const res = await this.request(path, { method: "DELETE", ...(body !== undefined ? { body } : {}) });
+        const res = await this.request(path, { method: "DELETE", body });
         return readJsonOrNull<T>(res);
     }
 
@@ -137,9 +138,9 @@ export class CanvasClient {
         const raw = await this.post(initPath, {
             name: file.name,
             size: file.size,
-            ...(file.contentType ? { content_type: file.contentType } : {}),
-            ...(opts.parentFolderPath ? { parent_folder_path: opts.parentFolderPath } : {}),
-            ...(opts.onDuplicate ? { on_duplicate: opts.onDuplicate } : {}),
+            content_type: file.contentType || undefined,
+            parent_folder_path: opts.parentFolderPath || undefined,
+            on_duplicate: opts.onDuplicate,
         });
         const parsed = uploadSlotSchema.safeParse(raw);
         if (!parsed.success) {
@@ -232,7 +233,7 @@ export class CanvasClient {
     }
 
     private async *pages<T>(path: string, query: Query | undefined, read: (body: unknown) => T[]): AsyncIterable<T[]> {
-        let res = await this.request(path, { method: "GET", ...(query !== undefined ? { query } : {}) });
+        let res = await this.request(path, { method: "GET", query });
         const first = this.canvasUrl(this.buildUrl(path, query), "pagination link");
         const visited = new Set([pageIdentity(first)]);
         while (true) {
@@ -262,7 +263,7 @@ export class CanvasClient {
 
     private async request(
         path: string,
-        opts: { method: string; query?: Query; body?: unknown; retryServerErrors?: boolean },
+        opts: { method: string; query?: Query | undefined; body?: unknown; retryServerErrors?: boolean },
     ): Promise<Response> {
         const url = this.buildUrl(path, opts.query);
         const headers = new Headers({

@@ -65,3 +65,7 @@ export function jsonResult(value: unknown): ToolResult {
         structuredContent: JSON.parse(text) as unknown,
     };
 }
+
+export function jsonErrorResult(value: unknown): ToolResult {
+    return { ...jsonResult(value), isError: true };
+}

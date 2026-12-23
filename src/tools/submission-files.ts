@@ -3,8 +3,7 @@ import type { CanvasClient } from "../canvas/client.js";
 import { CanvasError } from "../canvas/errors.js";
 import { redactSecrets } from "../redact.js";
 import type { SubmissionAttachment } from "./submissions.js";
-import type { ToolResult } from "./types.js";
-import { jsonResult } from "./types.js";
+import { jsonErrorResult, type ToolResult } from "./types.js";
 
 const fileMetaSchema = z.looseObject({ filename: z.string().optional(), size: z.number().optional() });
 
@@ -133,12 +132,9 @@ export function writeAfterUploadFailed(fileId: string, what: "submission" | "com
     const maybeRecorded = !(error instanceof CanvasError) || error.status >= 500
         ? ` The ${what} may still have been recorded, so check it in Canvas before retrying.`
         : "";
-    return {
-        ...jsonResult({
-            error: `File ${fileId} was uploaded but posting the ${what} failed (${reason}). ` +
-                `Pass ${fileId} in file_ids instead of uploading it again.${maybeRecorded}`,
-            uploaded_file_id: fileId,
-        }),
-        isError: true,
-    };
+    return jsonErrorResult({
+        error: `File ${fileId} was uploaded but posting the ${what} failed (${reason}). ` +
+            `Pass ${fileId} in file_ids instead of uploading it again.${maybeRecorded}`,
+        uploaded_file_id: fileId,
+    });
 }

@@ -1,8 +1,7 @@
 import { z } from "zod";
+import { DAY_MS } from "./canvas-date.js";
 import { canvasId, idString } from "./canvas-id.js";
 import { defineTools, jsonResult } from "./types.js";
-
-const DAY_MS = 86_400_000;
 
 const optionalText = z.string().nullable().optional();
 const optionalNumber = z.number().nullable().optional();
@@ -12,6 +11,13 @@ const allowedAttempts = z
     .int()
     .refine((n) => n === -1 || n >= 1, "use -1 for unlimited or a positive count")
     .describe("Number of attempts allowed, -1 for unlimited");
+
+const quizSettings = {
+    quiz_type: z.enum(["practice_quiz", "assignment", "graded_survey", "survey"]).optional(),
+    time_limit: z.number().int().positive().optional(),
+    allowed_attempts: allowedAttempts.optional(),
+    published: z.boolean().optional(),
+};
 
 const questionType = z.enum([
     "calculated_question",
@@ -83,7 +89,7 @@ export const quizTools = defineTools(
                 `/api/v1/courses/${args.course_id}/quizzes`,
                 {
                     per_page: 100,
-                    ...(args.search_term ? { search_term: args.search_term } : {}),
+                    search_term: args.search_term || undefined,
                 },
             );
             return jsonResult(quizzes);
@@ -212,9 +218,7 @@ export const quizTools = defineTools(
         handler: async (args, { canvas }) => {
             const submission = await canvas.get(
                 `/api/v1/courses/${args.course_id}/quizzes/${args.quiz_id}/submission`,
-                {
-                    ...(args.include ? { include: args.include } : {}),
-                },
+                { include: args.include },
             );
             return jsonResult(submission);
         },
@@ -226,23 +230,12 @@ export const quizTools = defineTools(
         inputSchema: z.object({
             course_id: canvasId,
             title: z.string(),
-            quiz_type: z.enum(["practice_quiz", "assignment", "graded_survey", "survey"]).optional(),
-            time_limit: z.number().int().positive().optional(),
-            allowed_attempts: allowedAttempts.optional(),
-            published: z.boolean().optional(),
+            ...quizSettings,
         }),
         handler: async (args, { canvas }) => {
-            const { course_id, ...fields } = args;
-            const quiz = await canvas.post(`/api/v1/courses/${course_id}/quizzes`, {
-                quiz: {
-                    title: fields.title,
-                    ...(fields.quiz_type !== undefined ? { quiz_type: fields.quiz_type } : {}),
-                    ...(fields.time_limit !== undefined ? { time_limit: fields.time_limit } : {}),
-                    ...(fields.allowed_attempts !== undefined ? { allowed_attempts: fields.allowed_attempts } : {}),
-                    ...(fields.published !== undefined ? { published: fields.published } : {}),
-                },
-            });
-            return jsonResult(quiz);
+            const { course_id, ...quiz } = args;
+            const created = await canvas.post(`/api/v1/courses/${course_id}/quizzes`, { quiz });
+            return jsonResult(created);
         },
     },
     {
@@ -252,26 +245,12 @@ export const quizTools = defineTools(
             course_id: canvasId,
             quiz_id: canvasId,
             title: z.string().optional(),
-            quiz_type: z.enum(["practice_quiz", "assignment", "graded_survey", "survey"]).optional(),
-            time_limit: z.number().int().positive().optional(),
-            allowed_attempts: allowedAttempts.optional(),
-            published: z.boolean().optional(),
+            ...quizSettings,
         }),
         handler: async (args, { canvas }) => {
-            const { course_id, quiz_id, ...fields } = args;
-            const quiz = await canvas.put(
-                `/api/v1/courses/${course_id}/quizzes/${quiz_id}`,
-                {
-                    quiz: {
-                        ...(fields.title !== undefined ? { title: fields.title } : {}),
-                        ...(fields.quiz_type !== undefined ? { quiz_type: fields.quiz_type } : {}),
-                        ...(fields.time_limit !== undefined ? { time_limit: fields.time_limit } : {}),
-                        ...(fields.allowed_attempts !== undefined ? { allowed_attempts: fields.allowed_attempts } : {}),
-                        ...(fields.published !== undefined ? { published: fields.published } : {}),
-                    },
-                },
-            );
-            return jsonResult(quiz);
+            const { course_id, quiz_id, ...quiz } = args;
+            const updated = await canvas.put(`/api/v1/courses/${course_id}/quizzes/${quiz_id}`, { quiz });
+            return jsonResult(updated);
         },
     },
     {
@@ -342,18 +321,12 @@ export const quizTools = defineTools(
             points_possible: z.number().optional(),
         }),
         handler: async (args, { canvas }) => {
-            const { course_id, quiz_id, question_id, question_name, question_text, points_possible } = args;
-            const question = await canvas.put(
+            const { course_id, quiz_id, question_id, ...question } = args;
+            const updated = await canvas.put(
                 `/api/v1/courses/${course_id}/quizzes/${quiz_id}/questions/${question_id}`,
-                {
-                    question: {
-                        ...(question_name !== undefined ? { question_name } : {}),
-                        ...(question_text !== undefined ? { question_text } : {}),
-                        ...(points_possible !== undefined ? { points_possible } : {}),
-                    },
-                },
+                { question },
             );
-            return jsonResult(question);
+            return jsonResult(updated);
         },
     },
     {

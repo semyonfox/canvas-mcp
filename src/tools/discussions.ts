@@ -20,11 +20,9 @@ export const discussionTools = defineTools(
                 `/api/v1/courses/${args.course_id}/discussion_topics`,
                 {
                     per_page: 100,
-                    ...(args.only_announcements !== undefined
-                        ? { only_announcements: args.only_announcements }
-                        : {}),
-                    ...(args.search_term ? { search_term: args.search_term } : {}),
-                    ...(args.include ? { include: args.include } : {}),
+                    only_announcements: args.only_announcements,
+                    search_term: args.search_term || undefined,
+                    include: args.include,
                 },
             );
             return jsonResult(topics);
@@ -41,9 +39,7 @@ export const discussionTools = defineTools(
         handler: async (args, { canvas }) => {
             const topic = await canvas.get(
                 `/api/v1/courses/${args.course_id}/discussion_topics/${args.topic_id}`,
-                {
-                    ...(args.include ? { include: args.include } : {}),
-                },
+                { include: args.include },
             );
             return jsonResult(topic);
         },
@@ -116,7 +112,7 @@ export const discussionTools = defineTools(
                 {
                     title: args.title,
                     message: args.message,
-                    ...(args.discussion_type ? { discussion_type: args.discussion_type } : {}),
+                    discussion_type: args.discussion_type,
                 },
             );
             return jsonResult(topic);

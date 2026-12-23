@@ -37,7 +37,7 @@ export const rubricTools = defineTools(
                 `/api/v1/courses/${args.course_id}/rubrics`,
                 {
                     per_page: 100,
-                    ...(args.include ? { include: args.include } : {}),
+                    include: args.include,
                 },
             );
             return jsonResult(rubrics);
@@ -59,8 +59,8 @@ export const rubricTools = defineTools(
             const rubric = await canvas.get(
                 `/api/v1/courses/${args.course_id}/rubrics/${args.rubric_id}`,
                 {
-                    ...(args.include ? { include: args.include } : {}),
-                    ...(args.style ? { style: args.style } : {}),
+                    include: args.include,
+                    style: args.style,
                 },
             );
             return jsonResult(rubric);
