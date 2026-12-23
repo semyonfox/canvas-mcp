@@ -2,8 +2,7 @@ import { z } from "zod";
 import { canvasId } from "./canvas-id.js";
 import { defineTools, jsonResult } from "./types.js";
 
-// canvas_list_account_notifications is defined in announcements.ts to avoid a
-// duplicate tool name in the consolidated registry.
+// canvas_list_account_notifications lives in announcements.ts
 
 export const notificationTools = defineTools(
     {

@@ -4,6 +4,7 @@ import { canvasDateTime } from "./canvas-date.js";
 import { canvasId } from "./canvas-id.js";
 import { defineTools, jsonResult } from "./types.js";
 
+// Canvas can leave items out of a large module even when include[]=items asks for them
 async function withOmittedItems(
     canvas: CanvasClient,
     courseId: string,

@@ -175,4 +175,5 @@ const staffTools = defineTools(
     },
 );
 
+// clients see tools in this order
 export const submissionTools = [...readTools, ...submitTools, ...staffTools];

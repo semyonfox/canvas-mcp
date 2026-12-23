@@ -259,4 +259,5 @@ const quizAndQuestionTools = defineTools(
     },
 );
 
+// clients see tools in this order
 export const quizTools = [...courseQuizTools, ...myQuizTools, ...quizAndQuestionTools];
