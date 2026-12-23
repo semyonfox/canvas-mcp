@@ -4,7 +4,7 @@ import { defineTools, jsonResult } from "./types.js";
 
 const DAY_MS = 86_400_000;
 
-export type CourseworkStatus =
+type CourseworkStatus =
     | "excused"
     | "graded"
     | "redo_requested"
@@ -26,7 +26,7 @@ const IS_TODO: Readonly<Record<CourseworkStatus, boolean>> = {
     not_submitted: true,
 };
 
-export interface CourseworkItem {
+interface CourseworkItem {
     key: string;
     course_id: string | undefined;
     course: string | undefined;

@@ -4,7 +4,7 @@ import { z } from "zod";
 import type { UploadFile } from "../canvas/client.js";
 
 // Canvas accepts larger files, but everything is buffered in memory here
-export const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
+const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
 
 export const uploadSourceFields = {
     file_path: z

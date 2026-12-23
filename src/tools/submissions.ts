@@ -13,7 +13,6 @@ import {
 } from "./submission-files.js";
 import { hasUploadSource, readUploadSource, uploadSourceFields } from "./upload-source.js";
 
-export type { AttemptStatus } from "./submission-files.js";
 export { attemptStatus, matchAttachments };
 
 const canvasUserId = z.union([z.literal("self"), canvasId]);
@@ -39,7 +38,7 @@ const submissionInclude = z.enum([
 
 const PEER_REVIEW_PLANNER_TYPES = new Set(["assessment_request", "peer_review_sub_assignment"]);
 
-export interface SubmissionSummary {
+interface SubmissionSummary {
     id: string | undefined;
     assignment_id: string | undefined;
     workflow_state: string | undefined;
@@ -63,7 +62,7 @@ export interface SubmissionAttachment {
 const isIdLike = (value: unknown): value is string | number => isString(value) || isNumber(value);
 
 /** compact submission state without preview or download URLs, which carry verifiers */
-export function summariseSubmission(submission: Record<string, unknown> | null): SubmissionSummary {
+function summariseSubmission(submission: Record<string, unknown> | null): SubmissionSummary {
     const record = submission ?? {};
     const id = field(record, "id", isIdLike);
     const assignmentId = field(record, "assignment_id", isIdLike);

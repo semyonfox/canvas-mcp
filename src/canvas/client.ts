@@ -112,10 +112,6 @@ export class CanvasClient {
         return readJsonOrNull<T>(res);
     }
 
-    async getRaw(path: string, query?: Query): Promise<Response> {
-        return this.request(path, { method: "GET", ...(query !== undefined ? { query } : {}) });
-    }
-
     // Canvas reports GraphQL query errors in a successful HTTP response
     async graphql(query: string, variables: Record<string, unknown> = {}): Promise<unknown> {
         // only queries go through here, so a server error is as safe to retry as a GET
