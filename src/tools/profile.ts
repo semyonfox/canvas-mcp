@@ -1,9 +1,8 @@
 import { z } from "zod";
 import { canvasId } from "./canvas-id.js";
-import type { ToolDef } from "./types.js";
-import { jsonResult } from "./types.js";
+import { defineTools, jsonResult } from "./types.js";
 
-export const profileTools: ToolDef[] = [
+export const profileTools = defineTools(
     {
         name: "canvas_get_my_profile",
         description: "Get the profile of the authenticated user.",
@@ -85,4 +84,4 @@ export const profileTools: ToolDef[] = [
             return jsonResult(result);
         },
     },
-];
+);

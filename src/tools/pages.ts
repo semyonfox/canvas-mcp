@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { canvasId } from "./canvas-id.js";
-import type { ToolDef } from "./types.js";
-import { jsonResult } from "./types.js";
+import { defineTools, jsonResult } from "./types.js";
 
 const pageUrlOrId = z.string().min(1).describe(
     "A page URL slug, or Canvas's page_id:<id> selector. The value is encoded as one path segment.",
@@ -27,7 +26,7 @@ function pageRoute(courseId: string, address: PageAddress): string {
     return `/api/v1/courses/${courseId}/pages/${encodeURIComponent(pageIdentifier)}`;
 }
 
-export const pageTools: ToolDef[] = [
+export const pageTools = defineTools(
     {
         name: "canvas_list_pages",
         description:
@@ -198,4 +197,4 @@ export const pageTools: ToolDef[] = [
             return jsonResult(revision);
         },
     },
-];
+);

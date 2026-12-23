@@ -1,9 +1,8 @@
 import { z } from "zod";
 import { canvasId } from "./canvas-id.js";
-import type { ToolDef } from "./types.js";
-import { jsonResult } from "./types.js";
+import { defineTools, jsonResult } from "./types.js";
 
-export const messageTools: ToolDef[] = [
+export const messageTools = defineTools(
     {
         name: "canvas_list_conversations",
         description:
@@ -135,4 +134,4 @@ export const messageTools: ToolDef[] = [
             return jsonResult(result);
         },
     },
-];
+);

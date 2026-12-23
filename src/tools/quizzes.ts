@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { canvasId, idString } from "./canvas-id.js";
-import type { ToolDef } from "./types.js";
-import { jsonResult } from "./types.js";
+import { defineTools, jsonResult } from "./types.js";
 
 const DAY_MS = 86_400_000;
 
@@ -71,7 +70,7 @@ function quizStatus(quiz: z.infer<typeof quizSchema>, submission: z.infer<typeof
     return quiz.locked_for_user ? "locked" : "not_started";
 }
 
-export const quizTools: ToolDef[] = [
+export const quizTools = defineTools(
     {
         name: "canvas_list_quizzes",
         description: "List quizzes for a course. Optionally filter by search_term.",
@@ -133,10 +132,11 @@ export const quizTools: ToolDef[] = [
         }),
         handler: async (args, { canvas }) => {
             let targets: Array<{ courseId: string; course: string | undefined; quizId: string; quiz?: unknown }>;
-            if (args.course_id) {
-                const quizzes = await canvas.collectPaginated<unknown>(`/api/v1/courses/${args.course_id}/quizzes`, { per_page: 100 });
+            const courseId = args.course_id;
+            if (courseId) {
+                const quizzes = await canvas.collectPaginated<unknown>(`/api/v1/courses/${courseId}/quizzes`, { per_page: 100 });
                 targets = quizzes.map((quiz) => ({
-                    courseId: args.course_id,
+                    courseId,
                     course: undefined,
                     quizId: quizSchema.parse(quiz).id,
                     quiz,
@@ -408,4 +408,4 @@ export const quizTools: ToolDef[] = [
             return jsonResult(submission);
         },
     },
-];
+);

@@ -2,10 +2,9 @@ import { z } from "zod";
 import { redactSecrets } from "../redact.js";
 import { canvasDateTime } from "./canvas-date.js";
 import { canvasId } from "./canvas-id.js";
-import type { ToolDef } from "./types.js";
-import { jsonResult } from "./types.js";
+import { defineTools, jsonResult } from "./types.js";
 
-export const announcementTools: ToolDef[] = [
+export const announcementTools = defineTools(
     {
         name: "canvas_list_announcements",
         description:
@@ -133,4 +132,4 @@ export const announcementTools: ToolDef[] = [
             return failed.length > 0 ? { ...result, isError: true } : result;
         },
     },
-];
+);

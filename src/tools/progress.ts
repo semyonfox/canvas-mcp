@@ -1,9 +1,8 @@
 import { z } from "zod";
 import { canvasId } from "./canvas-id.js";
-import type { ToolDef } from "./types.js";
-import { jsonResult } from "./types.js";
+import { defineTools, jsonResult } from "./types.js";
 
-export const progressTools: ToolDef[] = [
+export const progressTools = defineTools(
     {
         name: "canvas_get_progress",
         description:
@@ -16,4 +15,4 @@ export const progressTools: ToolDef[] = [
             return jsonResult(progress);
         },
     },
-];
+);

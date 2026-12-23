@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { canvasId } from "./canvas-id.js";
-import type { ToolDef } from "./types.js";
-import { jsonResult } from "./types.js";
+import { defineTools, jsonResult } from "./types.js";
 
 const rubricRating = z.object({
     description: z.string().min(1),
@@ -25,7 +24,7 @@ function freeFormComments(value: boolean | undefined): { free_form_criterion_com
     return value === undefined ? {} : { free_form_criterion_comments: value ? "1" : "0" };
 }
 
-export const rubricTools: ToolDef[] = [
+export const rubricTools = defineTools(
     {
         name: "canvas_list_rubrics",
         description: "List rubrics for a course. Optionally include associations or assessments.",
@@ -203,4 +202,4 @@ export const rubricTools: ToolDef[] = [
             return jsonResult(result);
         },
     },
-];
+);

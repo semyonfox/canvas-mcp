@@ -21,7 +21,7 @@
   "src/tools/rubrics.ts": 1,
   "src/tools/submission-files.ts": 6,
   "src/tools/submissions.ts": 7,
-  "src/tools/types.ts": 4,
+  "src/tools/types.ts": 7,
   "src/tools/upload-source.ts": 3,
   "tests/server.test.ts": 1,
   "tests/tools/coursework.test.ts": 1,

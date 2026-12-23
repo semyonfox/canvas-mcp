@@ -1,11 +1,10 @@
 import { z } from "zod";
 import { canvasId } from "./canvas-id.js";
-import type { ToolDef } from "./types.js";
-import { jsonResult } from "./types.js";
+import { defineTools, jsonResult } from "./types.js";
 
 const discussionInclude = z.array(z.enum(["all_dates", "sections", "sections_user_count", "overrides"]));
 
-export const discussionTools: ToolDef[] = [
+export const discussionTools = defineTools(
     {
         name: "canvas_list_discussion_topics",
         description:
@@ -170,4 +169,4 @@ export const discussionTools: ToolDef[] = [
             return jsonResult(result);
         },
     },
-];
+);

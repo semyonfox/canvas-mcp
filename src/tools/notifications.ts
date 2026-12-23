@@ -1,12 +1,11 @@
 import { z } from "zod";
 import { canvasId } from "./canvas-id.js";
-import type { ToolDef } from "./types.js";
-import { jsonResult } from "./types.js";
+import { defineTools, jsonResult } from "./types.js";
 
 // canvas_list_account_notifications is defined in announcements.ts to avoid a
 // duplicate tool name in the consolidated registry.
 
-export const notificationTools: ToolDef[] = [
+export const notificationTools = defineTools(
     {
         name: "canvas_list_activity_stream",
         description:
@@ -77,4 +76,4 @@ export const notificationTools: ToolDef[] = [
             return jsonResult(result);
         },
     },
-];
+);
