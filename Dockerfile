@@ -1,11 +1,11 @@
 # syntax=docker/dockerfile:1.7
 
-FROM node:26-bookworm-slim@sha256:5df79989ed685e09f0a98019db4cebfb22fb9df1a53c0161664a011f7ff6b0f1 AS build
+FROM node:26-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214 AS build
 WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 # node 26 no longer bundles corepack, which reads the pnpm pin from package.json
 RUN --mount=type=cache,id=canvas-mcp-pnpm-store,target=/pnpm/store \
-    npm install -g corepack@0.36.0 \
+    npm install -g corepack@0.37.0 \
     && corepack enable \
     && pnpm config set store-dir /pnpm/store \
     && pnpm install --frozen-lockfile
