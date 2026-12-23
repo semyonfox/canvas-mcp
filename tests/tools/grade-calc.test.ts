@@ -23,7 +23,7 @@ describe("grade calculation", () => {
         expect(scoreGroup(labs, 0)).toMatchObject({ earned: 8, possible: 20, percent: 40 });
     });
 
-    it("drops the lowest and highest by percentage but respects never_drop and keeps one item", () => {
+    it("drops the lowest and highest but respects never_drop and keeps one item", () => {
         const labs = group({
             drop_lowest: 1,
             drop_highest: 1,
@@ -36,6 +36,39 @@ describe("grade calculation", () => {
 
         const single = group({ drop_lowest: 3, items: [item("only", 10, 2)] });
         expect(scoreGroup(single, undefined).dropped).toEqual([]);
+    });
+
+    // expected values come from trying every subset, as Canvas's assignment group guide describes
+    it.each([
+        {
+            rule: "the lowest by effect on the total, not by percentage",
+            rules: { drop_lowest: 1 },
+            items: [item("a", 10, 1), item("b", 100, 40), item("c", 10, 9)],
+            expected: { earned: 10, possible: 20, dropped: ["b"] },
+        },
+        {
+            rule: "the example in Canvas's guide",
+            rules: { drop_lowest: 1 },
+            items: [item("a", 50, 50), item("b", 100, 65), item("c", 24, 12)],
+            expected: { earned: 62, possible: 74, dropped: ["b"] },
+        },
+        {
+            rule: "the lowest and then the highest around never_drop work",
+            rules: { drop_lowest: 1, drop_highest: 1, never_drop: new Set(["exam"]) },
+            items: [
+                item("exam", 100, 30), item("big", 100, 55), item("quiz", 10, 2),
+                item("lab", 20, 19), item("essay", 50, 45), item("bonus", 10, 10),
+            ],
+            expected: { earned: 114, possible: 230, dropped: ["quiz", "essay"] },
+        },
+        {
+            rule: "nothing from the top when only one droppable score would be left",
+            rules: { drop_lowest: 2, drop_highest: 1, never_drop: new Set(["exam"]) },
+            items: [item("exam", 100, 30), item("a", 10, 2), item("b", 10, 8)],
+            expected: { earned: 38, possible: 110, dropped: ["a"] },
+        },
+    ])("drops $rule", ({ rules, items, expected }) => {
+        expect(scoreGroup(group({ ...rules, items }), undefined)).toMatchObject(expected);
     });
 
     it("rescales weights over groups that have graded work", () => {
@@ -63,6 +96,13 @@ describe("grade calculation", () => {
         ];
         expect(neededOnRemaining(groups, true, 70)).toBeCloseTo(34 / 60);
         expect(neededOnRemaining([group({ items: [item("a", 10, 9)] })], false, 70)).toBeNull();
+    });
+
+    it("allows for the dropped assignment changing with the assumed score", () => {
+        const labs = [group({ drop_lowest: 1, items: [item("a", 10, 8), item("b", 10, null)] })];
+        // at 80% or less the ungraded lab is the one dropped, so only its own score can reach 90
+        expect(neededOnRemaining(labs, false, 90)).toBeCloseTo(0.9);
+        expect(neededOnRemaining(labs, false, 80)).toBe(0);
     });
 });
 
