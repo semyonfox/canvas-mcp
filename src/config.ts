@@ -1,6 +1,8 @@
 import { isAbsolute, resolve } from "node:path";
 import { z } from "zod";
 
+const modeSchema = z.enum(["student", "teacher"]);
+
 const envSchema = z.object({
     CANVAS_API_TOKEN: z.string().optional(),
     CANVAS_DOMAIN: z.string().optional(),
@@ -8,7 +10,7 @@ const envSchema = z.object({
     CANVAS_ALLOW_REQUEST_CREDENTIALS: z.enum(["true", "false"]).optional(),
     CANVAS_UPLOAD_ROOTS: z.string().optional(),
     CANVAS_ENABLE_WRITES: z.enum(["true", "false"]).optional(),
-    CANVAS_MODE: z.enum(["student", "teacher"]).default("student"),
+    CANVAS_MODE: modeSchema.default("student"),
     HOST: z.string().optional(),
     MCP_ALLOWED_HOSTS: z.string().optional(),
     MCP_ALLOWED_ORIGINS: z.string().optional(),
@@ -20,7 +22,16 @@ const envSchema = z.object({
     LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("info"),
 });
 
-export type CanvasMode = z.infer<typeof envSchema>["CANVAS_MODE"];
+export type CanvasMode = z.infer<typeof modeSchema>;
+
+/** the mode one caller asked for with ?mode= on the MCP address, or the server's own when they didn't */
+export function requestedMode(url: URL, fallback: CanvasMode): CanvasMode {
+    const asked = url.searchParams.getAll("mode");
+    if (asked.length === 0) return fallback;
+    const mode = modeSchema.safeParse(asked.length === 1 ? asked[0] : undefined);
+    if (mode.success) return mode.data;
+    throw new Error("The mode in this server's address is not one it knows. End the address with ?mode=student or ?mode=teacher, once and in lowercase, then reconnect.");
+}
 
 export interface Config {
     canvasApiToken: string | undefined;

@@ -73,12 +73,12 @@ describe("Canvas MCP v2 server", () => {
         expect(connection.client.getServerVersion()).toEqual({ name: SERVER_NAME, version: SERVER_VERSION });
         expect(connection.client.getDiscoverResult()).toMatchObject({
             ttlMs: 300_000,
-            cacheScope: "public",
+            cacheScope: "private",
             supportedVersions: expect.arrayContaining(["2026-07-28"]),
         });
 
         const toolList = await connection.client.listTools();
-        expect(toolList).toMatchObject({ ttlMs: 300_000, cacheScope: "public" });
+        expect(toolList).toMatchObject({ ttlMs: 300_000, cacheScope: "private" });
 
         const profile = toolList.tools.find((tool) => tool.name === "canvas_get_my_profile");
         expect(profile).toMatchObject({
@@ -140,7 +140,7 @@ describe("Canvas MCP v2 server", () => {
         closeables.push(teacher);
         const names = (await teacher.client.listTools()).tools.map((tool) => tool.name);
 
-        expect(teacher.client.getInstructions()).not.toContain("CANVAS_MODE");
+        expect(teacher.client.getInstructions()).toContain("CANVAS_MODE=student");
         expect(names).toContain("canvas_grade_submission");
         expect(names).not.toContain("canvas_submit_grade");
         expect(names).not.toContain("canvas_get_file_download_url");

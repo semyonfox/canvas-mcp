@@ -91,6 +91,8 @@ export interface CanvasMcpServerOptions {
     uploadRoots?: readonly string[];
     enableWrites?: boolean;
     mode?: CanvasMode;
+    /** where this server's users change the mode, so the instructions can tell them */
+    modeSetting?: "environment" | "address";
 }
 
 /** what clients see in tools/list. Every other registered tool still answers when called by name */
@@ -103,8 +105,14 @@ const READ_ONLY_INSTRUCTIONS =
 const READ_WRITE_INSTRUCTIONS =
     "Use Canvas tools to inspect or change Canvas LMS data. Canvas identifiers are strings to preserve 64-bit IDs. Mutating tools may affect live coursework, so confirm with the user before calling one.";
 
-const STUDENT_MODE_INSTRUCTIONS =
-    " This server is in student mode. It also has tools for teaching and administering courses, which are not listed. If the user needs them, tell them to set CANVAS_MODE=teacher where this server is configured, which keeps every student tool.";
+function modeInstructions(mode: CanvasMode, setting: "environment" | "address"): string {
+    const switchTo = (other: CanvasMode) => setting === "address"
+        ? `end this server's address with ?mode=${other} in their MCP settings and reconnect. That changes only their own connection`
+        : `set CANVAS_MODE=${other} where this server is configured and restart it`;
+    return mode === "teacher"
+        ? ` This server is in teacher mode, which lists the student, teaching and admin tools. Canvas still decides what this account may do. For the shorter student list, the user can ${switchTo("student")}.`
+        : ` This server is in student mode. It also has tools for teaching and administering courses, which are not listed. If the user needs them, tell them to ${switchTo("teacher")}. Every student tool stays, and Canvas still decides what their account may do.`;
+}
 
 export function createCanvasMcpServer(
     getCanvasClient: CanvasClientProvider,
@@ -115,10 +123,11 @@ export function createCanvasMcpServer(
         {
             capabilities: { tools: {} },
             instructions: (options.enableWrites ? READ_WRITE_INSTRUCTIONS : READ_ONLY_INSTRUCTIONS)
-                + (options.mode === "teacher" ? "" : STUDENT_MODE_INSTRUCTIONS),
+                + modeInstructions(options.mode ?? "student", options.modeSetting ?? "environment"),
+            // private, because each caller picks a mode and a shared cache would hand one person's list to another
             cacheHints: {
-                "server/discover": { ttlMs: 300_000, cacheScope: "public" },
-                "tools/list": { ttlMs: 300_000, cacheScope: "public" },
+                "server/discover": { ttlMs: 300_000, cacheScope: "private" },
+                "tools/list": { ttlMs: 300_000, cacheScope: "private" },
             },
         },
     );
