@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { CanvasError } from "../canvas/errors.js";
+import { CanvasError, nextStep } from "../canvas/errors.js";
 import { extractFileText, fileFormat, FileTextError } from "../file-text/extract.js";
 import { canvasId } from "./canvas-id.js";
 import { defineTools, jsonErrorResult, jsonResult } from "./types.js";
@@ -57,7 +57,8 @@ export const fileTextTools = defineTools({
         try {
             raw = await canvas.get(`/api/v1/files/${file_id}`);
         } catch (error) {
-            const reason = error instanceof CanvasError ? ` (HTTP ${error.status}). ${error.message}` : ".";
+            // canvas's own message can hold a signed link, so only the status and advice are passed on
+            const reason = error instanceof CanvasError ? ` (HTTP ${error.status}).${nextStep(error.status, "", false)}` : ".";
             return jsonErrorResult({ error: `Could not get file metadata from Canvas${reason}` });
         }
         const { data: file } = metadata.safeParse(raw);

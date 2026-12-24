@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { CanvasClient } from "../canvas/client.js";
-import { CanvasError } from "../canvas/errors.js";
+import { CanvasError, nextStep } from "../canvas/errors.js";
 import { idString as id } from "./canvas-id.js";
 import { withOmittedItems } from "./modules.js";
 
@@ -59,7 +59,8 @@ export type FoundPage = Omit<z.infer<typeof pageSchema>, "body"> & { found_in: P
 export type FoundFile = z.infer<typeof fileSchema> & { found_in: Place[] };
 
 function refusal(error: unknown): Refusal {
-    if (error instanceof CanvasError) return { status: error.status, reason: error.message };
+    // canvas's own message can hold a signed link, so only the status and advice are passed on
+    if (error instanceof CanvasError) return { status: error.status, reason: `Canvas refused it (HTTP ${error.status}).${nextStep(error.status, "", false)}` };
     return { reason: "Canvas sent an answer this server could not read." };
 }
 
