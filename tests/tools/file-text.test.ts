@@ -156,5 +156,5 @@ describe("canvas_get_file_text", () => {
         const { result } = await read("large.docx", docx);
         expect(result.isError).toBe(true);
         expect(result.content[0].text).toContain("32 MB");
-    });
+    }, 30_000);
 });

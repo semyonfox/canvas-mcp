@@ -53,6 +53,8 @@ const REVIEWED = [
     "canvas_list_peer_reviews_todo = canvas_list_planner_items = canvas_list_my_quizzes",
     // submitting reads the assignment first to check it is still open
     "canvas_submit_assignment = canvas_get_assignment_feedback",
+    // one describes the file, the other downloads and reads it
+    "canvas_get_file = canvas_get_file_text",
     "canvas_grade_submission = canvas_grade_with_rubric",
     "canvas_create_announcement = canvas_create_discussion_topic",
     "canvas_bulk_delete_announcements = canvas_delete_discussion_topic",

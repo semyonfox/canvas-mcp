@@ -8,6 +8,7 @@
   "src/canvas/pagination.ts": 1,
   "src/canvas/retry.ts": 1,
   "src/config.ts": 4,
+  "src/file-text/extract.ts": 1,
   "src/file-text/markup.ts": 1,
   "src/file-text/office.ts": 2,
   "src/http.ts": 4,
@@ -36,7 +37,7 @@
   "src/tools/types.ts": 9,
   "src/tools/upload-source.ts": 3,
   "tests/server.test.ts": 1,
-  "tests/tool-overlap.test.ts": 6,
+  "tests/tool-overlap.test.ts": 7,
   "tests/tools/coursework.test.ts": 1,
   "tests/tools/file-submission.test.ts": 1,
   "tests/tools/grade-calc.test.ts": 2
