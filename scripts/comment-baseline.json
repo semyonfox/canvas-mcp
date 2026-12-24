@@ -38,7 +38,7 @@
   "src/tools/types.ts": 9,
   "src/tools/upload-source.ts": 3,
   "tests/server.test.ts": 1,
-  "tests/tool-overlap.test.ts": 8,
+  "tests/tool-overlap.test.ts": 10,
   "tests/tools/coursework.test.ts": 1,
   "tests/tools/file-submission.test.ts": 1,
   "tests/tools/grade-calc.test.ts": 2

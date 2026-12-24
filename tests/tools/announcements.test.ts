@@ -53,6 +53,19 @@ describe("announcement tools", () => {
         );
     });
 
+    it.each([
+        ["runs an old start_date up to today", 100, true],
+        ["leaves a recent start_date open so scheduled announcements still show", 1, false],
+    ])("canvas_list_announcements %s", async (_name, daysAgo, closed) => {
+        const collect = vi.fn().mockResolvedValue([]);
+        const start_date = new Date(Date.now() - daysAgo * 86_400_000).toISOString();
+        await findTool("canvas_list_announcements").handler(
+            { context_codes: ["course_1"], start_date },
+            { canvas: fakeCanvas({ collectPaginated: collect }) },
+        );
+        expect(collect.mock.calls[0]?.[1].end_date !== undefined).toBe(closed);
+    });
+
     it("canvas_list_course_announcements calls collectPaginated for the course", async () => {
         const collect = vi.fn().mockResolvedValue([{ id: 2, title: "Assignment due" }]);
         const tool = findTool("canvas_list_course_announcements");

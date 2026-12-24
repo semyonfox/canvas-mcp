@@ -57,6 +57,10 @@ const REVIEWED = [
     "canvas_get_file = canvas_get_file_text",
     // the raw feed keeps read states and full bodies that the dated summary leaves out
     "canvas_list_activity_stream = canvas_list_recent_changes",
+    // only the older one takes a user_id, which a peer reviewer or grader needs
+    "canvas_get_my_submission = canvas_get_submission_comments",
+    // same request for a whole class, but a teacher would not look for it under "my submissions"
+    "canvas_list_my_submissions = canvas_get_all_students_status",
     "canvas_grade_submission = canvas_grade_with_rubric",
     "canvas_create_announcement = canvas_create_discussion_topic",
     "canvas_bulk_delete_announcements = canvas_delete_discussion_topic",
