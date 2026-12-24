@@ -4,10 +4,9 @@ const SECRET_QUERY_KEYS = ["access_token", "verifier", "refresh_token", "client_
 
 export function parseNextLink(header: string | null): string | null {
     if (!header) return null;
-    for (const part of header.split(",")) {
-        const url = /<([^>]+)>/.exec(part)?.[1];
-        if (!url) continue;
-        const rel = /(?:^|;)\s*rel\s*=\s*(?:"([^"]+)"|([^";,\s]+))/i.exec(part);
+    // a URL can hold a raw comma, so splitting the header on commas would cut it short
+    for (const [, url = "", params = ""] of header.matchAll(/<([^<>]+)>((?:"[^"]*"|[^<"])*)/g)) {
+        const rel = /;\s*rel\s*=\s*(?:"([^"]+)"|([^";,\s]+))/i.exec(params);
         const value = (rel?.[1] ?? rel?.[2] ?? "").toLowerCase();
         if (value.split(/\s+/).includes("next")) return url;
     }
