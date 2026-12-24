@@ -38,7 +38,7 @@ export const pageTools = defineTools(
     {
         name: "canvas_list_pages",
         description:
-            "List pages for a course. Optionally sort by title/created_at/updated_at, filter by search_term, or filter by published state.",
+            "List pages for a course. Optionally sort by title/created_at/updated_at, filter by search_term, or filter by published state. Fails where the course hides its Pages tab, so then use canvas_list_modules with include=[\"items\"], which usually links to them.",
         inputSchema: z.object({
             course_id: canvasId,
             sort: z.enum(["title", "created_at", "updated_at"]).optional(),
@@ -124,6 +124,7 @@ export const pageTools = defineTools(
 
     {
         name: "canvas_create_page",
+        staff: true,
         description: "Create a new page in a course. Requires educator permissions.",
         inputSchema: z.object({
             course_id: canvasId,
@@ -147,6 +148,7 @@ export const pageTools = defineTools(
     },
     {
         name: "canvas_update_page",
+        staff: true,
         description:
             "Update a page by URL slug or page_id:<id>. Canvas creates a new page when the slug matches none, so check the returned url. Requires educator permissions.",
         inputSchema: z.object({
@@ -172,6 +174,7 @@ export const pageTools = defineTools(
     },
     {
         name: "canvas_delete_page",
+        staff: true,
         description: "Delete a page by URL slug or page_id:<id>. Requires educator permissions.",
         inputSchema: z.object({
             course_id: canvasId,
@@ -186,6 +189,7 @@ export const pageTools = defineTools(
     },
     {
         name: "canvas_revert_page_revision",
+        staff: true,
         description: "Revert a page to a specific revision. Requires educator permissions.",
         inputSchema: z.object({
             course_id: canvasId,

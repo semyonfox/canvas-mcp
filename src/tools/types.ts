@@ -13,6 +13,10 @@ interface ToolMetadata {
     title?: string;
     description: string;
     annotations?: ToolAnnotations;
+    /** needs course staff or admin rights, so it is listed only when staff tools are turned on */
+    staff?: true;
+    /** an older name for what this tool does. It stays callable but is never listed */
+    replacedBy?: string;
 }
 
 /** a tool whose handler takes exactly what its own schema produces */

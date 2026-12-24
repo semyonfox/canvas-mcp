@@ -109,8 +109,9 @@ export const calendarTools = defineTools(
     },
     {
         name: "canvas_list_todo_items",
+        staff: true,
         description:
-            "List the authenticated user's to-do items, including assignments to submit and items to review.",
+            "Canvas's to-do list for course staff, mainly submissions waiting for a grade. For a student's own work use canvas_list_my_coursework.",
         inputSchema: z.object({}),
         handler: async (_args, { canvas }) => {
             const todos = await canvas.collectPaginated("/api/v1/users/self/todo", { per_page: 100 });
@@ -120,7 +121,7 @@ export const calendarTools = defineTools(
 
     {
         name: "canvas_create_calendar_event",
-        description: "Create a calendar event. Requires educator permissions.",
+        description: "Create a calendar event. context_code user_<id> is your own calendar. A course_<id> calendar requires educator permissions.",
         inputSchema: z.object({
             context_code: z.string(),
             title: z.string(),
@@ -148,7 +149,7 @@ export const calendarTools = defineTools(
     {
         name: "canvas_update_calendar_event",
         description:
-            "Update a calendar event. For a recurring event, which controls whether one occurrence, all occurrences, or this and following occurrences are changed. Requires educator permissions.",
+            "Update a calendar event. For a recurring event, which controls whether one occurrence, all occurrences, or this and following occurrences are changed. Course calendars require educator permissions.",
         inputSchema: z.object({
             event_id: canvasId,
             context_code: z.string().optional(),
@@ -165,7 +166,7 @@ export const calendarTools = defineTools(
     {
         name: "canvas_delete_calendar_event",
         description:
-            "Delete a calendar event. For a recurring event, which controls whether one occurrence, all occurrences, or this and following occurrences are deleted. Requires educator permissions.",
+            "Delete a calendar event. For a recurring event, which controls whether one occurrence, all occurrences, or this and following occurrences are deleted. Course calendars require educator permissions.",
         inputSchema: z.object({
             event_id: canvasId,
             cancel_reason: z.string().optional(),

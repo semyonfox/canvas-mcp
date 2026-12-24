@@ -22,7 +22,7 @@ export const courseTools = defineTools(
     },
     {
         name: "canvas_get_course",
-        description: "Get full details for a single course by ID.",
+        description: "Get one course by ID. The syllabus comes only with include=[\"syllabus_body\"], and teachers, term and total_scores are other useful includes.",
         inputSchema: z.object({
             course_id: canvasId,
             include: z.array(z.string()).optional(),
@@ -48,6 +48,7 @@ export const courseTools = defineTools(
 
     {
         name: "canvas_create_course",
+        staff: true,
         description: "Create a new course in an account. Requires admin permissions.",
         inputSchema: z.object({
             account_id: canvasId,

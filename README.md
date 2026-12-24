@@ -13,7 +13,7 @@ Claude Code, run against fixture data rather than a real Canvas account:
 ```text
 > What do I still need to hand in? Keep it to a short list.
 
-  canvas_list_todo_items, canvas_list_missing_assignments, canvas_list_upcoming_events
+  canvas_list_my_coursework
 
 Three things are outstanding on Canvas:
 
@@ -79,7 +79,7 @@ The command-line forms (`claude mcp add`, `codex mcp add`) put the token in your
 
 A Canvas personal access token is not scoped. It can do anything your account can do in Canvas, including submitting work, posting in discussions and sending messages. If you are a TA or teacher on any course, it carries those permissions too.
 
-That is why this server only registers its 70 read tools by default. Treat the token like a password:
+That is why this server only registers its 70 read tools by default, and lists the 54 a student can use. Treat the token like a password:
 
 - give it an expiry date, and revoke it under Approved Integrations when you stop using it
 - keep it in your client's config, never in a repository, screenshot or chat
@@ -89,7 +89,7 @@ The server sends the token only to the `CANVAS_DOMAIN` you set (or, on a shared 
 
 ## Turning on writes
 
-Set `CANVAS_ENABLE_WRITES=true` in the server's environment to also register the 64 tools that change Canvas. These include submitting assignments, posting comments and discussion replies, sending messages, planner notes, marking items read, and course-staff tools for grading and editing course content. Every one of them acts as you.
+Set `CANVAS_ENABLE_WRITES=true` in the server's environment to also register the 64 tools that change Canvas. These include submitting assignments, posting comments and discussion replies, sending messages, planner notes, marking items read, and course-staff tools for grading and editing course content. Every one of them acts as you. The staff tools are only listed if you also set `CANVAS_STAFF_TOOLS=true`.
 
 Leave writes off unless you need them. With writes on, tool annotations mark which tools are destructive so your client can ask before running them, but your client's approval prompt is the only check. Canvas permissions still apply, so a student token cannot grade.
 
@@ -113,7 +113,7 @@ Canvas MCP pulls together tool designs from community Canvas MCP servers. It wou
 
 ## Tools
 
-[TOOL_MANIFEST.md](./TOOL_MANIFEST.md) lists all 134 tools. Read tools are the ones named `canvas_get_*` and `canvas_list_*`. They cover courses, assignments, a merged "my coursework" status view, submissions, grades and a grade breakdown, feedback, modules, pages, calendar and planner, announcements, discussions, files, inbox, notifications, profile, quizzes and rubrics.
+[TOOL_MANIFEST.md](./TOOL_MANIFEST.md) lists all 134 tools. The ones for course staff and the older names of merged tools are not listed to clients by default, and [the manifest](./TOOL_MANIFEST.md#what-a-client-sees) says which. Read tools are the ones named `canvas_get_*` and `canvas_list_*`. They cover courses, assignments, a merged "my coursework" status view, submissions, grades and a grade breakdown, feedback, modules, pages, calendar and planner, announcements, discussions, files, inbox, notifications, profile, quizzes and rubrics.
 
 Canvas identifiers can exceed JavaScript's safe integer range, so pass IDs as decimal strings such as `"9223372036854775807"`. Safe numeric IDs are still accepted. Results come back as MCP `structuredContent` with a JSON text fallback.
 
@@ -124,6 +124,7 @@ Canvas identifiers can exceed JavaScript's safe integer range, so pass IDs as de
 | `CANVAS_API_TOKEN` | none | Your Canvas access token. Set together with `CANVAS_DOMAIN`. |
 | `CANVAS_DOMAIN` | none | Canvas HTTPS hostname, such as `your-school.instructure.com`. Not a URL path. |
 | `CANVAS_ENABLE_WRITES` | `false` | `true` registers the tools that change Canvas. Only the exact values `true` and `false` are accepted. |
+| `CANVAS_STAFF_TOOLS` | `false` | `true` also lists the teacher, TA and admin tools. Unlisted tools still answer when called by name. |
 | `CANVAS_UPLOAD_ROOTS` | none | Comma-separated absolute directories that `file_path` uploads may read from. Unset disables server-side paths. Only matters with writes on. |
 | `LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error`. Logs go to stderr. |
 

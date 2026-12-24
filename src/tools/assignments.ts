@@ -19,7 +19,7 @@ export const assignmentTools = defineTools(
     {
         name: "canvas_list_assignments",
         description:
-            "List assignments for a course, with optional bucket filter (upcoming, overdue, past, etc.) and search.",
+            "List the assignments of one course, with optional bucket filter (upcoming, overdue, past, etc.) and search. For what is due or missing across courses use canvas_list_my_coursework.",
         inputSchema: z.object({
             course_id: canvasId,
             bucket: z
@@ -43,7 +43,7 @@ export const assignmentTools = defineTools(
     },
     {
         name: "canvas_get_assignment",
-        description: "Get full details for a single assignment by course and assignment ID.",
+        description: "Get one assignment: its brief, due and lock dates, points, accepted file types and rubric. For marks, feedback or attempts left use canvas_get_assignment_feedback.",
         inputSchema: z.object({
             course_id: canvasId,
             assignment_id: canvasId,
@@ -77,6 +77,7 @@ export const assignmentTools = defineTools(
     },
     {
         name: "canvas_list_missing_assignments",
+        replacedBy: "canvas_list_my_coursework",
         description:
             "List missing submissions for the authenticated student, with optional course and filter constraints.",
         inputSchema: z.object({
@@ -97,6 +98,7 @@ export const assignmentTools = defineTools(
 
     {
         name: "canvas_create_assignment",
+        staff: true,
         description: "Create a new assignment in a course. Requires educator permissions.",
         inputSchema: z.object({
             course_id: canvasId,
@@ -122,6 +124,7 @@ export const assignmentTools = defineTools(
     },
     {
         name: "canvas_update_assignment",
+        staff: true,
         description: "Update an existing assignment in a course. Requires educator permissions.",
         inputSchema: z.object({
             course_id: canvasId,
@@ -150,6 +153,7 @@ export const assignmentTools = defineTools(
     },
     {
         name: "canvas_delete_assignment",
+        staff: true,
         description: "Delete an assignment from a course. Requires educator permissions.",
         inputSchema: z.object({
             course_id: canvasId,
@@ -164,6 +168,7 @@ export const assignmentTools = defineTools(
     },
     {
         name: "canvas_create_assignment_group",
+        staff: true,
         description: "Create an assignment group in a course. Requires educator permissions.",
         inputSchema: z.object({
             course_id: canvasId,
@@ -183,6 +188,7 @@ export const assignmentTools = defineTools(
     },
     {
         name: "canvas_bulk_update_assignment_dates",
+        staff: true,
         description:
             "Bulk-update assignment dates using each assignment's all_dates data. Returns an asynchronous Canvas Progress object; call canvas_get_progress with its id to monitor completion. Requires educator permissions.",
         inputSchema: z.object({
@@ -202,6 +208,7 @@ export const assignmentTools = defineTools(
     },
     {
         name: "canvas_assign_peer_review",
+        staff: true,
         description:
             "Assign a user as the peer reviewer for a specific assignment submission. Requires educator permissions.",
         inputSchema: z.object({

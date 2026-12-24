@@ -1,5 +1,6 @@
 {
   "scripts/check-file-size.mjs": 1,
+  "scripts/tool-choice.mjs": 5,
   "scripts/verify-tools.mjs": 1,
   "src/canvas/client.ts": 14,
   "src/canvas/errors.ts": 3,
@@ -8,7 +9,8 @@
   "src/config.ts": 4,
   "src/http.ts": 4,
   "src/index.ts": 2,
-  "src/server.ts": 4,
+  "src/server.ts": 6,
+  "src/tools/announcements.ts": 1,
   "src/tools/assignments.ts": 1,
   "src/tools/canvas-date.ts": 4,
   "src/tools/canvas-id.ts": 1,
@@ -27,9 +29,10 @@
   "src/tools/submission-state.ts": 3,
   "src/tools/submissions.ts": 4,
   "src/tools/submit-assignment.ts": 3,
-  "src/tools/types.ts": 7,
+  "src/tools/types.ts": 9,
   "src/tools/upload-source.ts": 3,
   "tests/server.test.ts": 1,
+  "tests/tool-overlap.test.ts": 6,
   "tests/tools/coursework.test.ts": 1,
   "tests/tools/file-submission.test.ts": 1,
   "tests/tools/grade-calc.test.ts": 2

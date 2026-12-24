@@ -1,4 +1,4 @@
-import { McpServer, type ToolAnnotations } from "@modelcontextprotocol/server";
+import { isSpecType, McpServer, type Tool, type ToolAnnotations } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import type { CanvasClient } from "./canvas/client.js";
 import { redactSecrets } from "./redact.js";
@@ -47,6 +47,25 @@ function defaultAnnotations(tool: Pick<ToolDef, "name" | "annotations">): ToolAn
     };
 }
 
+function toolMetadata(tool: Pick<ToolDef, "name" | "title" | "description" | "annotations">) {
+    return {
+        title: tool.title ?? humaniseToolName(tool.name),
+        description: tool.description,
+        annotations: defaultAnnotations(tool),
+    };
+}
+
+function toolDefinition(tool: ToolDef): Tool {
+    const definition: unknown = {
+        name: tool.name,
+        ...toolMetadata(tool),
+        inputSchema: { ...z.toJSONSchema(tool.inputSchema, { io: "input" }), type: "object" },
+        outputSchema: z.toJSONSchema(JSON_VALUE_SCHEMA),
+    };
+    if (!isSpecType.Tool(definition)) throw new Error(`${tool.name} has a schema MCP cannot list.`);
+    return definition;
+}
+
 function asMcpResult(result: ToolResult) {
     return {
         content: result.content,
@@ -70,6 +89,12 @@ function errorResult(error: unknown) {
 export interface CanvasMcpServerOptions {
     uploadRoots?: readonly string[];
     enableWrites?: boolean;
+    staffTools?: boolean;
+}
+
+/** what clients see in tools/list. Every other registered tool still answers when called by name */
+export function isListedTool(tool: ToolDef, options: Pick<CanvasMcpServerOptions, "staffTools"> = {}): boolean {
+    return tool.replacedBy === undefined && (tool.staff !== true || options.staffTools === true);
 }
 
 const READ_ONLY_INSTRUCTIONS =
@@ -97,13 +122,7 @@ export function createCanvasMcpServer(
     for (const { withTypes } of tools) {
         withTypes((tool) => server.registerTool(
             tool.name,
-            {
-                title: tool.title ?? humaniseToolName(tool.name),
-                description: tool.description,
-                inputSchema: tool.inputSchema,
-                outputSchema: JSON_VALUE_SCHEMA,
-                annotations: defaultAnnotations(tool),
-            },
+            { ...toolMetadata(tool), inputSchema: tool.inputSchema, outputSchema: JSON_VALUE_SCHEMA },
             async (args) => {
                 try {
                     const result = await tool.handler(args, {
@@ -118,5 +137,8 @@ export function createCanvasMcpServer(
         ));
     }
 
+    // McpServer can only hide a tool by refusing calls to it too, so the list is built here
+    const listed = tools.filter((tool) => isListedTool(tool, options));
+    server.server.setRequestHandler("tools/list", () => ({ tools: listed.map(toolDefinition) }));
     return server;
 }

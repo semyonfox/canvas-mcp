@@ -13,10 +13,15 @@ const gradeSubmissionInput = z.object({
     "Provide posted_grade or excuse.",
 );
 
-// one operation is published as both canvas_grade_submission and canvas_submit_grade
-export function gradeSubmissionTool(name: string): TypedTool<z.infer<typeof gradeSubmissionInput>> {
+// one operation is published as canvas_grade_submission and its older name canvas_submit_grade
+export function gradeSubmissionTool(
+    name: string,
+    replacedBy?: string,
+): TypedTool<z.infer<typeof gradeSubmissionInput>> {
     return {
         name,
+        staff: true,
+        ...(replacedBy ? { replacedBy } : {}),
         description: "Grade a student's submission for an assignment. Requires educator permissions.",
         inputSchema: gradeSubmissionInput,
         handler: async (args, { canvas }) => {
