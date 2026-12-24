@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { fileTools } from "../../src/tools/files.js";
+import { CanvasError } from "../../src/canvas/errors.js";
 import type { CanvasClient } from "../../src/canvas/client.js";
 
 function findTool(name: string) {
@@ -25,6 +26,19 @@ describe("file tools", () => {
             expect.objectContaining({ per_page: 100 }),
         );
         expect(result.content[0].text).toContain("syllabus.pdf");
+    });
+
+    it("canvas_list_course_files points to modules only when the course hides its Files tab", async () => {
+        const refused = new CanvasError(403, "Canvas GET failed: user not authorized");
+        const list = (tabs: unknown) => findTool("canvas_list_course_files").handler(
+            { course_id: "10" },
+            { canvas: fakeCanvas({
+                collectPaginated: vi.fn().mockRejectedValue(refused),
+                get: vi.fn().mockResolvedValue(tabs),
+            }) },
+        );
+        await expect(list([{ id: "home" }, { id: "modules" }])).rejects.toThrow(/hides its Files tab.*canvas_list_modules/);
+        await expect(list([{ id: "home" }, { id: "files" }])).rejects.toBe(refused);
     });
 
     it("canvas_list_course_files passes optional filters", async () => {

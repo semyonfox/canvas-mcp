@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { canvasId } from "./canvas-id.js";
 import { fileTextTools } from "./file-text.js";
+import { explainHiddenTab } from "./hidden-tab.js";
 import { defineTools, jsonErrorResult, jsonResult } from "./types.js";
 import { hasUploadSource, readUploadSource, uploadSourceFields } from "./upload-source.js";
 
@@ -45,7 +46,7 @@ const fileAndFolderTools = defineTools(
                 content_types: args.content_types,
                 sort: args.sort,
                 order: args.order,
-            });
+            }).catch((error: unknown) => explainHiddenTab(canvas, args.course_id, "files", error));
             return jsonResult(files);
         },
     },

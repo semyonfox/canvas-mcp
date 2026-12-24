@@ -25,6 +25,7 @@
   "src/tools/files.ts": 1,
   "src/tools/grade-calc.ts": 13,
   "src/tools/grade-submission.ts": 1,
+  "src/tools/hidden-tab.ts": 1,
   "src/tools/modules.ts": 1,
   "src/tools/my-quizzes.ts": 2,
   "src/tools/notifications.ts": 1,

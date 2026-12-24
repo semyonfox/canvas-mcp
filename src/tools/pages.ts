@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { canvasId } from "./canvas-id.js";
+import { explainHiddenTab } from "./hidden-tab.js";
 import { defineTools, jsonResult } from "./types.js";
 
 const pageUrlOrId = z.string().min(1).describe(
@@ -54,7 +55,7 @@ export const pageTools = defineTools(
                     search_term: args.search_term || undefined,
                     published: args.published,
                 },
-            );
+            ).catch((error: unknown) => explainHiddenTab(canvas, args.course_id, "pages", error));
             return jsonResult(pages);
         },
     },
