@@ -34,7 +34,7 @@ const questionType = z.enum([
 const courseQuizTools = defineTools(
     {
         name: "canvas_list_quizzes",
-        description: "List quizzes for a course. Optionally filter by search_term.",
+        description: "List quizzes for a course. Optionally filter by search_term. Fails where the course hides its Quizzes tab, so then use canvas_list_modules with include=[\"items\"], which usually links to them.",
         inputSchema: z.object({
             course_id: canvasId,
             search_term: z.string().optional(),

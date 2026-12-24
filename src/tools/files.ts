@@ -29,7 +29,7 @@ export const fileTools = defineTools(
     {
         name: "canvas_list_course_files",
         description:
-            "List files in a course. Optionally filter by search_term, content_types, or sort order.",
+            "List files in a course. Optionally filter by search_term, content_types, or sort order. Fails where the course hides its Files tab, so then use canvas_list_modules with include=[\"items\"], which usually links to them.",
         inputSchema: z.object({
             course_id: canvasId,
             search_term: z.string().optional(),

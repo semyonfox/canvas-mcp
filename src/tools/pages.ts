@@ -38,7 +38,7 @@ export const pageTools = defineTools(
     {
         name: "canvas_list_pages",
         description:
-            "List pages for a course. Optionally sort by title/created_at/updated_at, filter by search_term, or filter by published state.",
+            "List pages for a course. Optionally sort by title/created_at/updated_at, filter by search_term, or filter by published state. Fails where the course hides its Pages tab, so then use canvas_list_modules with include=[\"items\"], which usually links to them.",
         inputSchema: z.object({
             course_id: canvasId,
             sort: z.enum(["title", "created_at", "updated_at"]).optional(),
