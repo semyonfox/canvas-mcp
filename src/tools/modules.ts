@@ -215,7 +215,7 @@ export const moduleTools = defineTools(
     {
         name: "canvas_add_module_item",
         description:
-            "Add an existing File, Discussion, Assignment or Quiz to a module by content_id, or a SubHeader by title. Page, ExternalUrl and ExternalTool items are not supported. Requires educator permissions.",
+            "Add an item to a module. File, Discussion, Assignment and Quiz need content_id, Page needs page_url, ExternalUrl needs external_url, ExternalTool needs content_id and external_url, and SubHeader takes a title. Requires educator permissions.",
         inputSchema: z.object({
             course_id: canvasId,
             module_id: canvasId,
