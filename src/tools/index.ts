@@ -14,6 +14,7 @@ import { discussionTools } from "./discussions.js";
 import { fileTools } from "./files.js";
 import { messageTools } from "./messages.js";
 import { notificationTools } from "./notifications.js";
+import { recentChangeTools } from "./recent-changes.js";
 import { profileTools } from "./profile.js";
 import { quizTools } from "./quizzes.js";
 import { rubricTools } from "./rubrics.js";
@@ -35,6 +36,7 @@ export const allTools: ToolDef[] = [
     ...fileTools,
     ...messageTools,
     ...notificationTools,
+    ...recentChangeTools,
     ...profileTools,
     ...quizTools,
     ...rubricTools,
