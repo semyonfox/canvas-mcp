@@ -162,7 +162,7 @@ describe("Canvas MCP v2 server", () => {
 });
 
 describe("read-only tool classification", () => {
-    const READ_METHODS = new Set(["get", "getRaw", "getPaginated", "collectPaginated", "graphql"]);
+    const READ_METHODS = new Set(["get", "getRaw", "downloadFile", "getPaginated", "collectPaginated", "graphql"]);
 
     it("never lets a get or list tool call a mutating Canvas method", async () => {
         const offenders: string[] = [];

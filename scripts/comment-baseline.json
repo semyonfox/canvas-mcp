@@ -3,6 +3,7 @@
   "scripts/tool-choice.mjs": 5,
   "scripts/verify-tools.mjs": 1,
   "src/canvas/client.ts": 14,
+  "src/canvas/downloads.ts": 2,
   "src/canvas/errors.ts": 3,
   "src/canvas/pagination.ts": 1,
   "src/canvas/retry.ts": 1,
