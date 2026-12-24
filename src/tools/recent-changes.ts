@@ -44,8 +44,8 @@ export const recentChangeTools = defineTools(
     {
         name: "canvas_list_recent_changes",
         description:
-            "Check what's new since a date, including deadline changes, or use canvas_list_my_coursework for what's due " +
-            "and canvas_list_my_feedback for marks. Canvas decides what enters the stream, so an empty list does not prove nothing changed.",
+            "What's new for the student since a date, one short row each: moved deadlines, new assignments, announcements, " +
+            "grades and messages. Use canvas_list_my_coursework for what is due and canvas_list_my_feedback for marks. Canvas decides what enters the stream, so an empty list does not prove nothing changed.",
         inputSchema: z.object({
             since: canvasDateTime.optional().describe("Inclusive start, default seven days ago. A date alone starts at midnight UTC."),
             course_ids: z.array(canvasId).optional(),

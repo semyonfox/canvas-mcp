@@ -43,12 +43,17 @@
   { "ask": "what's in the Tutorials folder, I have the folder id", "accept": ["canvas_list_folder_files"] },
   { "ask": "do I have any unread messages in my canvas inbox? just the number", "accept": ["canvas_get_unread_count"] },
   { "ask": "show my unread inbox messages", "accept": ["canvas_list_conversations"] },
-  { "ask": "what's been happening on canvas recently, give me the feed", "accept": ["canvas_list_activity_stream"] },
+  { "ask": "what's been happening on canvas recently, give me the feed", "accept": ["canvas_list_activity_stream", "canvas_list_recent_changes"] },
   { "ask": "which quizzes do I still have to take", "accept": ["canvas_list_my_quizzes", "canvas_list_my_coursework"] },
   { "ask": "what did I get on this quiz", "accept": ["canvas_get_my_quiz_submission"] },
   { "ask": "how long do I get for this quiz and when does it close", "accept": ["canvas_get_quiz"] },
   { "ask": "what courses am I taking", "accept": ["canvas_list_courses"] },
   { "ask": "who teaches this course", "accept": ["canvas_get_course", "canvas_list_courses"] },
   { "ask": "am I in the Tuesday or Thursday lab section", "accept": ["canvas_list_sections", "canvas_get_course", "canvas_list_courses"] },
-  { "ask": "which emails or phones does canvas send my notifications to", "accept": ["canvas_list_communication_channels"] }
+  { "ask": "which emails or phones does canvas send my notifications to", "accept": ["canvas_list_communication_channels"] },
+  { "ask": "did any of my deadlines get moved since Monday", "accept": ["canvas_list_recent_changes"] },
+  { "ask": "catch me up on everything new since I was sick last week", "accept": ["canvas_list_recent_changes"] },
+  { "ask": "who is on my project team", "accept": ["canvas_list_my_groups"] },
+  { "ask": "explain slide 12 of this powerpoint, I have the file id", "accept": ["canvas_get_file_text"] },
+  { "ask": "summarise this lecture pdf for me", "accept": ["canvas_get_file_text"] }
 ]
