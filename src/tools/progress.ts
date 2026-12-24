@@ -5,7 +5,6 @@ import { defineTools, jsonResult } from "./types.js";
 export const progressTools = defineTools(
     {
         name: "canvas_get_progress",
-        staff: true,
         description:
             "Get completion and status information for an asynchronous Canvas job, such as a bulk assignment-date update.",
         inputSchema: z.object({

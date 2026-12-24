@@ -74,7 +74,7 @@ export function createCanvasHttpServer(cfg: Config, options: HttpServerOptions =
             return createCanvasMcpServer(getCanvasClient, {
                 uploadRoots: cfg.uploadRoots,
                 enableWrites: cfg.enableWrites,
-                staffTools: cfg.staffTools,
+                mode: cfg.mode,
             });
         },
         {

@@ -73,9 +73,8 @@ const readTools = defineTools(
     },
     {
         name: "canvas_get_submission_comments",
-        replacedBy: "canvas_get_assignment_feedback",
         description:
-            "Get submission comments for a specific assignment submission. Defaults to the authenticated student's own submission (user_id=self).",
+            "One submission with its comments. Pass user_id for someone else's that you may see, such as one you peer review or grade. For your own, canvas_get_assignment_feedback returns more.",
         inputSchema: z.object({
             course_id: canvasId,
             assignment_id: canvasId,

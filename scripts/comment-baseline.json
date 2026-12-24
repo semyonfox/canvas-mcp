@@ -14,7 +14,7 @@
   "src/http.ts": 4,
   "src/index.ts": 2,
   "src/server.ts": 6,
-  "src/tools/announcements.ts": 1,
+  "src/tools/announcements.ts": 2,
   "src/tools/assignments.ts": 1,
   "src/tools/canvas-date.ts": 4,
   "src/tools/canvas-id.ts": 1,

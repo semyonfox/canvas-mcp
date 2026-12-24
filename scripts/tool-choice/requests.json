@@ -55,5 +55,6 @@
   { "ask": "catch me up on everything new since I was sick last week", "accept": ["canvas_list_recent_changes"] },
   { "ask": "who is on my project team", "accept": ["canvas_list_my_groups"] },
   { "ask": "explain slide 12 of this powerpoint, I have the file id", "accept": ["canvas_get_file_text"] },
-  { "ask": "summarise this lecture pdf for me", "accept": ["canvas_get_file_text"] }
+  { "ask": "summarise this lecture pdf for me", "accept": ["canvas_get_file_text"] },
+  { "ask": "what have people commented on the classmate's submission I am peer reviewing, I have their user id", "accept": ["canvas_get_submission_comments"] }
 ]

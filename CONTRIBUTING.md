@@ -13,7 +13,7 @@ The "tool registry contract" tests in `tests/server.test.ts` fail if a tool brea
 - Use `canvasId` for Canvas resource IDs and plain numbers for genuinely numeric fields such as `per_page`, scores or byte sizes.
 - Return JSON with `jsonResult(value)` so clients get both `structuredContent` and a text fallback.
 - Name a tool `canvas_delete_*`, `canvas_bulk_delete_*` or `canvas_revert_*` if it loses data. `src/server.ts` marks those destructive by name so clients ask first.
-- Set `staff: true` on a tool that needs teacher, TA or admin rights, and `replacedBy` on an older name you are keeping for existing users. Both are left out of the default list and go in "What a client sees" in the manifest.
+- Set `staff: true` on a tool that needs teacher, TA or admin rights, and `replacedBy` on an older name you are keeping for existing users. Student mode, the default, leaves out both, and teacher mode only the older names. If a student might be able to use a tool in some course, leave `staff` off. An older name's replacement must take the same inputs and return the same information. Both go in "What a client sees" in the manifest.
 - Before adding a tool, check whether an existing one already sends the same request. `tests/tool-overlap.test.ts` fails when two listed tools do, and its `REVIEWED` list is for the few that should.
 - If a tool has unusual semantics, give its entry an explicit `title` or MCP annotations and cover them in a server-level test.
 

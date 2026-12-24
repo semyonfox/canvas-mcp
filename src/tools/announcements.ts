@@ -13,6 +13,14 @@ async function activeCourseCodes(canvas: CanvasClient): Promise<string[]> {
     return courses.map((course) => `course_${course.id}`);
 }
 
+// given only a start_date, Canvas stops 28 days after it. Run an older one up to today, and leave a recent one
+// alone so a teacher still sees announcements scheduled for the coming days
+function endDateFor(startDate: string | undefined): string | undefined {
+    const now = new Date();
+    if (startDate === undefined || Date.parse(startDate) + 28 * 86_400_000 >= now.getTime()) return undefined;
+    return now.toISOString();
+}
+
 export const announcementTools = defineTools(
     {
         name: "canvas_list_announcements",
@@ -31,8 +39,7 @@ export const announcementTools = defineTools(
                 per_page: 100,
                 context_codes: contextCodes,
                 start_date: args.start_date,
-                // on its own, start_date makes Canvas stop 28 days later
-                end_date: args.end_date ?? (args.start_date ? new Date().toISOString() : undefined),
+                end_date: args.end_date ?? endDateFor(args.start_date),
                 active_only: args.active_only,
             });
             return jsonResult(announcements);
@@ -40,7 +47,7 @@ export const announcementTools = defineTools(
     },
     {
         name: "canvas_list_course_announcements",
-        replacedBy: "canvas_list_announcements",
+        replacedBy: "canvas_list_discussion_topics",
         description:
             "List announcements for a specific course (backed by discussion_topics?only_announcements=true). Paginated.",
         inputSchema: z.object({

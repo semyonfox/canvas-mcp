@@ -8,31 +8,32 @@ Use MCP `tools/list` for the authoritative live descriptions, input schemas, tit
 
 ## What a client sees
 
-By default the server lists 57 tools, or 83 with writes on. The rest are left out of `tools/list` so a model has fewer near-identical tools to choose from and fewer tokens to read. An unlisted tool is still registered and still answers when called by name, except that a tool that changes Canvas always needs `CANVAS_ENABLE_WRITES=true`. Most clients only let a model call tools they were shown, so set `CANVAS_STAFF_TOOLS=true` if you teach, assist or administer.
+`CANVAS_MODE` picks the list. In student mode, the default, the server lists 62 tools, or 93 with writes on. In teacher mode it lists 68, or 129 with writes on, which is every student tool plus the teaching and admin ones.
 
-### Staff tools
+The rest are left out of `tools/list` so a model has fewer near-identical tools to choose from and fewer tokens to read. An unlisted tool is still registered and still answers when called by name in either mode, except that a tool that changes Canvas always needs `CANVAS_ENABLE_WRITES=true`. Most clients only let a model call tools they were shown, so set `CANVAS_MODE=teacher` if you teach, assist or administer.
 
-Listed only with `CANVAS_STAFF_TOOLS=true`, because Canvas refuses them to a student or they return nothing useful:
+### Teacher tools
 
-`canvas_create_course`, `canvas_create_assignment`, `canvas_update_assignment`, `canvas_delete_assignment`, `canvas_create_assignment_group`, `canvas_bulk_update_assignment_dates`, `canvas_assign_peer_review`, `canvas_grade_submission`, `canvas_bulk_grade_submissions`, `canvas_list_section_submissions`, `canvas_get_comprehensive_status`, `canvas_create_module`, `canvas_update_module`, `canvas_delete_module`, `canvas_add_module_item`, `canvas_update_module_item`, `canvas_delete_module_item`, `canvas_create_page`, `canvas_update_page`, `canvas_delete_page`, `canvas_revert_page_revision`, `canvas_list_todo_items`, `canvas_create_announcement`, `canvas_bulk_delete_announcements`, `canvas_send_bulk_messages`, `canvas_update_user_profile`, `canvas_create_user`, `canvas_create_quiz`, `canvas_update_quiz`, `canvas_delete_quiz`, `canvas_list_quiz_questions`, `canvas_create_quiz_question`, `canvas_update_quiz_question`, `canvas_delete_quiz_question`, `canvas_list_quiz_question_groups`, `canvas_list_rubrics`, `canvas_get_rubric`, `canvas_create_rubric`, `canvas_update_rubric`, `canvas_delete_rubric`, `canvas_associate_rubric`, `canvas_grade_with_rubric`, `canvas_get_progress`
+Listed only with `CANVAS_MODE=teacher`, because Canvas refuses them to a student or a student gets the same answer from a listed tool:
+
+`canvas_create_course`, `canvas_create_assignment`, `canvas_update_assignment`, `canvas_delete_assignment`, `canvas_create_assignment_group`, `canvas_bulk_update_assignment_dates`, `canvas_assign_peer_review`, `canvas_grade_submission`, `canvas_bulk_grade_submissions`, `canvas_list_section_submissions`, `canvas_get_all_students_status`, `canvas_get_comprehensive_status`, `canvas_create_module`, `canvas_update_module`, `canvas_delete_module`, `canvas_add_module_item`, `canvas_update_module_item`, `canvas_delete_module_item`, `canvas_delete_page`, `canvas_create_announcement`, `canvas_bulk_delete_announcements`, `canvas_create_user`, `canvas_create_quiz`, `canvas_update_quiz`, `canvas_delete_quiz`, `canvas_list_quiz_questions`, `canvas_create_quiz_question`, `canvas_update_quiz_question`, `canvas_delete_quiz_question`, `canvas_list_rubrics`, `canvas_get_rubric`, `canvas_create_rubric`, `canvas_update_rubric`, `canvas_delete_rubric`, `canvas_associate_rubric`, `canvas_grade_with_rubric`
 
 ### Older names
 
-Never listed. Each still works and behaves as before. Use the replacement in new prompts, scripts and allowlists:
+Never listed. Each still works and behaves as before, and its replacement can send Canvas the same request. Use the replacement in new prompts, scripts and allowlists:
 
 | Older name | Use instead |
 | --- | --- |
-| `canvas_list_missing_assignments` | `canvas_list_my_coursework` |
-| `canvas_get_submission_comments` | `canvas_get_assignment_feedback` |
 | `canvas_submit_grade` | `canvas_grade_submission` |
-| `canvas_get_all_students_status` | `canvas_list_my_submissions` |
 | `canvas_toggle_module_publish` | `canvas_update_module` |
-| `canvas_list_course_announcements` | `canvas_list_announcements` |
+| `canvas_list_course_announcements` | `canvas_list_discussion_topics` |
 | `canvas_get_announcement` | `canvas_get_discussion_topic` |
 | `canvas_delete_announcement` | `canvas_delete_discussion_topic` |
 | `canvas_get_file_download_url` | `canvas_get_file` |
 | `canvas_get_rubric_statistics` | `canvas_get_rubric` |
-| `canvas_get_my_rubric_assessment` | `canvas_get_assignment_feedback` |
+| `canvas_get_my_rubric_assessment` | `canvas_get_my_submission` |
+
+The replacement needs an argument the older name filled in for you: `only_announcements=true` for `canvas_list_course_announcements`, `include=["rubric_assessment"]` for `canvas_get_my_rubric_assessment`, and `include=["assessments"]` with `style="full"` for `canvas_get_rubric_statistics`.
 
 ## Contract notes
 

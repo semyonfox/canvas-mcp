@@ -5,7 +5,7 @@ import { isListedTool } from "../src/server.js";
 import { allTools } from "../src/tools/index.js";
 import type { ToolDef } from "../src/tools/types.js";
 
-const listed = allTools.filter((tool) => isListedTool(tool, { staffTools: true }));
+const listed = allTools.filter((tool) => isListedTool(tool, "teacher"));
 
 type Schema = z.core.JSONSchema.JSONSchema;
 

@@ -36,8 +36,7 @@ export const profileTools = defineTools(
 
     {
         name: "canvas_update_user_profile",
-        staff: true,
-        description: "Update a user's profile. Requires educator permissions.",
+        description: "Update a user's name, short name or bio. Your own needs an institution that lets users change it, anyone else's needs admin permissions.",
         inputSchema: z.object({
             user_id: canvasId,
             name: z.string().optional(),
