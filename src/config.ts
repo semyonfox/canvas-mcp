@@ -8,6 +8,7 @@ const envSchema = z.object({
     CANVAS_ALLOW_REQUEST_CREDENTIALS: z.enum(["true", "false"]).optional(),
     CANVAS_UPLOAD_ROOTS: z.string().optional(),
     CANVAS_ENABLE_WRITES: z.enum(["true", "false"]).optional(),
+    CANVAS_STAFF_TOOLS: z.enum(["true", "false"]).optional(),
     HOST: z.string().optional(),
     MCP_ALLOWED_HOSTS: z.string().optional(),
     MCP_ALLOWED_ORIGINS: z.string().optional(),
@@ -26,6 +27,7 @@ export interface Config {
     allowRequestCredentials: boolean;
     uploadRoots: readonly string[];
     enableWrites: boolean;
+    staffTools: boolean;
     host: string;
     allowedHosts: readonly string[];
     allowedOrigins: readonly string[];
@@ -177,6 +179,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
         allowRequestCredentials,
         uploadRoots,
         enableWrites: parsed.CANVAS_ENABLE_WRITES === "true",
+        staffTools: parsed.CANVAS_STAFF_TOOLS === "true",
         host,
         allowedHosts,
         allowedOrigins,

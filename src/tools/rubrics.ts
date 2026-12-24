@@ -27,6 +27,7 @@ function freeFormComments(value: boolean | undefined): { free_form_criterion_com
 export const rubricTools = defineTools(
     {
         name: "canvas_list_rubrics",
+        staff: true,
         description: "List rubrics for a course. Optionally include associations or assessments.",
         inputSchema: z.object({
             course_id: canvasId,
@@ -45,6 +46,7 @@ export const rubricTools = defineTools(
     },
     {
         name: "canvas_get_rubric",
+        staff: true,
         description:
             "Get details for a single rubric by course and rubric ID. " +
             "include can be one of `assessments`, `graded_assessments`, `peer_assessments`. " +
@@ -68,6 +70,7 @@ export const rubricTools = defineTools(
     },
     {
         name: "canvas_get_rubric_statistics",
+        replacedBy: "canvas_get_rubric",
         description:
             "Fetch a rubric with all assessments included and return the raw data for " +
             "client-side statistics (point distributions per criterion).",
@@ -85,6 +88,7 @@ export const rubricTools = defineTools(
     },
     {
         name: "canvas_get_my_rubric_assessment",
+        replacedBy: "canvas_get_assignment_feedback",
         description:
             "Get the authenticated student's rubric assessment for an assignment submission.",
         inputSchema: z.object({
@@ -102,6 +106,7 @@ export const rubricTools = defineTools(
 
     {
         name: "canvas_create_rubric",
+        staff: true,
         description:
             "Create a rubric in a course. Requires educator permissions. " +
             "Each criterion needs at least one rating, and Canvas derives its points from the ratings.",
@@ -129,6 +134,7 @@ export const rubricTools = defineTools(
     },
     {
         name: "canvas_update_rubric",
+        staff: true,
         annotations: { destructiveHint: true },
         description:
             "Replace a rubric's title and comment setting. Canvas rebuilds the whole rubric from the request, " +
@@ -150,6 +156,7 @@ export const rubricTools = defineTools(
     },
     {
         name: "canvas_delete_rubric",
+        staff: true,
         description: "Delete a rubric from a course. Requires educator permissions.",
         inputSchema: z.object({
             course_id: canvasId,
@@ -164,6 +171,7 @@ export const rubricTools = defineTools(
     },
     {
         name: "canvas_associate_rubric",
+        staff: true,
         description: "Associate a rubric with an assignment in a course. Requires educator permissions.",
         inputSchema: z.object({
             course_id: canvasId,
@@ -183,6 +191,7 @@ export const rubricTools = defineTools(
     },
     {
         name: "canvas_grade_with_rubric",
+        staff: true,
         description: "Grade a student submission using a rubric. Requires educator permissions.",
         inputSchema: z.object({
             course_id: canvasId,

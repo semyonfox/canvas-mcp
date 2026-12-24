@@ -36,6 +36,7 @@ export const profileTools = defineTools(
 
     {
         name: "canvas_update_user_profile",
+        staff: true,
         description: "Update a user's profile. Requires educator permissions.",
         inputSchema: z.object({
             user_id: canvasId,
@@ -69,6 +70,7 @@ export const profileTools = defineTools(
     },
     {
         name: "canvas_create_user",
+        staff: true,
         description: "Create a new user in an account. Requires admin permissions.",
         inputSchema: z.object({
             account_id: canvasId,

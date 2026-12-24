@@ -102,6 +102,7 @@ const quizAndQuestionTools = defineTools(
 
     {
         name: "canvas_create_quiz",
+        staff: true,
         description: "Create a quiz in a course. Requires educator permissions.",
         inputSchema: z.object({
             course_id: canvasId,
@@ -116,6 +117,7 @@ const quizAndQuestionTools = defineTools(
     },
     {
         name: "canvas_update_quiz",
+        staff: true,
         description: "Update a quiz in a course. Requires educator permissions.",
         inputSchema: z.object({
             course_id: canvasId,
@@ -131,6 +133,7 @@ const quizAndQuestionTools = defineTools(
     },
     {
         name: "canvas_delete_quiz",
+        staff: true,
         description: "Delete a quiz from a course. Requires educator permissions.",
         inputSchema: z.object({
             course_id: canvasId,
@@ -145,6 +148,7 @@ const quizAndQuestionTools = defineTools(
     },
     {
         name: "canvas_list_quiz_questions",
+        staff: true,
         description: "List questions for a quiz. Requires educator permissions.",
         inputSchema: z.object({
             course_id: canvasId,
@@ -160,6 +164,7 @@ const quizAndQuestionTools = defineTools(
     },
     {
         name: "canvas_create_quiz_question",
+        staff: true,
         description: "Create a question in a quiz. Requires educator permissions.",
         inputSchema: z.object({
             course_id: canvasId,
@@ -187,6 +192,7 @@ const quizAndQuestionTools = defineTools(
     },
     {
         name: "canvas_update_quiz_question",
+        staff: true,
         description: "Update a question in a quiz. Requires educator permissions.",
         inputSchema: z.object({
             course_id: canvasId,
@@ -207,6 +213,7 @@ const quizAndQuestionTools = defineTools(
     },
     {
         name: "canvas_delete_quiz_question",
+        staff: true,
         description: "Delete a question from a quiz. Requires educator permissions.",
         inputSchema: z.object({
             course_id: canvasId,
@@ -222,6 +229,7 @@ const quizAndQuestionTools = defineTools(
     },
     {
         name: "canvas_list_quiz_question_groups",
+        staff: true,
         description: "List question groups for a quiz. Requires educator permissions.",
         inputSchema: z.object({
             course_id: canvasId,

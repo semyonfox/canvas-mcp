@@ -30,7 +30,7 @@ export const discussionTools = defineTools(
     },
     {
         name: "canvas_get_discussion_topic",
-        description: "Get full details for a single discussion topic by ID within a course.",
+        description: "Get one discussion topic by ID within a course: its prompt, dates and settings. Also opens an announcement, which Canvas stores as a topic. Use canvas_get_discussion_view for the replies.",
         inputSchema: z.object({
             course_id: canvasId,
             topic_id: canvasId,
@@ -99,7 +99,7 @@ export const discussionTools = defineTools(
 
     {
         name: "canvas_create_discussion_topic",
-        description: "Create a new discussion topic in a course. Requires educator permissions.",
+        description: "Create a new discussion topic in a course. Students can where the course allows it.",
         inputSchema: z.object({
             course_id: canvasId,
             title: z.string(),
@@ -153,7 +153,7 @@ export const discussionTools = defineTools(
     },
     {
         name: "canvas_delete_discussion_topic",
-        description: "Delete a discussion topic from a course. Requires educator permissions.",
+        description: "Delete a discussion topic you started, or any topic or announcement if you teach the course.",
         inputSchema: z.object({
             course_id: canvasId,
             topic_id: canvasId,

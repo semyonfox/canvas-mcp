@@ -170,9 +170,11 @@ export const gradeTools = defineTools(
         },
     },
 
-    gradeSubmissionTool("canvas_submit_grade"),
+    gradeSubmissionTool("canvas_submit_grade", "canvas_grade_submission"),
     {
         name: "canvas_get_all_students_status",
+        replacedBy: "canvas_list_my_submissions",
+        staff: true,
         description: "List all student submissions for a course across assignments. Requires educator permissions.",
         inputSchema: z.object({
             course_id: canvasId,
@@ -194,6 +196,7 @@ export const gradeTools = defineTools(
     },
     {
         name: "canvas_get_comprehensive_status",
+        staff: true,
         description: "Composite grade + submission roll-up for all students in a course. Requires educator permissions.",
         inputSchema: z.object({
             course_id: canvasId,

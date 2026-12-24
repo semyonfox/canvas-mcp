@@ -33,7 +33,7 @@ const readTools = defineTools(
     {
         name: "canvas_get_my_submission",
         description:
-            "Get the authenticated student's own submission for a specific assignment. Supports include[] for submission_comments, rubric_assessment, and submission_history.",
+            "The raw Canvas submission object for one of the authenticated student's assignments: what was handed in, when, and its files. Use canvas_get_assignment_feedback for marks, comments, rubric or attempts left. Supports include[] for submission_comments, rubric_assessment, and submission_history.",
         inputSchema: z.object({
             course_id: canvasId,
             assignment_id: canvasId,
@@ -73,6 +73,7 @@ const readTools = defineTools(
     },
     {
         name: "canvas_get_submission_comments",
+        replacedBy: "canvas_get_assignment_feedback",
         description:
             "Get submission comments for a specific assignment submission. Defaults to the authenticated student's own submission (user_id=self).",
         inputSchema: z.object({
@@ -132,6 +133,7 @@ const staffTools = defineTools(
     gradeSubmissionTool("canvas_grade_submission"),
     {
         name: "canvas_bulk_grade_submissions",
+        staff: true,
         description: "Bulk update grades for multiple submissions on an assignment. Requires educator permissions.",
         inputSchema: z.object({
             course_id: canvasId,
@@ -148,6 +150,7 @@ const staffTools = defineTools(
     },
     {
         name: "canvas_list_section_submissions",
+        staff: true,
         description:
             "List submissions for a section across assignments. student_ids defaults to all students in the section; " +
             "pass specific ids to narrow it. Requires educator permissions.",

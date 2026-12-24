@@ -13,7 +13,21 @@ The "tool registry contract" tests in `tests/server.test.ts` fail if a tool brea
 - Use `canvasId` for Canvas resource IDs and plain numbers for genuinely numeric fields such as `per_page`, scores or byte sizes.
 - Return JSON with `jsonResult(value)` so clients get both `structuredContent` and a text fallback.
 - Name a tool `canvas_delete_*`, `canvas_bulk_delete_*` or `canvas_revert_*` if it loses data. `src/server.ts` marks those destructive by name so clients ask first.
+- Set `staff: true` on a tool that needs teacher, TA or admin rights, and `replacedBy` on an older name you are keeping for existing users. Both are left out of the default list and go in "What a client sees" in the manifest.
+- Before adding a tool, check whether an existing one already sends the same request. `tests/tool-overlap.test.ts` fails when two listed tools do, and its `REVIEWED` list is for the few that should.
 - If a tool has unusual semantics, give its entry an explicit `title` or MCP annotations and cover them in a server-level test.
+
+## Check tool choice
+
+After changing names, descriptions or which tools are listed, measure whether a model still picks the right one. `scripts/tool-choice/requests.json` holds student requests with the tools that answer them.
+
+```bash
+pnpm build
+node scripts/tool-choice.mjs prompt --seed 1 > prompt.txt   # give this to any model, save its reply
+node scripts/tool-choice.mjs score reply.txt
+```
+
+Run a few seeds before and after, and add `--writes` to both commands for the list with writes on.
 
 ## Read-only default
 

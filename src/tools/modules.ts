@@ -153,6 +153,7 @@ export const moduleTools = defineTools(
 
     {
         name: "canvas_create_module",
+        staff: true,
         description: "Create a new module in a course. Requires educator permissions.",
         inputSchema: z.object({
             course_id: canvasId,
@@ -176,6 +177,7 @@ export const moduleTools = defineTools(
     },
     {
         name: "canvas_update_module",
+        staff: true,
         description: "Update a module in a course. Requires educator permissions.",
         inputSchema: z.object({
             course_id: canvasId,
@@ -200,6 +202,7 @@ export const moduleTools = defineTools(
     },
     {
         name: "canvas_delete_module",
+        staff: true,
         description: "Delete a module from a course. Requires educator permissions.",
         inputSchema: z.object({
             course_id: canvasId,
@@ -214,6 +217,7 @@ export const moduleTools = defineTools(
     },
     {
         name: "canvas_add_module_item",
+        staff: true,
         description:
             "Add an item to a module. File, Discussion, Assignment and Quiz need content_id, Page needs page_url, ExternalUrl needs external_url, ExternalTool needs content_id and external_url, and SubHeader takes a title. Requires educator permissions.",
         inputSchema: z.object({
@@ -253,6 +257,7 @@ export const moduleTools = defineTools(
     },
     {
         name: "canvas_update_module_item",
+        staff: true,
         description: "Update a module item. Requires educator permissions.",
         inputSchema: z.object({
             course_id: canvasId,
@@ -278,6 +283,7 @@ export const moduleTools = defineTools(
     },
     {
         name: "canvas_delete_module_item",
+        staff: true,
         description: "Delete an item from a module. Requires educator permissions.",
         inputSchema: z.object({
             course_id: canvasId,
@@ -293,6 +299,8 @@ export const moduleTools = defineTools(
     },
     {
         name: "canvas_toggle_module_publish",
+        replacedBy: "canvas_update_module",
+        staff: true,
         description: "Publish or unpublish a module. Requires educator permissions.",
         inputSchema: z.object({
             course_id: canvasId,

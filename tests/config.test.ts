@@ -7,6 +7,11 @@ import {
 } from "../src/config.js";
 
 describe("loadConfig", () => {
+    it("keeps staff tools out of the list unless CANVAS_STAFF_TOOLS is true", () => {
+        expect(loadConfig({}).staffTools).toBe(false);
+        expect(loadConfig({ CANVAS_STAFF_TOOLS: "true" }).staffTools).toBe(true);
+    });
+
     it("keeps writes off unless CANVAS_ENABLE_WRITES is exactly true", () => {
         expect(loadConfig({}).enableWrites).toBe(false);
         expect(loadConfig({ CANVAS_ENABLE_WRITES: "false" }).enableWrites).toBe(false);

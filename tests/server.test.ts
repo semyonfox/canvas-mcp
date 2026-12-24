@@ -6,6 +6,7 @@ import { z } from "zod";
 import { CanvasClient } from "../src/canvas/client.js";
 import {
     createCanvasMcpServer,
+    isListedTool,
     isReadOnlyTool,
     SERVER_NAME,
     SERVER_VERSION,
@@ -63,7 +64,7 @@ describe("Canvas MCP v2 server", () => {
                 headers: { "content-type": "application/json" },
             }),
         );
-        const connection = await createModernClient(canvasFetch, { enableWrites: true });
+        const connection = await createModernClient(canvasFetch, { enableWrites: true, staffTools: true });
         closeables.push(connection);
 
         expect(connection.client.getProtocolEra()).toBe("modern");
@@ -118,7 +119,7 @@ describe("Canvas MCP v2 server", () => {
         closeables.push(readOnly);
         const names = (await readOnly.client.listTools()).tools.map((tool) => tool.name);
 
-        expect(names).toHaveLength(allTools.filter(isReadOnlyTool).length);
+        expect(names).toEqual(allTools.filter((tool) => isReadOnlyTool(tool) && isListedTool(tool)).map((tool) => tool.name));
         expect(names).toContain("canvas_list_my_coursework");
         expect(names).not.toContain("canvas_submit_assignment");
         expect(names).not.toContain("canvas_send_conversation");
@@ -127,7 +128,36 @@ describe("Canvas MCP v2 server", () => {
 
         const readWrite = await createModernClient(vi.fn(), { enableWrites: true });
         closeables.push(readWrite);
-        expect((await readWrite.client.listTools()).tools).toHaveLength(allTools.length);
+        const writeNames = (await readWrite.client.listTools()).tools.map((tool) => tool.name);
+        expect(writeNames).toContain("canvas_submit_assignment");
+        expect(writeNames).not.toContain("canvas_grade_submission");
+    });
+
+    it("lists staff tools only when asked and never lists a replaced name", async () => {
+        const staff = await createModernClient(vi.fn(), { enableWrites: true, staffTools: true });
+        closeables.push(staff);
+        const names = (await staff.client.listTools()).tools.map((tool) => tool.name);
+
+        expect(names).toContain("canvas_grade_submission");
+        expect(names).not.toContain("canvas_submit_grade");
+        expect(names).not.toContain("canvas_get_file_download_url");
+    });
+
+    it("still answers calls to unlisted tools, but not to writes on a read-only server", async () => {
+        const canvasFetch = vi.fn().mockImplementation(async () => Response.json({ id: "5", url: "https://files.example.test/5" }));
+        const connection = await createModernClient(canvasFetch);
+        closeables.push(connection);
+
+        const link = await connection.client.callTool({ name: "canvas_get_file_download_url", arguments: { file_id: "5" } });
+        expect(link.structuredContent).toEqual({ url: "https://files.example.test/5" });
+        const rubric = await connection.client.callTool({ name: "canvas_get_rubric", arguments: { course_id: "1", rubric_id: "5" } });
+        expect(rubric.isError).not.toBe(true);
+
+        await expect(connection.client.callTool({
+            name: "canvas_submit_grade",
+            arguments: { course_id: "1", assignment_id: "2", user_id: "3", posted_grade: "90" },
+        })).rejects.toThrow("not found");
+        expect(canvasFetch).toHaveBeenCalledTimes(2);
     });
 });
 
@@ -176,15 +206,25 @@ describe("tool registry contract", () => {
 
         const readCount = allTools.filter(isReadOnlyTool).length;
         const writeCount = allTools.length - readCount;
+        const lists = (staffTools: boolean) => allTools.filter((tool) => isListedTool(tool, { staffTools }));
         const modules = read("src/tools/index.ts").match(/^\s+\.\.\.\w+Tools,$/gm)?.length;
         expect(manifest).toContain(`**${allTools.length} tools across ${modules} source modules**`);
         expect(manifest).toContain(`only the ${readCount} \`canvas_get_*\``);
         expect(manifest).toContain(`The other ${writeCount} change Canvas state`);
+        const studentReads = lists(false).filter(isReadOnlyTool).length;
+        expect(manifest).toContain(`lists ${studentReads} tools, or ${lists(false).length} with writes on`);
+        const olderNames = [...manifest.matchAll(/^\| `(canvas_\w+)` \| `(canvas_\w+)` \|$/gm)].map((row) => [row[1], row[2]]);
+        expect(olderNames).toEqual(allTools.flatMap((tool) => (tool.replacedBy ? [[tool.name, tool.replacedBy]] : [])));
+        const staffSection = manifest.split("### Staff tools")[1]?.split("### ")[0] ?? "";
+        expect([...staffSection.matchAll(/`(canvas_\w+)`/g)].map((match) => match[1])).toEqual(
+            lists(true).filter((tool) => tool.staff).map((tool) => tool.name),
+        );
 
         const readme = read("README.md");
         expect(readme).toContain(`lists all ${allTools.length} tools`);
         expect(readme).toContain(`its ${readCount} read tools`);
         expect(readme).toContain(`register the ${writeCount} tools`);
+        expect(readme).toContain(`lists the ${studentReads} a student can use`);
     });
 
     it("gives every tool a mocked-client test in tests/tools", () => {

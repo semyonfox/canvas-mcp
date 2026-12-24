@@ -1,26 +1,38 @@
 import { z } from "zod";
+import type { CanvasClient } from "../canvas/client.js";
 import { redactSecrets } from "../redact.js";
 import { canvasDateTime } from "./canvas-date.js";
 import { canvasId } from "./canvas-id.js";
 import { defineTools, jsonErrorResult, jsonResult } from "./types.js";
 
+async function activeCourseCodes(canvas: CanvasClient): Promise<string[]> {
+    const courses = await canvas.collectPaginated<{ id: string | number }>("/api/v1/courses", {
+        per_page: 100,
+        enrollment_state: "active",
+    });
+    return courses.map((course) => `course_${course.id}`);
+}
+
 export const announcementTools = defineTools(
     {
         name: "canvas_list_announcements",
         description:
-            "List announcements across one or more courses. context_codes is required (e.g. ['course_123']). Optionally filter by date range or active_only. Without start_date Canvas returns only the last 14 days, so pass start_date for older announcements or use canvas_list_course_announcements.",
+            "Announcements with their full text, from the courses in context_codes (e.g. ['course_123']) or from every active course when it is omitted. Covers the last 14 days unless you pass start_date, so pass an early one for a whole semester.",
         inputSchema: z.object({
-            context_codes: z.array(z.string()),
+            context_codes: z.array(z.string()).min(1).optional(),
             start_date: canvasDateTime.optional(),
             end_date: canvasDateTime.optional(),
             active_only: z.boolean().optional(),
         }),
         handler: async (args, { canvas }) => {
+            const contextCodes = args.context_codes ?? await activeCourseCodes(canvas);
+            if (contextCodes.length === 0) return jsonResult([]);
             const announcements = await canvas.collectPaginated("/api/v1/announcements", {
                 per_page: 100,
-                context_codes: args.context_codes,
+                context_codes: contextCodes,
                 start_date: args.start_date,
-                end_date: args.end_date,
+                // on its own, start_date makes Canvas stop 28 days later
+                end_date: args.end_date ?? (args.start_date ? new Date().toISOString() : undefined),
                 active_only: args.active_only,
             });
             return jsonResult(announcements);
@@ -28,6 +40,7 @@ export const announcementTools = defineTools(
     },
     {
         name: "canvas_list_course_announcements",
+        replacedBy: "canvas_list_announcements",
         description:
             "List announcements for a specific course (backed by discussion_topics?only_announcements=true). Paginated.",
         inputSchema: z.object({
@@ -46,6 +59,7 @@ export const announcementTools = defineTools(
     },
     {
         name: "canvas_get_announcement",
+        replacedBy: "canvas_get_discussion_topic",
         description:
             "Get a single announcement by its discussion topic ID within a course. Announcements are discussion topics with is_announcement=true.",
         inputSchema: z.object({
@@ -75,6 +89,7 @@ export const announcementTools = defineTools(
 
     {
         name: "canvas_create_announcement",
+        staff: true,
         description: "Create an announcement in a course. Requires educator permissions.",
         inputSchema: z.object({
             course_id: canvasId,
@@ -97,6 +112,8 @@ export const announcementTools = defineTools(
     },
     {
         name: "canvas_delete_announcement",
+        replacedBy: "canvas_delete_discussion_topic",
+        staff: true,
         description: "Delete an announcement from a course. Requires educator permissions.",
         inputSchema: z.object({
             course_id: canvasId,
@@ -111,6 +128,7 @@ export const announcementTools = defineTools(
     },
     {
         name: "canvas_bulk_delete_announcements",
+        staff: true,
         description:
             "Delete multiple announcements from a course serially to respect Canvas rate limits. Requires educator permissions.",
         inputSchema: z.object({

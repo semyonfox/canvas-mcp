@@ -32,7 +32,7 @@
   { "ask": "show me the syllabus for this course", "accept": ["canvas_get_course"] },
   { "ask": "any announcements in this course this semester", "accept": ["canvas_list_course_announcements", "canvas_list_announcements"] },
   { "ask": "any new announcements across all my courses this week", "accept": ["canvas_list_announcements"] },
-  { "ask": "open that announcement, I have its id", "accept": ["canvas_get_announcement"] },
+  { "ask": "open that announcement, I have its id", "accept": ["canvas_get_announcement", "canvas_get_discussion_topic"] },
   { "ask": "is there a site-wide notice from the university about Canvas downtime", "accept": ["canvas_list_account_notifications"] },
   { "ask": "what discussions are open in this course", "accept": ["canvas_list_discussion_topics"] },
   { "ask": "summarise the whole discussion thread with all the replies", "accept": ["canvas_get_discussion_view"] },

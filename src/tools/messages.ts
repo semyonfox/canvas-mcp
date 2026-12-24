@@ -104,6 +104,7 @@ export const messageTools = defineTools(
     },
     {
         name: "canvas_send_bulk_messages",
+        staff: true,
         description: "Send a message to multiple recipients at once. Requires educator permissions.",
         inputSchema: z.object({
             recipients: z.array(z.string()),

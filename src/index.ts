@@ -16,6 +16,7 @@ Environment:
   CANVAS_API_TOKEN       your Canvas personal access token
   CANVAS_DOMAIN          your Canvas hostname, e.g. your-school.instructure.com
   CANVAS_ENABLE_WRITES   set to true to register tools that change Canvas
+  CANVAS_STAFF_TOOLS     set to true to list the teacher, TA and admin tools too
   LOG_LEVEL              debug, info, warn or error (default info)
   HOST, PORT             --http listen address (default 127.0.0.1:3001)
 
@@ -63,6 +64,7 @@ function startStdio(): void {
         () => createCanvasMcpServer(getCanvasClient, {
             uploadRoots: cfg.uploadRoots,
             enableWrites: cfg.enableWrites,
+            staffTools: cfg.staffTools,
         }),
         { onerror: (error) => log("error", { msg: "MCP stdio error", error: error.message }) },
     );
