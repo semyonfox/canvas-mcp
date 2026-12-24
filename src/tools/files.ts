@@ -1,6 +1,8 @@
 import { z } from "zod";
+import { CanvasError } from "../canvas/errors.js";
 import { canvasId } from "./canvas-id.js";
 import { fileTextTools } from "./file-text.js";
+import { filterRows, findFiles } from "./hidden-tab.js";
 import { defineTools, jsonErrorResult, jsonResult } from "./types.js";
 import { hasUploadSource, readUploadSource, uploadSourceFields } from "./upload-source.js";
 
@@ -30,7 +32,7 @@ const fileAndFolderTools = defineTools(
     {
         name: "canvas_list_course_files",
         description:
-            "List files in a course. Optionally filter by search_term, content_types, or sort order. Fails where the course hides its Files tab, so then use canvas_list_modules with include=[\"items\"], which usually links to them.",
+            "List files in a course. Optionally filter by search_term, content_types, or sort order. Where the course hides its Files tab, this finds the files through its modules, pages, assignments, announcements and syllabus instead, and says where each one is linked. That takes a few seconds.",
         inputSchema: z.object({
             course_id: canvasId,
             search_term: z.string().optional(),
@@ -39,14 +41,23 @@ const fileAndFolderTools = defineTools(
             order: z.enum(["asc", "desc"]).optional(),
         }),
         handler: async (args, { canvas }) => {
-            const files = await canvas.collectPaginated(`/api/v1/courses/${args.course_id}/files`, {
-                per_page: 100,
-                search_term: args.search_term || undefined,
-                content_types: args.content_types,
-                sort: args.sort,
-                order: args.order,
-            });
-            return jsonResult(files);
+            try {
+                return jsonResult(await canvas.collectPaginated(`/api/v1/courses/${args.course_id}/files`, {
+                    per_page: 100,
+                    search_term: args.search_term || undefined,
+                    content_types: args.content_types,
+                    sort: args.sort,
+                    order: args.order,
+                }));
+            } catch (error) {
+                const { content_types, search_term: search, order } = args;
+                const sort = args.sort === "content_type" ? "content-type" : args.sort === "name" ? "display_name" : args.sort;
+                return jsonResult(await findFiles(canvas, args.course_id, error, (files) => filterRows(
+                    // canvas accepts a whole type such as image as well as image/png
+                    files.filter((file) => !content_types?.length || content_types.some((type) => `${String(file["content-type"])}/`.startsWith(`${type}/`))),
+                    { name: "display_name", search, sort, order },
+                )));
+            }
         },
     },
     {
@@ -72,6 +83,9 @@ const fileAndFolderTools = defineTools(
         handler: async (args, { canvas }) => {
             const files = await canvas.collectPaginated(`/api/v1/folders/${args.folder_id}/files`, {
                 per_page: 100,
+            }).catch((error: unknown) => {
+                if (!(error instanceof CanvasError) || error.status !== 403) throw error;
+                throw new CanvasError(403, `${error.message} Canvas does this when the folder is locked or the course hides its Files tab. Call canvas_list_course_files with the course ID, which finds files through the rest of the course.`);
             });
             return jsonResult(files);
         },
