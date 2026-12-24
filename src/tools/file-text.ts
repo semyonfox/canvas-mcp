@@ -12,8 +12,16 @@ const metadata = z.object({
     size: z.number().int().nonnegative().optional(),
     updated_at: z.string().nullish(),
     locked_for_user: z.boolean().optional(),
+    unlock_at: z.string().nullish(),
+    lock_at: z.string().nullish(),
     url: z.string().nullish(),
 });
+
+function lockedMessage({ unlock_at, lock_at }: z.infer<typeof metadata>): string {
+    if (unlock_at && Date.parse(unlock_at) > Date.now()) return `Canvas has locked this file for you until ${unlock_at}. Try again after that.`;
+    if (lock_at && Date.parse(lock_at) <= Date.now()) return `Canvas locked this file for you on ${lock_at}. Ask the lecturer if you still need it.`;
+    return "Canvas has locked this file for you and gives no opening date. Ask the lecturer when it opens.";
+}
 
 function unreadable(reason: string) {
     return jsonErrorResult({ error: `${reason} Use canvas_get_file for the download link.` });
@@ -49,12 +57,12 @@ export const fileTextTools = defineTools({
         try {
             raw = await canvas.get(`/api/v1/files/${file_id}`);
         } catch (error) {
-            const status = error instanceof CanvasError ? ` (HTTP ${error.status})` : "";
-            return jsonErrorResult({ error: `Could not get file metadata from Canvas${status}.` });
+            const reason = error instanceof CanvasError ? ` (HTTP ${error.status}). ${error.message}` : ".";
+            return jsonErrorResult({ error: `Could not get file metadata from Canvas${reason}` });
         }
         const { data: file } = metadata.safeParse(raw);
         if (!file) return jsonErrorResult({ error: "Canvas did not return valid file metadata." });
-        if (file.locked_for_user) return jsonErrorResult({ error: "Canvas has locked this file for you." });
+        if (file.locked_for_user) return jsonErrorResult({ error: lockedMessage(file) });
         if (!file.url) return jsonErrorResult({ error: "Canvas did not return a download URL for this file." });
 
         const display_name = file.display_name ?? file.filename ?? "";

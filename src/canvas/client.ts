@@ -1,5 +1,5 @@
 import { downloadFile } from "./downloads.js";
-import { CanvasError, canvasFailureDetail, networkErrorText, tokenHint } from "./errors.js";
+import { CanvasError, canvasFailureDetail, networkErrorText, nextStep } from "./errors.js";
 import { arrayPage, canonicalCanvasUrl, fieldPage, pageIdentity, parseNextLink } from "./pagination.js";
 import { readJsonOrNull, safeBody } from "./responses.js";
 import { backoffMs, isRetryableNetworkError, isServerError, isThrottled, retryDelayMs, sleep } from "./retry.js";
@@ -40,7 +40,7 @@ export type Query = Record<string, QueryValue>;
 
 export class CanvasClient {
     private readonly baseUrl: string;
-    private readonly baseOrigin: string;
+    readonly origin: string;
     private readonly token: string;
     private readonly fetchImpl: FetchLike;
     private readonly timeoutMs: number;
@@ -50,7 +50,7 @@ export class CanvasClient {
 
     constructor(opts: CanvasClientOptions) {
         this.baseUrl = `https://${opts.domain}`;
-        this.baseOrigin = new URL(this.baseUrl).origin;
+        this.origin = new URL(this.baseUrl).origin;
         this.token = opts.token;
         this.fetchImpl = opts.fetch ?? fetch;
         this.timeoutMs = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
@@ -341,7 +341,7 @@ export class CanvasClient {
     private canvasUrl(raw: string, label: string): URL {
         const next = canonicalCanvasUrl(raw, this.baseUrl);
         if (!next) throw new CanvasError(502, `Canvas ${label} is invalid.`);
-        if (next.origin !== this.baseOrigin) {
+        if (next.origin !== this.origin) {
             throw new CanvasError(502, `Canvas ${label} points outside the configured Canvas origin.`);
         }
         return next;
@@ -350,7 +350,10 @@ export class CanvasClient {
     private async toCanvasError(res: Response, operation: string): Promise<CanvasError> {
         const body = await safeBody(res);
         const canvasMessage = canvasFailureDetail(body) ?? (res.statusText || `HTTP ${res.status}`);
-        return new CanvasError(res.status, `Canvas ${operation} failed: ${canvasMessage}${tokenHint(res.status, canvasMessage)}`, { body });
+        const isWrite = /^(POST|PUT|PATCH|DELETE) (?!\/api\/graphql)/.test(operation);
+        const hint = nextStep(res.status, canvasMessage, isWrite);
+        const reason = hint && !/[.!?…]$/.test(canvasMessage) ? `${canvasMessage}.` : canvasMessage;
+        return new CanvasError(res.status, `Canvas ${operation} failed: ${reason}${hint}`, { body });
     }
 
     private buildUrl(path: string, query?: Query): string {

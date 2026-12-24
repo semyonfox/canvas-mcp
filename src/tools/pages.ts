@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { canvasId } from "./canvas-id.js";
-import { explainHiddenTab } from "./hidden-tab.js";
+import { filterRows, findPages } from "./hidden-tab.js";
 import { defineTools, jsonResult } from "./types.js";
 
 const pageUrlOrId = z.string().min(1).describe(
@@ -39,7 +39,7 @@ export const pageTools = defineTools(
     {
         name: "canvas_list_pages",
         description:
-            "List pages for a course. Optionally sort by title/created_at/updated_at, filter by search_term, or filter by published state. Fails where the course hides its Pages tab, so then use canvas_list_modules with include=[\"items\"], which usually links to them.",
+            "List pages for a course. Optionally sort by title/created_at/updated_at, filter by search_term, or filter by published state. Where the course hides its Pages tab, this finds the pages through its modules, front page and links instead, and says where each one is linked. That takes a few seconds.",
         inputSchema: z.object({
             course_id: canvasId,
             sort: z.enum(["title", "created_at", "updated_at"]).optional(),
@@ -47,16 +47,19 @@ export const pageTools = defineTools(
             published: z.boolean().optional(),
         }),
         handler: async (args, { canvas }) => {
-            const pages = await canvas.collectPaginated(
-                `/api/v1/courses/${args.course_id}/pages`,
-                {
+            try {
+                return jsonResult(await canvas.collectPaginated(`/api/v1/courses/${args.course_id}/pages`, {
                     per_page: 100,
                     sort: args.sort,
                     search_term: args.search_term || undefined,
                     published: args.published,
-                },
-            ).catch((error: unknown) => explainHiddenTab(canvas, args.course_id, "pages", error));
-            return jsonResult(pages);
+                }));
+            } catch (error) {
+                return jsonResult(await findPages(canvas, args.course_id, error, (pages) => filterRows(
+                    pages.filter((page) => args.published === undefined || page.published === args.published),
+                    { name: "title", search: args.search_term, sort: args.sort },
+                )));
+            }
         },
     },
     {
