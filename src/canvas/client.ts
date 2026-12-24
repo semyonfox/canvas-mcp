@@ -1,3 +1,4 @@
+import { downloadFile } from "./downloads.js";
 import { CanvasError, canvasFailureDetail, networkErrorText, tokenHint } from "./errors.js";
 import { arrayPage, canonicalCanvasUrl, fieldPage, pageIdentity, parseNextLink } from "./pagination.js";
 import { readJsonOrNull, safeBody } from "./responses.js";
@@ -58,6 +59,10 @@ export class CanvasClient {
     async get<T>(path: string, query?: Query): Promise<T | null> {
         const res = await this.request(path, { method: "GET", query });
         return readJsonOrNull<T>(res);
+    }
+
+    async downloadFile(url: string, size: number): Promise<Uint8Array> {
+        return downloadFile(this.fetchImpl, url, size, this.timeoutMs);
     }
 
     async post<T>(path: string, body?: unknown): Promise<T | null> {
