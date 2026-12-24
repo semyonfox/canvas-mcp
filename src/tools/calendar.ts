@@ -109,9 +109,8 @@ export const calendarTools = defineTools(
     },
     {
         name: "canvas_list_todo_items",
-        staff: true,
         description:
-            "Canvas's to-do list for course staff, mainly submissions waiting for a grade. For a student's own work use canvas_list_my_coursework.",
+            "Canvas's own to-do list: submissions waiting for your grade in courses you teach, and work you still have to hand in as a student. canvas_list_my_coursework covers a student's own work more fully.",
         inputSchema: z.object({}),
         handler: async (_args, { canvas }) => {
             const todos = await canvas.collectPaginated("/api/v1/users/self/todo", { per_page: 100 });

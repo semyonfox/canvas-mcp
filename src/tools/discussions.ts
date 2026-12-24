@@ -8,7 +8,7 @@ export const discussionTools = defineTools(
     {
         name: "canvas_list_discussion_topics",
         description:
-            "List discussion topics for a course. Excludes announcements by default. Optionally filter by search_term or include extra fields.",
+            "List discussion topics for a course. Leaves out announcements, or returns only them with only_announcements=true. Optionally filter by search_term or include extra fields.",
         inputSchema: z.object({
             course_id: canvasId,
             only_announcements: z.boolean().optional(),

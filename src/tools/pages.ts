@@ -124,8 +124,7 @@ export const pageTools = defineTools(
 
     {
         name: "canvas_create_page",
-        staff: true,
-        description: "Create a new page in a course. Requires educator permissions.",
+        description: "Create a new page in a course. Students can when the course lets them edit pages.",
         inputSchema: z.object({
             course_id: canvasId,
             title: z.string(),
@@ -148,9 +147,8 @@ export const pageTools = defineTools(
     },
     {
         name: "canvas_update_page",
-        staff: true,
         description:
-            "Update a page by URL slug or page_id:<id>. Canvas creates a new page when the slug matches none, so check the returned url. Requires educator permissions.",
+            "Update a page by URL slug or page_id:<id>. Canvas creates a new page when the slug matches none, so check the returned url. Students can when the course or the page lets them edit it.",
         inputSchema: z.object({
             course_id: canvasId,
             ...pageAddress,
@@ -189,8 +187,7 @@ export const pageTools = defineTools(
     },
     {
         name: "canvas_revert_page_revision",
-        staff: true,
-        description: "Revert a page to a specific revision. Requires educator permissions.",
+        description: "Revert a page to a specific revision. Needs permission to edit the page.",
         inputSchema: z.object({
             course_id: canvasId,
             ...pageAddress,

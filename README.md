@@ -6,6 +6,17 @@ It is for students who want to ask an assistant things like "what do I still nee
 
 > **Check your institution's policy first.** This is an unofficial, community-built tool, not affiliated with or endorsed by Instructure or any university. Some institutions restrict personal access tokens or third-party tools that use them. If yours does, don't use this.
 
+## Student or teacher
+
+It is one server with one install. Pick the mode that fits you:
+
+| You are | You get | Set |
+| --- | --- | --- |
+| A student | Every tool a student can use: deadlines, grades, feedback, files, groups, discussions, messages | nothing, or `CANVAS_MODE=student` |
+| A teacher, TA or admin | Everything in student mode, plus grading, rubrics, course editing and admin | `CANVAS_MODE=teacher` |
+
+Both modes are read-only until you [turn on writes](#turning-on-writes), and Canvas still decides what your account may do. If you study on some courses and teach on others, use teacher mode.
+
 ## What it looks like
 
 Claude Code, run against fixture data rather than a real Canvas account:
@@ -71,7 +82,9 @@ CANVAS_DOMAIN = "your-school.instructure.com"
 
 The command-line forms (`claude mcp add`, `codex mcp add`) put the token in your shell history. Editing the config file directly avoids that.
 
-**3. Ask something.** Restart the client and try "what's due this week?" or "show me my grades".
+**3. Teaching, assisting or administering?** Add `CANVAS_MODE=teacher` next to the token and domain. In Claude Code that is one more line, `-e CANVAS_MODE=teacher \`. Students can skip this.
+
+**4. Ask something.** Restart the client and try "what's due this week?" or "show me my grades".
 
 `npx` fetches the newest release the first time and starts it in about two seconds after that. For a faster start, install it once with `npm i -g @semyonfox/canvas-mcp` and use `canvas-mcp` as the command with no arguments. Release notes are on the [releases page](https://github.com/semyonfox/canvas-mcp/releases).
 
@@ -79,7 +92,7 @@ The command-line forms (`claude mcp add`, `codex mcp add`) put the token in your
 
 A Canvas personal access token is not scoped. It can do anything your account can do in Canvas, including submitting work, posting in discussions and sending messages. If you are a TA or teacher on any course, it carries those permissions too.
 
-That is why this server only registers its 73 read tools by default, and lists the 57 a student can use. Treat the token like a password:
+That is why this server only registers its 73 read tools by default, and lists the 62 a student can use. Treat the token like a password:
 
 - give it an expiry date, and revoke it under Approved Integrations when you stop using it
 - keep it in your client's config, never in a repository, screenshot or chat
@@ -89,7 +102,7 @@ The server sends the token only to the `CANVAS_DOMAIN` you set (or, on a shared 
 
 ## Turning on writes
 
-Set `CANVAS_ENABLE_WRITES=true` in the server's environment to also register the 64 tools that change Canvas. These include submitting assignments, posting comments and discussion replies, sending messages, planner notes, marking items read, and course-staff tools for grading and editing course content. Every one of them acts as you. The staff tools are only listed if you also set `CANVAS_STAFF_TOOLS=true`.
+Set `CANVAS_ENABLE_WRITES=true` in the server's environment to also register the 64 tools that change Canvas. These include submitting assignments, posting comments and discussion replies, sending messages, planner notes, marking items read, and course-staff tools for grading and editing course content. Every one of them acts as you. Most of the course-staff ones are only listed with `CANVAS_MODE=teacher`.
 
 Leave writes off unless you need them. With writes on, tool annotations mark which tools are destructive so your client can ask before running them, but your client's approval prompt is the only check. Canvas permissions still apply, so a student token cannot grade.
 
@@ -113,7 +126,7 @@ Canvas MCP pulls together tool designs from fifteen community Canvas MCP servers
 
 ## Tools
 
-[TOOL_MANIFEST.md](./TOOL_MANIFEST.md) lists all 137 tools. The ones for course staff and the older names of merged tools are not listed to clients by default, and [the manifest](./TOOL_MANIFEST.md#what-a-client-sees) says which. Read tools are the ones named `canvas_get_*` and `canvas_list_*`. They cover courses, groups, assignments, a merged "my coursework" status view, submissions, grades and a grade breakdown, feedback, modules, pages, calendar and planner, announcements, discussions, files, inbox, notifications, recent changes, profile, quizzes and rubrics.
+[TOOL_MANIFEST.md](./TOOL_MANIFEST.md) lists all 137 tools. Student mode leaves out the teaching and admin ones, neither mode lists the older names of merged tools, and [the manifest](./TOOL_MANIFEST.md#what-a-client-sees) says which those are. Read tools are the ones named `canvas_get_*` and `canvas_list_*`. They cover courses, groups, assignments, a merged "my coursework" status view, submissions, grades and a grade breakdown, feedback, modules, pages, calendar and planner, announcements, discussions, files, inbox, notifications, recent changes, profile, quizzes and rubrics.
 
 Canvas identifiers can exceed JavaScript's safe integer range, so pass IDs as decimal strings such as `"9223372036854775807"`. Safe numeric IDs are still accepted. Results come back as MCP `structuredContent` with a JSON text fallback.
 
@@ -124,7 +137,7 @@ Canvas identifiers can exceed JavaScript's safe integer range, so pass IDs as de
 | `CANVAS_API_TOKEN` | none | Your Canvas access token. Set together with `CANVAS_DOMAIN`. |
 | `CANVAS_DOMAIN` | none | Canvas HTTPS hostname, such as `your-school.instructure.com`. Not a URL path. |
 | `CANVAS_ENABLE_WRITES` | `false` | `true` registers the tools that change Canvas. Only the exact values `true` and `false` are accepted. |
-| `CANVAS_STAFF_TOOLS` | `false` | `true` also lists the teacher, TA and admin tools. Unlisted tools still answer when called by name. |
+| `CANVAS_MODE` | `student` | `teacher` lists every student tool plus the teaching and admin ones. Unlisted tools still answer when called by name. |
 | `CANVAS_UPLOAD_ROOTS` | none | Comma-separated absolute directories that `file_path` uploads may read from. Unset disables server-side paths. Only matters with writes on. |
 | `LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error`. Logs go to stderr. |
 
@@ -196,6 +209,7 @@ When the server can't start, your client shows it as failed or disconnected, and
 
 - **`CANVAS_DOMAIN: Canvas domain must be a hostname only`**: use just the hostname, such as `your-school.instructure.com`, not a URL copied from the address bar.
 - **`Invalid environment. CANVAS_ENABLE_WRITES: ...`**: boolean settings take exactly `true` or `false`, and `LOG_LEVEL` takes a lowercase level.
+- **`Invalid environment. CANVAS_MODE: ...`**: the mode is exactly `student` or `teacher`, in lowercase.
 - **`Invalid access token`** on a tool call: the token is wrong, expired or revoked. Create a new one and update your client's config.
 - **`fetch failed (ENOTFOUND ...)`** on a tool call: the domain doesn't resolve. Check it for typos.
 - **`Canvas returned an HTML error page`**: the domain answers but isn't a Canvas host, such as a university homepage or login page. Use the host you see in the address bar while viewing a course.

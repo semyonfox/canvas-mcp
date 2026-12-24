@@ -229,8 +229,7 @@ const quizAndQuestionTools = defineTools(
     },
     {
         name: "canvas_list_quiz_question_groups",
-        staff: true,
-        description: "List question groups for a quiz. Requires educator permissions.",
+        description: "List question groups for a quiz.",
         inputSchema: z.object({
             course_id: canvasId,
             quiz_id: canvasId,

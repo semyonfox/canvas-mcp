@@ -77,9 +77,8 @@ export const assignmentTools = defineTools(
     },
     {
         name: "canvas_list_missing_assignments",
-        replacedBy: "canvas_list_my_coursework",
         description:
-            "List missing submissions for the authenticated student, with optional course and filter constraints.",
+            "Canvas's raw list of the authenticated student's past-due work with no submission, including work that can't be handed in online. To see what is still to hand in, use canvas_list_my_coursework.",
         inputSchema: z.object({
             course_ids: z.array(canvasId).optional(),
             include: z.array(z.enum(["planner_overrides", "course"])).optional(),

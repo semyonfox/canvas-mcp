@@ -88,7 +88,7 @@ export const rubricTools = defineTools(
     },
     {
         name: "canvas_get_my_rubric_assessment",
-        replacedBy: "canvas_get_assignment_feedback",
+        replacedBy: "canvas_get_my_submission",
         description:
             "Get the authenticated student's rubric assessment for an assignment submission.",
         inputSchema: z.object({

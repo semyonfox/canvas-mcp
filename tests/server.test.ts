@@ -4,6 +4,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { CanvasClient } from "../src/canvas/client.js";
+import type { CanvasMode } from "../src/config.js";
 import {
     createCanvasMcpServer,
     isListedTool,
@@ -64,7 +65,7 @@ describe("Canvas MCP v2 server", () => {
                 headers: { "content-type": "application/json" },
             }),
         );
-        const connection = await createModernClient(canvasFetch, { enableWrites: true, staffTools: true });
+        const connection = await createModernClient(canvasFetch, { enableWrites: true, mode: "teacher" });
         closeables.push(connection);
 
         expect(connection.client.getProtocolEra()).toBe("modern");
@@ -125,6 +126,7 @@ describe("Canvas MCP v2 server", () => {
         expect(names).not.toContain("canvas_send_conversation");
         expect(names).not.toContain("canvas_mark_module_item_read");
         expect(readOnly.client.getInstructions()).toContain("read-only");
+        expect(readOnly.client.getInstructions()).toContain("CANVAS_MODE=teacher");
 
         const readWrite = await createModernClient(vi.fn(), { enableWrites: true });
         closeables.push(readWrite);
@@ -133,11 +135,12 @@ describe("Canvas MCP v2 server", () => {
         expect(writeNames).not.toContain("canvas_grade_submission");
     });
 
-    it("lists staff tools only when asked and never lists a replaced name", async () => {
-        const staff = await createModernClient(vi.fn(), { enableWrites: true, staffTools: true });
-        closeables.push(staff);
-        const names = (await staff.client.listTools()).tools.map((tool) => tool.name);
+    it("lists teaching tools only in teacher mode and never lists a replaced name", async () => {
+        const teacher = await createModernClient(vi.fn(), { enableWrites: true, mode: "teacher" });
+        closeables.push(teacher);
+        const names = (await teacher.client.listTools()).tools.map((tool) => tool.name);
 
+        expect(teacher.client.getInstructions()).not.toContain("CANVAS_MODE");
         expect(names).toContain("canvas_grade_submission");
         expect(names).not.toContain("canvas_submit_grade");
         expect(names).not.toContain("canvas_get_file_download_url");
@@ -206,18 +209,18 @@ describe("tool registry contract", () => {
 
         const readCount = allTools.filter(isReadOnlyTool).length;
         const writeCount = allTools.length - readCount;
-        const lists = (staffTools: boolean) => allTools.filter((tool) => isListedTool(tool, { staffTools }));
+        const lists = (mode: CanvasMode) => allTools.filter((tool) => isListedTool(tool, mode));
         const modules = read("src/tools/index.ts").match(/^\s+\.\.\.\w+Tools,$/gm)?.length;
         expect(manifest).toContain(`**${allTools.length} tools across ${modules} source modules**`);
         expect(manifest).toContain(`only the ${readCount} \`canvas_get_*\``);
         expect(manifest).toContain(`The other ${writeCount} change Canvas state`);
-        const studentReads = lists(false).filter(isReadOnlyTool).length;
-        expect(manifest).toContain(`lists ${studentReads} tools, or ${lists(false).length} with writes on`);
+        const studentReads = lists("student").filter(isReadOnlyTool).length;
+        expect(manifest).toContain(`lists ${studentReads} tools, or ${lists("student").length} with writes on`);
         const olderNames = [...manifest.matchAll(/^\| `(canvas_\w+)` \| `(canvas_\w+)` \|$/gm)].map((row) => [row[1], row[2]]);
         expect(olderNames).toEqual(allTools.flatMap((tool) => (tool.replacedBy ? [[tool.name, tool.replacedBy]] : [])));
-        const staffSection = manifest.split("### Staff tools")[1]?.split("### ")[0] ?? "";
+        const staffSection = manifest.split("### Teacher tools")[1]?.split("### ")[0] ?? "";
         expect([...staffSection.matchAll(/`(canvas_\w+)`/g)].map((match) => match[1])).toEqual(
-            lists(true).filter((tool) => tool.staff).map((tool) => tool.name),
+            lists("teacher").filter((tool) => tool.staff).map((tool) => tool.name),
         );
 
         const readme = read("README.md");

@@ -7,9 +7,10 @@ import {
 } from "../src/config.js";
 
 describe("loadConfig", () => {
-    it("keeps staff tools out of the list unless CANVAS_STAFF_TOOLS is true", () => {
-        expect(loadConfig({}).staffTools).toBe(false);
-        expect(loadConfig({ CANVAS_STAFF_TOOLS: "true" }).staffTools).toBe(true);
+    it("starts in student mode and rejects a mode it does not know", () => {
+        expect(loadConfig({}).mode).toBe("student");
+        expect(loadConfig({ CANVAS_MODE: "teacher" }).mode).toBe("teacher");
+        expect(() => loadConfig({ CANVAS_MODE: "admin" })).toThrow(/CANVAS_MODE: .*"student"\|"teacher"/);
     });
 
     it("keeps writes off unless CANVAS_ENABLE_WRITES is exactly true", () => {

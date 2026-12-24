@@ -1,12 +1,13 @@
 import { isSpecType, McpServer, type Tool, type ToolAnnotations } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import type { CanvasClient } from "./canvas/client.js";
+import type { CanvasMode } from "./config.js";
 import { redactSecrets } from "./redact.js";
 import { allTools } from "./tools/index.js";
 import type { ToolDef, ToolResult } from "./tools/types.js";
 
 export const SERVER_NAME = "canvas-mcp";
-export const SERVER_VERSION = "0.3.2";
+export const SERVER_VERSION = "0.4.0";
 
 export type CanvasClientProvider = () => CanvasClient;
 
@@ -89,18 +90,21 @@ function errorResult(error: unknown) {
 export interface CanvasMcpServerOptions {
     uploadRoots?: readonly string[];
     enableWrites?: boolean;
-    staffTools?: boolean;
+    mode?: CanvasMode;
 }
 
 /** what clients see in tools/list. Every other registered tool still answers when called by name */
-export function isListedTool(tool: ToolDef, options: Pick<CanvasMcpServerOptions, "staffTools"> = {}): boolean {
-    return tool.replacedBy === undefined && (tool.staff !== true || options.staffTools === true);
+export function isListedTool(tool: ToolDef, mode: CanvasMode = "student"): boolean {
+    return tool.replacedBy === undefined && (tool.staff !== true || mode === "teacher");
 }
 
 const READ_ONLY_INSTRUCTIONS =
     "Use Canvas tools to read Canvas LMS data. Canvas identifiers are strings to preserve 64-bit IDs. This server is read-only: tools that change Canvas are not registered unless the user sets CANVAS_ENABLE_WRITES=true.";
 const READ_WRITE_INSTRUCTIONS =
     "Use Canvas tools to inspect or change Canvas LMS data. Canvas identifiers are strings to preserve 64-bit IDs. Mutating tools may affect live coursework, so confirm with the user before calling one.";
+
+const STUDENT_MODE_INSTRUCTIONS =
+    " This server is in student mode. It also has tools for teaching and administering courses, which are not listed. If the user needs them, tell them to set CANVAS_MODE=teacher where this server is configured, which keeps every student tool.";
 
 export function createCanvasMcpServer(
     getCanvasClient: CanvasClientProvider,
@@ -110,7 +114,8 @@ export function createCanvasMcpServer(
         { name: SERVER_NAME, version: SERVER_VERSION },
         {
             capabilities: { tools: {} },
-            instructions: options.enableWrites ? READ_WRITE_INSTRUCTIONS : READ_ONLY_INSTRUCTIONS,
+            instructions: (options.enableWrites ? READ_WRITE_INSTRUCTIONS : READ_ONLY_INSTRUCTIONS)
+                + (options.mode === "teacher" ? "" : STUDENT_MODE_INSTRUCTIONS),
             cacheHints: {
                 "server/discover": { ttlMs: 300_000, cacheScope: "public" },
                 "tools/list": { ttlMs: 300_000, cacheScope: "public" },
@@ -138,7 +143,7 @@ export function createCanvasMcpServer(
     }
 
     // McpServer can only hide a tool by refusing calls to it too, so the list is built here
-    const listed = tools.filter((tool) => isListedTool(tool, options));
+    const listed = tools.filter((tool) => isListedTool(tool, options.mode));
     server.server.setRequestHandler("tools/list", () => ({ tools: listed.map(toolDefinition) }));
     return server;
 }
