@@ -1,14 +1,14 @@
 # Canvas MCP tool manifest
 
-This is the checked-in inventory for the runtime registry in `src/tools/index.ts`. It contains only tools that are registered by `src/server.ts`; it does not list planned, removed, or commented-out operations. The current catalog has **135 tools across 18 source modules**.
+This is the checked-in inventory for the runtime registry in `src/tools/index.ts`. It contains only tools that are registered by `src/server.ts`; it does not list planned, removed, or commented-out operations. The current catalog has **137 tools across 20 source modules**.
 
-By default only the 71 `canvas_get_*` and `canvas_list_*` tools are registered. The other 64 change Canvas state and need `CANVAS_ENABLE_WRITES=true`.
+By default only the 73 `canvas_get_*` and `canvas_list_*` tools are registered. The other 64 change Canvas state and need `CANVAS_ENABLE_WRITES=true`.
 
 Use MCP `tools/list` for the authoritative live descriptions, input schemas, titles, and safety annotations. This file is intentionally a compact name-level inventory so it stays auditable when Canvas's request fields evolve.
 
 ## What a client sees
 
-By default the server lists 55 tools, or 81 with writes on. The rest are left out of `tools/list` so a model has fewer near-identical tools to choose from and fewer tokens to read. An unlisted tool is still registered and still answers when called by name, except that a tool that changes Canvas always needs `CANVAS_ENABLE_WRITES=true`. Most clients only let a model call tools they were shown, so set `CANVAS_STAFF_TOOLS=true` if you teach, assist or administer.
+By default the server lists 57 tools, or 83 with writes on. The rest are left out of `tools/list` so a model has fewer near-identical tools to choose from and fewer tokens to read. An unlisted tool is still registered and still answers when called by name, except that a tool that changes Canvas always needs `CANVAS_ENABLE_WRITES=true`. Most clients only let a model call tools they were shown, so set `CANVAS_STAFF_TOOLS=true` if you teach, assist or administer.
 
 ### Staff tools
 
@@ -45,6 +45,7 @@ Never listed. Each still works and behaves as before. Use the replacement in new
 - `canvas_submit_assignment` checks submission type, lock state and attempts left before submitting, and allowed extensions for a file uploaded in the same call. Submitting again is a resubmission: Canvas has no API to edit or delete a submitted file.
 - `canvas_start_quiz_attempt` uses up an attempt and starts any time limit unless `preview` is set. No tool answers or submits a quiz.
 - `canvas_list_my_feedback` is the one tool that uses GraphQL, because it reads unread comment and grade flags without marking anything read. REST's `include[]=read_state` marks submissions read as a side effect, so the submission read tools only accept a fixed include list without it.
+- `canvas_list_recent_changes` summarises activity at or after `since` (default seven days ago). Canvas groups new assignments and moved deadlines under `Due Date`, so check the title and summary before reporting a move. The stream can omit changes.
 - `canvas_get_my_grade_breakdown` is a local calculation; it reports Canvas's own total alongside when the course exposes one.
 - Canvas permissions, not this catalog, determine whether a token may perform a mutating operation. Consult the [official Canvas REST documentation](https://developerdocs.instructure.com/services/canvas) for tenant-specific behavior and permissions.
 
@@ -53,6 +54,10 @@ Never listed. Each still works and behaves as before. Use the replacement in new
 ### Courses (4)
 
 `canvas_list_courses`, `canvas_get_course`, `canvas_list_sections`, `canvas_create_course`
+
+### Groups (1)
+
+`canvas_list_my_groups`
 
 ### Assignments and progress (12)
 
@@ -98,9 +103,9 @@ Never listed. Each still works and behaves as before. Use the replacement in new
 
 `canvas_list_conversations`, `canvas_get_conversation`, `canvas_get_unread_count`, `canvas_mark_conversation_read`, `canvas_send_conversation`, `canvas_reply_to_conversation`, `canvas_send_bulk_messages`, `canvas_delete_conversation`
 
-### Notifications (5)
+### Notifications (6)
 
-`canvas_list_activity_stream`, `canvas_get_activity_stream_summary`, `canvas_list_communication_channels`, `canvas_dismiss_account_notification`, `canvas_update_notification_preference`
+`canvas_list_activity_stream`, `canvas_list_recent_changes`, `canvas_get_activity_stream_summary`, `canvas_list_communication_channels`, `canvas_dismiss_account_notification`, `canvas_update_notification_preference`
 
 ### Profile and settings (6)
 

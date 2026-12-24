@@ -29,6 +29,7 @@
   "src/tools/my-quizzes.ts": 2,
   "src/tools/notifications.ts": 1,
   "src/tools/quizzes.ts": 1,
+  "src/tools/recent-changes.ts": 1,
   "src/tools/rubrics.ts": 1,
   "src/tools/submission-files.ts": 4,
   "src/tools/submission-state.ts": 3,
@@ -37,7 +38,7 @@
   "src/tools/types.ts": 9,
   "src/tools/upload-source.ts": 3,
   "tests/server.test.ts": 1,
-  "tests/tool-overlap.test.ts": 7,
+  "tests/tool-overlap.test.ts": 8,
   "tests/tools/coursework.test.ts": 1,
   "tests/tools/file-submission.test.ts": 1,
   "tests/tools/grade-calc.test.ts": 2

@@ -55,6 +55,8 @@ const REVIEWED = [
     "canvas_submit_assignment = canvas_get_assignment_feedback",
     // one describes the file, the other downloads and reads it
     "canvas_get_file = canvas_get_file_text",
+    // the raw feed keeps read states and full bodies that the dated summary leaves out
+    "canvas_list_activity_stream = canvas_list_recent_changes",
     "canvas_grade_submission = canvas_grade_with_rubric",
     "canvas_create_announcement = canvas_create_discussion_topic",
     "canvas_bulk_delete_announcements = canvas_delete_discussion_topic",

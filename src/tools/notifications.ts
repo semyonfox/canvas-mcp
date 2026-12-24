@@ -8,7 +8,8 @@ export const notificationTools = defineTools(
     {
         name: "canvas_list_activity_stream",
         description:
-            "List the activity stream for the authenticated user. Consolidates announcements, discussions, submissions, and conversations. Optionally restrict to active courses only.",
+            "Get the raw Canvas activity feed with full item fields and read states, optionally for active courses only. " +
+            "Use canvas_list_recent_changes for a summary since a date or to check for moved deadlines.",
         inputSchema: z.object({
             only_active_courses: z.boolean().optional(),
         }),

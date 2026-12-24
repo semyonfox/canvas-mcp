@@ -1,8 +1,8 @@
 # Attribution
 
-Canvas MCP brings together tool designs from fourteen open-source Canvas MCP servers. For each Canvas area, the design picked the most complete version across these projects and rewrote it in this codebase's TypeScript structure. Thank you to every author listed here. This project stands on their work.
+Canvas MCP brings together tool designs from fifteen open-source Canvas MCP servers. For each Canvas area, the design picked the most complete version across these projects and rewrote it in this codebase's TypeScript structure. Thank you to every author listed here. This project stands on their work.
 
-The first twelve licences were checked on 26 October 2026, and the two file reader licences on 24 December 2026. Where code here follows an upstream implementation, it is used under that project's licence, and the notices are reproduced below.
+The first twelve licences were checked on 26 October 2026, and the remaining three on 24 December 2026. Where code here follows an upstream implementation, it is used under that project's licence, and the notices are reproduced below.
 
 ## Source repositories
 
@@ -22,12 +22,15 @@ The first twelve licences were checked on 26 October 2026, and the two file read
 | [Shashwatpog/poke-canvas-mcp](https://github.com/Shashwatpog/poke-canvas-mcp) | Shashwat Mishra | MIT | Copyright (c) 2025 Shashwat Mishra |
 | [Fireiscoolsolo/canvas-lms-mcp-local](https://github.com/Fireiscoolsolo/canvas-lms-mcp-local) | Fireiscoolsolo | MIT | Copyright (c) 2026 Canvas LMS MCP Server contributors |
 | [Solvent-Duck/canvas-reader](https://github.com/Solvent-Duck/canvas-reader) | Solvent-Duck | MIT | Copyright (c) 2026 Solvent-Duck |
+| [ckt1031/canvas-student-mcp](https://github.com/ckt1031/canvas-student-mcp) | ckt1031 | [Apache-2.0](https://github.com/ckt1031/canvas-student-mcp/blob/main/LICENSE) | none given |
 
 Jon-Vii/canvas-student-mcp is no longer publicly available on GitHub. Its licence is taken from the copy used during design, last updated in March 2025.
 
 ## Per-domain sources
 
 **Courses.** Core list/get shape from `vishalsachdev`, `r-huijts`, and `DMontgomery40`. Section and enrollment handling borrowed from `DMontgomery40` and `mtgibbs`. Favorite-course and dashboard-card conveniences come from `Kuria-Mbatia` and `ahnopologetic`.
+
+**Groups.** The student's group list and the choice to show only member names and Canvas IDs come from `student_groups.py` in `vishalsachdev/canvas-mcp`.
 
 **Assignments.** Based primarily on `vishalsachdev`, `r-huijts`, and `DMontgomery40`, which between them cover bucket filtering, `include[]=submission`, and per-course pagination. Student-centric upcoming/missing/due-this-week tools come from `mtgibbs`.
 
@@ -51,6 +54,8 @@ Jon-Vii/canvas-student-mcp is no longer publicly available on GitHub. Its licenc
 
 **Notifications.** Activity stream surface from `DMontgomery40` and `Kuria-Mbatia`. Account notifications and communication-channel listing from `DMontgomery40` and `Kuria-Mbatia`.
 
+**Recent changes.** Activity summaries by kind come from `student_feed.py` in `vishalsachdev/canvas-mcp`. The seven-day default, inclusive start and course filter draw on `list_recent_grade_changes` in `ckt1031/canvas-student-mcp`.
+
 **Profile.** Self-profile and user-settings endpoints from `DMontgomery40`, `r-huijts`, and `ahnopologetic`.
 
 **Quizzes.** List/get shape from `r-huijts`, `ahnopologetic`, and `DMontgomery40`. Student-self quiz submission retrieval from `DMontgomery40`. `r-huijts` also contributes the educator surface (question CRUD, question groups).
@@ -59,9 +64,13 @@ Jon-Vii/canvas-student-mcp is no longer publicly available on GitHub. Its licenc
 
 ## Upstream licence notices
 
+### Apache-2.0
+
+Only the tool design from `ckt1031/canvas-student-mcp` was used. No code was copied.
+
 ### MIT
 
-Applies to every repository above except aryankeluskar/canvas-mcp, with each project's copyright notice from the table.
+Applies to the repositories marked MIT above, with each project's copyright notice from the table.
 
 ```text
 Permission is hereby granted, free of charge, to any person obtaining a copy
