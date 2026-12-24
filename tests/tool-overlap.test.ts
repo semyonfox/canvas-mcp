@@ -68,7 +68,7 @@ describe("tool overlap", () => {
             byRequests.set(requests, [...(byRequests.get(requests) ?? []), tool.name]);
         }
         const shared = [...byRequests.values()].filter((names) => names.length > 1).map((names) => names.join(" = "));
-        expect(shared).toEqual(REVIEWED);
+        expect(shared.sort()).toEqual([...REVIEWED].sort());
     });
 
     it("points every older name at a listed tool", () => {
