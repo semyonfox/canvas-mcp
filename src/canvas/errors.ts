@@ -92,9 +92,16 @@ export function networkErrorText(error: Error, url: string): string {
     return typeof code === "string" ? `${error.message} (${code} from ${new URL(url).host})` : error.message;
 }
 
-// canvas also answers 401 for missing permissions, so only hint when it rejects the token
-export function tokenHint(status: number, message: string): string {
-    return status === 401 && /invalid access token/i.test(message)
-        ? " The token may be wrong, expired or revoked."
-        : "";
+/** what the caller can do about a refusal, as a sentence to follow canvas's own message */
+export function nextStep(status: number, message: string, isWrite: boolean): string {
+    // canvas also answers 401 for missing permissions, so only blame the token when it rejects the token
+    if (status === 401 && /invalid access token/i.test(message)) {
+        return " The token may be wrong, expired or revoked. Make a new one in Canvas under Account, Settings, then update it where this server is configured.";
+    }
+    if (status === 401 || status === 403) return " This account is not allowed to do that here, so retrying will not help.";
+    if (status === 404) return " Either it does not exist or this account cannot see it. Check the ID with the matching list tool.";
+    if (status < 500) return "";
+    return isWrite
+        ? " Canvas itself had a problem, so the change may or may not have been applied. Check Canvas before retrying."
+        : " Canvas itself had a problem. Try again in a few minutes.";
 }
