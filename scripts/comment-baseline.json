@@ -8,6 +8,8 @@
   "src/canvas/pagination.ts": 1,
   "src/canvas/retry.ts": 1,
   "src/config.ts": 4,
+  "src/file-text/markup.ts": 1,
+  "src/file-text/office.ts": 2,
   "src/http.ts": 4,
   "src/index.ts": 2,
   "src/server.ts": 6,
