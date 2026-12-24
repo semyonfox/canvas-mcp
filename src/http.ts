@@ -8,7 +8,7 @@ import {
 } from "@modelcontextprotocol/node";
 import { createMcpHandler } from "@modelcontextprotocol/server";
 import { CanvasClient } from "./canvas/client.js";
-import { type Config, resolveCanvasCredentials } from "./config.js";
+import { type Config, requestedMode, resolveCanvasCredentials } from "./config.js";
 import { createCanvasMcpServer } from "./server.js";
 
 export interface HttpServerOptions {
@@ -74,7 +74,8 @@ export function createCanvasHttpServer(cfg: Config, options: HttpServerOptions =
             return createCanvasMcpServer(getCanvasClient, {
                 uploadRoots: cfg.uploadRoots,
                 enableWrites: cfg.enableWrites,
-                mode: cfg.mode,
+                mode: ctx.requestInfo ? requestedMode(new URL(ctx.requestInfo.url), cfg.mode) : cfg.mode,
+                modeSetting: "address",
             });
         },
         {
@@ -129,6 +130,12 @@ export function createCanvasHttpServer(cfg: Config, options: HttpServerOptions =
             return;
         }
 
+        try {
+            requestedMode(url, cfg.mode);
+        } catch (error) {
+            writeJson(res, 400, { error: error instanceof Error ? error.message : "Bad request." });
+            return;
+        }
         await handleMcpRequest(req as unknown as NodeIncomingMessageLike, res);
     });
 

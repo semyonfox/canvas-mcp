@@ -82,7 +82,7 @@ CANVAS_DOMAIN = "your-school.instructure.com"
 
 The command-line forms (`claude mcp add`, `codex mcp add`) put the token in your shell history. Editing the config file directly avoids that.
 
-**3. Teaching, assisting or administering?** Add `CANVAS_MODE=teacher` next to the token and domain. In Claude Code that is one more line, `-e CANVAS_MODE=teacher \`. Students can skip this.
+**3. Teaching, assisting or administering?** Add `CANVAS_MODE=teacher` next to the token and domain. In Claude Code that is one more line, `-e CANVAS_MODE=teacher \`. Students can skip this. On a shared server you connect to by URL, end its address with `?mode=teacher` instead.
 
 **4. Ask something.** Restart the client and try "what's due this week?" or "show me my grades".
 
@@ -137,7 +137,7 @@ Canvas identifiers can exceed JavaScript's safe integer range, so pass IDs as de
 | `CANVAS_API_TOKEN` | none | Your Canvas access token. Set together with `CANVAS_DOMAIN`. |
 | `CANVAS_DOMAIN` | none | Canvas HTTPS hostname, such as `your-school.instructure.com`. Not a URL path. |
 | `CANVAS_ENABLE_WRITES` | `false` | `true` registers the tools that change Canvas. Only the exact values `true` and `false` are accepted. |
-| `CANVAS_MODE` | `student` | `teacher` lists every student tool plus the teaching and admin ones. Unlisted tools still answer when called by name. |
+| `CANVAS_MODE` | `student` | `teacher` lists every student tool plus the teaching and admin ones. Unlisted tools still answer when called by name. Over HTTP this is only the default. |
 | `CANVAS_UPLOAD_ROOTS` | none | Comma-separated absolute directories that `file_path` uploads may read from. Unset disables server-side paths. Only matters with writes on. |
 | `LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error`. Logs go to stderr. |
 
@@ -148,6 +148,16 @@ Discovery and tool listing work without credentials. A tool call fails with a cl
 `canvas-mcp` speaks stdio by default, which is what desktop and CLI clients expect. `canvas-mcp --http` serves MCP at `http://127.0.0.1:3001/mcp` instead, for clients that connect by URL or for a shared deployment. `GET /health` returns `{"ok":true}`.
 
 The HTTP server targets the MCP 2026-07-28 revision and keeps a stateless compatibility path for older clients. It issues no `Mcp-Session-Id`.
+
+Each person picks their own mode with the address they connect to. It changes the tools their client is shown and nobody else's, and Canvas still decides what their account may do.
+
+| Address | Mode |
+| --- | --- |
+| `/mcp` | the server's `CANVAS_MODE`, `student` unless it was changed |
+| `/mcp?mode=teacher` | teacher |
+| `/mcp?mode=student` | student |
+
+To switch, change the address in your client's settings and reconnect.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |

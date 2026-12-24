@@ -72,7 +72,7 @@ describe("Canvas MCP HTTP shell", () => {
             expect(client.getProtocolEra()).toBe("modern");
             expect(client.getDiscoverResult()).toMatchObject({
                 ttlMs: 300_000,
-                cacheScope: "public",
+                cacheScope: "private",
                 supportedVersions: expect.arrayContaining(["2026-07-28"]),
             });
 
@@ -108,6 +108,43 @@ describe("Canvas MCP HTTP shell", () => {
                 await client.close();
                 await stopServer(server);
             }
+        }
+    });
+
+    it("lets each caller pick a mode in the address without changing anyone else's", async () => {
+        const { server, url } = await startServer(loadConfig({
+            CANVAS_ENABLE_WRITES: "true",
+            CANVAS_ALLOW_REQUEST_CREDENTIALS: "true",
+            CANVAS_ALLOWED_DOMAINS: "canvas.example.test",
+        }));
+        const connect = async (query: string) => {
+            const client = new Client({ name: "canvas-mcp-http-test", version: "1.0.0" });
+            await client.connect(new StreamableHTTPClientTransport(new URL(`${url}/mcp${query}`)));
+            return client;
+        };
+        const clients = await Promise.all(["", "?mode=teacher", "?mode=student"].map(connect));
+
+        try {
+            const lists = await Promise.all(Array.from({ length: 9 }, async (_, call) => {
+                const { tools } = await clients[call % 3].listTools();
+                return { teacher: call % 3 === 1, tools };
+            }));
+            for (const { teacher, tools } of lists) {
+                expect(tools.some((tool) => tool.name === "canvas_grade_submission")).toBe(teacher);
+                // clients ask the person before a tool that isn't marked read-only
+                const changes = tools.filter((tool) => !/^canvas_(get|list)_/.test(tool.name));
+                expect(changes.every((tool) => tool.annotations?.readOnlyHint === false && tool.annotations.destructiveHint !== false)).toBe(true);
+            }
+            expect(clients[0].getInstructions()).toContain("?mode=teacher");
+            expect(clients[1].getInstructions()).toContain("?mode=student");
+            expect(clients[1].getInstructions()).toContain("confirm with the user before calling one");
+
+            const wrong = await fetch(`${url}/mcp?mode=admin`, { method: "POST" });
+            expect(wrong.status).toBe(400);
+            await expect(wrong.json()).resolves.toEqual({ error: expect.stringContaining("?mode=teacher") });
+        } finally {
+            await Promise.all(clients.map((client) => client.close()));
+            await stopServer(server);
         }
     });
 
