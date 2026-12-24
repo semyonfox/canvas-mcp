@@ -79,7 +79,7 @@ The command-line forms (`claude mcp add`, `codex mcp add`) put the token in your
 
 A Canvas personal access token is not scoped. It can do anything your account can do in Canvas, including submitting work, posting in discussions and sending messages. If you are a TA or teacher on any course, it carries those permissions too.
 
-That is why this server only registers its 71 read tools by default, and lists the 55 a student can use. Treat the token like a password:
+That is why this server only registers its 72 read tools by default, and lists the 56 a student can use. Treat the token like a password:
 
 - give it an expiry date, and revoke it under Approved Integrations when you stop using it
 - keep it in your client's config, never in a repository, screenshot or chat
@@ -113,7 +113,7 @@ Canvas MCP pulls together tool designs from fourteen community Canvas MCP server
 
 ## Tools
 
-[TOOL_MANIFEST.md](./TOOL_MANIFEST.md) lists all 135 tools. The ones for course staff and the older names of merged tools are not listed to clients by default, and [the manifest](./TOOL_MANIFEST.md#what-a-client-sees) says which. Read tools are the ones named `canvas_get_*` and `canvas_list_*`. They cover courses, assignments, a merged "my coursework" status view, submissions, grades and a grade breakdown, feedback, modules, pages, calendar and planner, announcements, discussions, files, inbox, notifications, profile, quizzes and rubrics.
+[TOOL_MANIFEST.md](./TOOL_MANIFEST.md) lists all 136 tools. The ones for course staff and the older names of merged tools are not listed to clients by default, and [the manifest](./TOOL_MANIFEST.md#what-a-client-sees) says which. Read tools are the ones named `canvas_get_*` and `canvas_list_*`. They cover courses, groups, assignments, a merged "my coursework" status view, submissions, grades and a grade breakdown, feedback, modules, pages, calendar and planner, announcements, discussions, files, inbox, notifications, profile, quizzes and rubrics.
 
 Canvas identifiers can exceed JavaScript's safe integer range, so pass IDs as decimal strings such as `"9223372036854775807"`. Safe numeric IDs are still accepted. Results come back as MCP `structuredContent` with a JSON text fallback.
 

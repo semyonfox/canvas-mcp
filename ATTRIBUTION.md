@@ -29,6 +29,8 @@ Jon-Vii/canvas-student-mcp is no longer publicly available on GitHub. Its licenc
 
 **Courses.** Core list/get shape from `vishalsachdev`, `r-huijts`, and `DMontgomery40`. Section and enrollment handling borrowed from `DMontgomery40` and `mtgibbs`. Favorite-course and dashboard-card conveniences come from `Kuria-Mbatia` and `ahnopologetic`.
 
+**Groups.** The student's group list and the choice to show only member names and Canvas IDs come from `student_groups.py` in `vishalsachdev/canvas-mcp`.
+
 **Assignments.** Based primarily on `vishalsachdev`, `r-huijts`, and `DMontgomery40`, which between them cover bucket filtering, `include[]=submission`, and per-course pagination. Student-centric upcoming/missing/due-this-week tools come from `mtgibbs`.
 
 **Submissions.** Student-self submission shape from `ahnopologetic` and `vishalsachdev`. Rich include[] handling and comment/rubric merging patterns from `r-huijts` and `Kuria-Mbatia`. Peer-review surfacing from `vishalsachdev`.
