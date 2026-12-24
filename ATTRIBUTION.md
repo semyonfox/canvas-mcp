@@ -1,8 +1,8 @@
 # Attribution
 
-Canvas MCP brings together tool designs from twelve open-source Canvas MCP servers. For each Canvas area, the design picked the most complete version across these projects and rewrote it in this codebase's TypeScript structure. Thank you to every author listed here. This project stands on their work.
+Canvas MCP brings together tool designs from fourteen open-source Canvas MCP servers. For each Canvas area, the design picked the most complete version across these projects and rewrote it in this codebase's TypeScript structure. Thank you to every author listed here. This project stands on their work.
 
-Licences were checked against each repository on 26 October 2026. Where code here follows an upstream implementation, it is used under that project's licence, and the notices are reproduced below.
+The first twelve licences were checked on 26 October 2026, and the two file reader licences on 24 December 2026. Where code here follows an upstream implementation, it is used under that project's licence, and the notices are reproduced below.
 
 ## Source repositories
 
@@ -20,6 +20,8 @@ Licences were checked against each repository on 26 October 2026. Where code her
 | [Kuria-Mbatia/Canvas-MCP-server](https://github.com/Kuria-Mbatia/Canvas-MCP-server) | Kuria Mbatia (Notioc) | MIT | Copyright (c) 2024 Notioc |
 | [enkhbold470/mcp-server-canvas](https://github.com/enkhbold470/mcp-server-canvas) | enkhbold470 | MIT, stated in the README (no licence file) | none given |
 | [Shashwatpog/poke-canvas-mcp](https://github.com/Shashwatpog/poke-canvas-mcp) | Shashwat Mishra | MIT | Copyright (c) 2025 Shashwat Mishra |
+| [Fireiscoolsolo/canvas-lms-mcp-local](https://github.com/Fireiscoolsolo/canvas-lms-mcp-local) | Fireiscoolsolo | MIT | Copyright (c) 2026 Canvas LMS MCP Server contributors |
+| [Solvent-Duck/canvas-reader](https://github.com/Solvent-Duck/canvas-reader) | Solvent-Duck | MIT | Copyright (c) 2026 Solvent-Duck |
 
 Jon-Vii/canvas-student-mcp is no longer publicly available on GitHub. Its licence is taken from the copy used during design, last updated in March 2025.
 
@@ -43,7 +45,7 @@ Jon-Vii/canvas-student-mcp is no longer publicly available on GitHub. Its licenc
 
 **Discussions.** Topic list/get from `vishalsachdev`, `r-huijts`, and `DMontgomery40`. Threaded `view` endpoint and replies walk from `ahnopologetic` and `Kuria-Mbatia`. Entry-level tools from `vishalsachdev`.
 
-**Files.** Course file listing and folder traversal from `DMontgomery40`, `ahnopologetic`, and `vishalsachdev`. Pre-authenticated download-URL pattern from `aryankeluskar` and `Kuria-Mbatia`. This is the student-safe way to hand a file to the client without the server streaming bytes.
+**Files.** Course file listing and folder traversal from `DMontgomery40`, `ahnopologetic`, and `vishalsachdev`. Pre-authenticated download-URL pattern from `aryankeluskar` and `Kuria-Mbatia`. The design of `canvas_get_file_text` draws on PDF and Office text extraction in `Fireiscoolsolo/canvas-lms-mcp-local` and paged document reads with source references in `Solvent-Duck/canvas-reader`.
 
 **Messages.** Conversations/inbox shape from `vishalsachdev`, `mtgibbs`, and `DMontgomery40`. Unread-count tool and workflow_state toggling from `vishalsachdev` and `mtgibbs`.
 

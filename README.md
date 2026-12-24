@@ -79,7 +79,7 @@ The command-line forms (`claude mcp add`, `codex mcp add`) put the token in your
 
 A Canvas personal access token is not scoped. It can do anything your account can do in Canvas, including submitting work, posting in discussions and sending messages. If you are a TA or teacher on any course, it carries those permissions too.
 
-That is why this server only registers its 70 read tools by default, and lists the 54 a student can use. Treat the token like a password:
+That is why this server only registers its 71 read tools by default, and lists the 55 a student can use. Treat the token like a password:
 
 - give it an expiry date, and revoke it under Approved Integrations when you stop using it
 - keep it in your client's config, never in a repository, screenshot or chat
@@ -105,7 +105,7 @@ The server is built to stay well inside Canvas's rate limits:
 
 ## Credits
 
-Canvas MCP pulls together tool designs from community Canvas MCP servers. It would not exist without the work of Vishal Sachdev ([vishalsachdev/canvas-mcp](https://github.com/vishalsachdev/canvas-mcp)), DMontgomery40 ([mcp-canvas-lms](https://github.com/DMontgomery40/mcp-canvas-lms)), R. Huijts ([r-huijts/canvas-mcp](https://github.com/r-huijts/canvas-mcp)), mtgibbs ([canvas-lms-mcp](https://github.com/mtgibbs/canvas-lms-mcp)), ahnopologetic ([canvas-lms-mcp](https://github.com/ahnopologetic/canvas-lms-mcp)), Aryan Keluskar ([aryankeluskar/canvas-mcp](https://github.com/aryankeluskar/canvas-mcp)), a-ariff ([a-ariff/canvas-mcp](https://github.com/a-ariff/canvas-mcp)), sweeden-ttu ([canvas-lms-mcp](https://github.com/sweeden-ttu/canvas-lms-mcp)), Jon-Vii (canvas-student-mcp), Kuria Mbatia ([Canvas-MCP-server](https://github.com/Kuria-Mbatia/Canvas-MCP-server)), enkhbold470 ([mcp-server-canvas](https://github.com/enkhbold470/mcp-server-canvas)) and Shashwat Mishra ([poke-canvas-mcp](https://github.com/Shashwatpog/poke-canvas-mcp)).
+Canvas MCP pulls together tool designs from fourteen community Canvas MCP servers. It would not exist without the work of Vishal Sachdev ([vishalsachdev/canvas-mcp](https://github.com/vishalsachdev/canvas-mcp)), DMontgomery40 ([mcp-canvas-lms](https://github.com/DMontgomery40/mcp-canvas-lms)), R. Huijts ([r-huijts/canvas-mcp](https://github.com/r-huijts/canvas-mcp)), mtgibbs ([canvas-lms-mcp](https://github.com/mtgibbs/canvas-lms-mcp)), ahnopologetic ([canvas-lms-mcp](https://github.com/ahnopologetic/canvas-lms-mcp)), Aryan Keluskar ([aryankeluskar/canvas-mcp](https://github.com/aryankeluskar/canvas-mcp)), a-ariff ([a-ariff/canvas-mcp](https://github.com/a-ariff/canvas-mcp)), sweeden-ttu ([canvas-lms-mcp](https://github.com/sweeden-ttu/canvas-lms-mcp)), Jon-Vii (canvas-student-mcp), Kuria Mbatia ([Canvas-MCP-server](https://github.com/Kuria-Mbatia/Canvas-MCP-server)), enkhbold470 ([mcp-server-canvas](https://github.com/enkhbold470/mcp-server-canvas)), Shashwat Mishra ([poke-canvas-mcp](https://github.com/Shashwatpog/poke-canvas-mcp)), Fireiscoolsolo ([canvas-lms-mcp-local](https://github.com/Fireiscoolsolo/canvas-lms-mcp-local)) and Solvent-Duck ([canvas-reader](https://github.com/Solvent-Duck/canvas-reader)).
 
 [ATTRIBUTION.md](./ATTRIBUTION.md) records which ideas came from where, along with each project's licence and copyright notice.
 
@@ -113,7 +113,7 @@ Canvas MCP pulls together tool designs from community Canvas MCP servers. It wou
 
 ## Tools
 
-[TOOL_MANIFEST.md](./TOOL_MANIFEST.md) lists all 134 tools. The ones for course staff and the older names of merged tools are not listed to clients by default, and [the manifest](./TOOL_MANIFEST.md#what-a-client-sees) says which. Read tools are the ones named `canvas_get_*` and `canvas_list_*`. They cover courses, assignments, a merged "my coursework" status view, submissions, grades and a grade breakdown, feedback, modules, pages, calendar and planner, announcements, discussions, files, inbox, notifications, profile, quizzes and rubrics.
+[TOOL_MANIFEST.md](./TOOL_MANIFEST.md) lists all 135 tools. The ones for course staff and the older names of merged tools are not listed to clients by default, and [the manifest](./TOOL_MANIFEST.md#what-a-client-sees) says which. Read tools are the ones named `canvas_get_*` and `canvas_list_*`. They cover courses, assignments, a merged "my coursework" status view, submissions, grades and a grade breakdown, feedback, modules, pages, calendar and planner, announcements, discussions, files, inbox, notifications, profile, quizzes and rubrics.
 
 Canvas identifiers can exceed JavaScript's safe integer range, so pass IDs as decimal strings such as `"9223372036854775807"`. Safe numeric IDs are still accepted. Results come back as MCP `structuredContent` with a JSON text fallback.
 
@@ -166,6 +166,12 @@ docker run --rm \
 ```
 
 The image runs `canvas-mcp --http`. For a reverse proxy, set `MCP_ALLOWED_HOSTS` to the public hostname it sends, and set `MCP_ALLOWED_ORIGINS` only when browser access is intended.
+
+## Reading files
+
+Pass a `file_id` from `canvas_list_course_files` to `canvas_get_file_text` to read a PDF, DOCX, PPTX, HTML, plain text, source or CSV file up to 25 MB. PDF pages and PowerPoint slides are numbered, with speaker notes under each slide. Scans need a text layer. Use `canvas_get_file` for the download link if the server cannot read the file.
+
+The first call returns up to 20,000 characters. Set `max_chars` to request up to 100,000. If the result includes `next_offset`, pass it back as `offset` to continue. Each call checks access and downloads the file again, so check `updated_at` if the file might have changed.
 
 ## File uploads and submissions
 

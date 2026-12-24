@@ -1,14 +1,14 @@
 # Canvas MCP tool manifest
 
-This is the checked-in inventory for the runtime registry in `src/tools/index.ts`. It contains only tools that are registered by `src/server.ts`; it does not list planned, removed, or commented-out operations. The current catalog has **134 tools across 18 source modules**.
+This is the checked-in inventory for the runtime registry in `src/tools/index.ts`. It contains only tools that are registered by `src/server.ts`; it does not list planned, removed, or commented-out operations. The current catalog has **135 tools across 18 source modules**.
 
-By default only the 70 `canvas_get_*` and `canvas_list_*` tools are registered. The other 64 change Canvas state and need `CANVAS_ENABLE_WRITES=true`.
+By default only the 71 `canvas_get_*` and `canvas_list_*` tools are registered. The other 64 change Canvas state and need `CANVAS_ENABLE_WRITES=true`.
 
 Use MCP `tools/list` for the authoritative live descriptions, input schemas, titles, and safety annotations. This file is intentionally a compact name-level inventory so it stays auditable when Canvas's request fields evolve.
 
 ## What a client sees
 
-By default the server lists 54 tools, or 80 with writes on. The rest are left out of `tools/list` so a model has fewer near-identical tools to choose from and fewer tokens to read. An unlisted tool is still registered and still answers when called by name, except that a tool that changes Canvas always needs `CANVAS_ENABLE_WRITES=true`. Most clients only let a model call tools they were shown, so set `CANVAS_STAFF_TOOLS=true` if you teach, assist or administer.
+By default the server lists 55 tools, or 81 with writes on. The rest are left out of `tools/list` so a model has fewer near-identical tools to choose from and fewer tokens to read. An unlisted tool is still registered and still answers when called by name, except that a tool that changes Canvas always needs `CANVAS_ENABLE_WRITES=true`. Most clients only let a model call tools they were shown, so set `CANVAS_STAFF_TOOLS=true` if you teach, assist or administer.
 
 ### Staff tools
 
@@ -90,9 +90,9 @@ Never listed. Each still works and behaves as before. Use the replacement in new
 
 `canvas_list_discussion_topics`, `canvas_get_discussion_topic`, `canvas_get_discussion_view`, `canvas_list_discussion_entries`, `canvas_get_discussion_entry`, `canvas_create_discussion_topic`, `canvas_post_discussion_entry`, `canvas_reply_to_discussion_entry`, `canvas_delete_discussion_topic`
 
-### Files (7)
+### Files (8)
 
-`canvas_list_course_files`, `canvas_list_folders`, `canvas_list_folder_files`, `canvas_get_file`, `canvas_get_file_download_url`, `canvas_upload_file`, `canvas_delete_file`
+`canvas_list_course_files`, `canvas_list_folders`, `canvas_list_folder_files`, `canvas_get_file`, `canvas_get_file_download_url`, `canvas_upload_file`, `canvas_delete_file`, `canvas_get_file_text`
 
 ### Messages (8)
 

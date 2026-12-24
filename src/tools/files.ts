@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { canvasId } from "./canvas-id.js";
+import { fileTextTools } from "./file-text.js";
 import { defineTools, jsonErrorResult, jsonResult } from "./types.js";
 import { hasUploadSource, readUploadSource, uploadSourceFields } from "./upload-source.js";
 
@@ -25,7 +26,7 @@ function downloadUrlResult(file: unknown, fileId: string | number) {
     return jsonErrorResult({ error: `Canvas did not return a download URL for file ${fileId}.` });
 }
 
-export const fileTools = defineTools(
+const fileAndFolderTools = defineTools(
     {
         name: "canvas_list_course_files",
         description:
@@ -174,3 +175,5 @@ export const fileTools = defineTools(
         },
     },
 );
+
+export const fileTools = [...fileAndFolderTools, ...fileTextTools];

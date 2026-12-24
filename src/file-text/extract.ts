@@ -44,6 +44,15 @@ async function pdfText(bytes: Uint8Array): Promise<string> {
     }
 }
 
+// older Windows editors save notes and CSVs as windows-1252, which is rarely valid UTF-8
+function plainText(bytes: Uint8Array): string {
+    try {
+        return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    } catch {
+        return new TextDecoder("windows-1252").decode(bytes);
+    }
+}
+
 export async function extractFileText(bytes: Uint8Array, format: Format): Promise<string> {
     try {
         if (format === "pdf") return await pdfText(bytes);
@@ -51,7 +60,7 @@ export async function extractFileText(bytes: Uint8Array, format: Format): Promis
             const { officeText } = await import("./office.js");
             return officeText(bytes, format);
         }
-        const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+        const text = plainText(bytes);
         if (text.includes("\0")) throw new FileTextError("This file contains binary data.");
         if (format === "text") return text;
         const { htmlText } = await import("./markup.js");
