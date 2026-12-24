@@ -100,6 +100,7 @@ export function nextStep(status: number, message: string, isWrite: boolean): str
     }
     if (status === 401 || status === 403) return " This account is not allowed to do that here, so retrying will not help.";
     if (status === 404) return " Either it does not exist or this account cannot see it. Check the ID with the matching list tool.";
+    if (status === 429) return " Canvas is limiting requests. Wait a minute, then try again.";
     if (status < 500) return "";
     return isWrite
         ? " Canvas itself had a problem, so the change may or may not have been applied. Check Canvas before retrying."
