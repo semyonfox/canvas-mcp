@@ -1,16 +1,9 @@
 import { describe, it, expect, vi } from "vitest";
 import { announcementTools } from "../../src/tools/announcements.js";
 import { CanvasClient } from "../../src/canvas/client.js";
+import { fakeCanvas, toolFinder } from "../fixtures/tools.js";
 
-function findTool(name: string) {
-    const tool = announcementTools.find((t) => t.name === name);
-    if (!tool) throw new Error(`tool ${name} not registered`);
-    return tool;
-}
-
-function fakeCanvas(overrides: Partial<CanvasClient>): CanvasClient {
-    return overrides as unknown as CanvasClient;
-}
+const findTool = toolFinder(announcementTools);
 
 describe("announcement tools", () => {
     it("canvas_list_announcements calls collectPaginated with context_codes", async () => {

@@ -1,16 +1,8 @@
 import { describe, it, expect, vi } from "vitest";
 import { calendarTools } from "../../src/tools/calendar.js";
-import type { CanvasClient } from "../../src/canvas/client.js";
+import { fakeCanvas, toolFinder } from "../fixtures/tools.js";
 
-function findTool(name: string) {
-    const tool = calendarTools.find((t) => t.name === name);
-    if (!tool) throw new Error(`tool ${name} not registered`);
-    return tool;
-}
-
-function fakeCanvas(overrides: Partial<CanvasClient>): CanvasClient {
-    return overrides as unknown as CanvasClient;
-}
+const findTool = toolFinder(calendarTools);
 
 describe("calendar tools", () => {
     it("canvas_list_calendar_events calls collectPaginated", async () => {

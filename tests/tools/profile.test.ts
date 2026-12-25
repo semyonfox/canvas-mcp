@@ -1,16 +1,8 @@
 import { describe, it, expect, vi } from "vitest";
 import { profileTools } from "../../src/tools/profile.js";
-import type { CanvasClient } from "../../src/canvas/client.js";
+import { fakeCanvas, toolFinder } from "../fixtures/tools.js";
 
-function findTool(name: string) {
-    const tool = profileTools.find((t) => t.name === name);
-    if (!tool) throw new Error(`tool ${name} not registered`);
-    return tool;
-}
-
-function fakeCanvas(overrides: Partial<CanvasClient>): CanvasClient {
-    return overrides as unknown as CanvasClient;
-}
+const findTool = toolFinder(profileTools);
 
 describe("profile tools", () => {
     it("canvas_get_my_profile calls get for self profile endpoint", async () => {

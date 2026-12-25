@@ -1,16 +1,8 @@
 import { describe, it, expect, vi } from "vitest";
 import { notificationTools } from "../../src/tools/notifications.js";
-import type { CanvasClient } from "../../src/canvas/client.js";
+import { fakeCanvas, toolFinder } from "../fixtures/tools.js";
 
-function findTool(name: string) {
-    const tool = notificationTools.find((t) => t.name === name);
-    if (!tool) throw new Error(`tool ${name} not registered`);
-    return tool;
-}
-
-function fakeCanvas(overrides: Partial<CanvasClient>): CanvasClient {
-    return overrides as unknown as CanvasClient;
-}
+const findTool = toolFinder(notificationTools);
 
 describe("notification tools", () => {
     it("canvas_list_activity_stream calls collectPaginated", async () => {

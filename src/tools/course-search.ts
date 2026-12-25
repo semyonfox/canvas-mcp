@@ -71,7 +71,7 @@ function add(found: Found, key: string, place: Place): void {
 }
 
 /** file ids and page slugs that some course HTML links to on this Canvas. Other sites' links are ignored */
-export function canvasLinks(html: string | null | undefined, origin: string, courseId: string) {
+function canvasLinks(html: string | null | undefined, origin: string, courseId: string) {
     const files = new Set<string>();
     const pages = new Set<string>();
     for (const [, raw] of (html ?? "").matchAll(/(?:href|src|data-api-endpoint)\s*=\s*["']([^"']+)["']/gi)) {

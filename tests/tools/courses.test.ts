@@ -1,16 +1,8 @@
 import { describe, it, expect, vi } from "vitest";
 import { courseTools } from "../../src/tools/courses.js";
-import type { CanvasClient } from "../../src/canvas/client.js";
+import { fakeCanvas, toolFinder } from "../fixtures/tools.js";
 
-function findTool(name: string) {
-    const tool = courseTools.find((t) => t.name === name);
-    if (!tool) throw new Error(`tool ${name} not registered`);
-    return tool;
-}
-
-function fakeCanvas(overrides: Partial<CanvasClient>): CanvasClient {
-    return overrides as unknown as CanvasClient;
-}
+const findTool = toolFinder(courseTools);
 
 describe("course tools", () => {
     it("canvas_list_courses calls collectPaginated with filters", async () => {
