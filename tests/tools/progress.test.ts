@@ -1,10 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import type { CanvasClient } from "../../src/canvas/client.js";
 import { progressTools } from "../../src/tools/progress.js";
-
-function fakeCanvas(overrides: Partial<CanvasClient>): CanvasClient {
-    return overrides as unknown as CanvasClient;
-}
+import { fakeCanvas } from "../fixtures/tools.js";
 
 describe("progress tools", () => {
     it("canvas_get_progress fetches a Canvas asynchronous job by ID", async () => {

@@ -15,7 +15,7 @@ import { redactSecrets } from "../redact.js";
 
 export type FetchLike = typeof fetch;
 
-export interface CanvasClientOptions {
+interface CanvasClientOptions {
     domain: string;
     token: string;
     fetch?: FetchLike;
@@ -36,7 +36,7 @@ const LOW_RATE_LIMIT_PAUSE_MS = 1_000;
 
 // undefined query values and body fields never reach Canvas, so tools pass optional arguments straight through
 type QueryValue = string | number | boolean | undefined | null | Array<string | number | boolean>;
-export type Query = Record<string, QueryValue>;
+type Query = Record<string, QueryValue>;
 
 export class CanvasClient {
     private readonly baseUrl: string;

@@ -25,7 +25,7 @@ export const uploadSourceFields = {
     content_type: z.string().optional().describe("MIME type. Canvas guesses from the extension when omitted."),
 };
 
-export interface UploadSourceArgs {
+interface UploadSourceArgs {
     file_path?: string | undefined;
     content_base64?: string | undefined;
     filename?: string | undefined;

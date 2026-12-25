@@ -9,7 +9,7 @@ import type { ToolDef, ToolResult } from "./tools/types.js";
 export const SERVER_NAME = "canvas-mcp";
 export const SERVER_VERSION = "0.5.0";
 
-export type CanvasClientProvider = () => CanvasClient;
+type CanvasClientProvider = () => CanvasClient;
 
 const JSON_VALUE_SCHEMA = z.unknown();
 

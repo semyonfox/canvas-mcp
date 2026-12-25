@@ -48,7 +48,7 @@ export interface Config {
     logLevel: "debug" | "info" | "warn" | "error";
 }
 
-export interface CanvasCredentials {
+interface CanvasCredentials {
     domain: string;
     token: string;
 }

@@ -1,16 +1,8 @@
 import { describe, it, expect, vi } from "vitest";
 import { gradeTools } from "../../src/tools/grades.js";
-import type { CanvasClient } from "../../src/canvas/client.js";
+import { fakeCanvas, toolFinder } from "../fixtures/tools.js";
 
-function findTool(name: string) {
-    const tool = gradeTools.find((t) => t.name === name);
-    if (!tool) throw new Error(`tool ${name} not registered`);
-    return tool;
-}
-
-function fakeCanvas(overrides: Partial<CanvasClient>): CanvasClient {
-    return overrides as unknown as CanvasClient;
-}
+const findTool = toolFinder(gradeTools);
 
 describe("grade tools", () => {
     it("canvas_get_my_grades scopes a course_id to the caller's enrollment in that course", async () => {

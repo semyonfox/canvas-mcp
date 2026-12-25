@@ -11,7 +11,7 @@ import { CanvasClient } from "./canvas/client.js";
 import { type Config, requestedMode, resolveCanvasCredentials } from "./config.js";
 import { createCanvasMcpServer } from "./server.js";
 
-export interface HttpServerOptions {
+interface HttpServerOptions {
     onError?: (error: Error) => void;
 }
 

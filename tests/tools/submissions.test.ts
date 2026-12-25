@@ -1,17 +1,9 @@
 import { describe, it, expect, vi } from "vitest";
 import { submissionTools } from "../../src/tools/submissions.js";
-import type { CanvasClient } from "../../src/canvas/client.js";
 import { CanvasError } from "../../src/canvas/errors.js";
+import { fakeCanvas, toolFinder } from "../fixtures/tools.js";
 
-function findTool(name: string) {
-    const tool = submissionTools.find((t) => t.name === name);
-    if (!tool) throw new Error(`tool ${name} not registered`);
-    return tool;
-}
-
-function fakeCanvas(overrides: Partial<CanvasClient>): CanvasClient {
-    return overrides as unknown as CanvasClient;
-}
+const findTool = toolFinder(submissionTools);
 
 const BASE = "/api/v1/courses/5/assignments/10";
 const uploadArgs = { course_id: "5", assignment_id: "10", content_base64: "JVBERg==", filename: "a.pdf" };
