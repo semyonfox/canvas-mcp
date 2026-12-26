@@ -13,7 +13,9 @@ export const DAY_MS = 86_400_000;
 
 // a date without a time counts until the end of that day
 export function canvasInstant(value: unknown): number | undefined {
-    if (typeof value !== "string") return undefined;
-    const timestamp = Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T23:59:59.999Z` : value);
+    const parsed = canvasDateTime.safeParse(value);
+    if (!parsed.success) return undefined;
+    const date = parsed.data;
+    const timestamp = Date.parse(date.length === 10 ? `${date}T23:59:59.999Z` : date);
     return Number.isNaN(timestamp) ? undefined : timestamp;
 }

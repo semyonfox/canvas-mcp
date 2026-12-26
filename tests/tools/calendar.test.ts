@@ -200,8 +200,12 @@ describe("calendar tools", () => {
         expect(create.safeParse({ ...base, start_at: "2026-12-01T10:00", end_at: "2026-12-01" }).success).toBe(true);
         expect(findTool("canvas_update_calendar_event").inputSchema
             .safeParse({ event_id: 1, end_at: "soon" }).success).toBe(false);
-        expect(findTool("canvas_list_calendar_events").inputSchema
-            .safeParse({ start_date: "this week" }).success).toBe(false);
+        for (const name of ["canvas_list_calendar_events", "canvas_list_planner_items"]) {
+            const schema = findTool(name).inputSchema;
+            expect(schema.safeParse({ start_date: "this week" }).success).toBe(false);
+            expect(schema.safeParse({ end_date: "2026-02-29" }).success).toBe(false);
+            expect(schema.safeParse({ start_date: "2028-02-29", end_date: "2028-03-01T10:00:00Z" }).success).toBe(true);
+        }
         const note = findTool("canvas_create_planner_note").inputSchema;
         expect(note.safeParse({ title: "Revise" }).success).toBe(false);
         expect(note.safeParse({ title: "Revise", todo_date: "2026-12-01T10:00:00Z" }).success).toBe(false);

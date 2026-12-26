@@ -17,6 +17,11 @@ const eventDetails = {
 
 const recurringEventScope = z.enum(["one", "all", "following"]);
 
+const dateRange = {
+    start_date: canvasDateTime.optional(),
+    end_date: canvasDateTime.optional(),
+};
+
 export const calendarTools = defineTools(
     {
         name: "canvas_list_calendar_events",
@@ -24,8 +29,7 @@ export const calendarTools = defineTools(
             "List the authenticated user's calendar events (the default type) or assignments. Set type=assignment or type=sub_assignment to retrieve assignment-backed entries; all_events ignores date and undated filters. With no dates Canvas returns only today, and with no context_codes only the personal calendar, so pass course_<id> codes and a date range for course events.",
         inputSchema: z.object({
             context_codes: z.array(z.string()).max(10).optional(),
-            start_date: canvasDateTime.optional(),
-            end_date: canvasDateTime.optional(),
+            ...dateRange,
             type: z.enum(["event", "assignment", "sub_assignment"]).optional(),
             undated: z.boolean().optional(),
             all_events: z.boolean().optional(),
@@ -93,8 +97,7 @@ export const calendarTools = defineTools(
         description:
             "List planner items for the authenticated student. Optionally filter by date range or context_codes (for example course_123).",
         inputSchema: z.object({
-            start_date: z.string().optional(),
-            end_date: z.string().optional(),
+            ...dateRange,
             context_codes: z.array(z.string()).optional(),
         }),
         handler: async (args, { canvas }) => {

@@ -33,6 +33,18 @@ describe("module tools", () => {
         expect(result.content[0].text).toContain("Intro Module");
     });
 
+    it("returns requested items when Canvas omits them from a single module", async () => {
+        const canvas = fakeCanvas({
+            get: vi.fn().mockResolvedValue({ id: "5", name: "Intro", items_count: 1 }),
+            collectPaginated: vi.fn().mockResolvedValue([{ id: "99", title: "Lecture 1" }]),
+        });
+        const result = await findTool("canvas_get_module").handler(
+            { course_id: "10", module_id: "5", include: ["items"] },
+            { canvas },
+        );
+        expect(result.structuredContent).toMatchObject({ name: "Intro", items: [{ id: "99", title: "Lecture 1" }] });
+    });
+
     it("canvas_list_module_items calls collectPaginated for a module", async () => {
         const collect = vi.fn().mockResolvedValue([{ id: 99, title: "Lecture 1" }]);
         const tool = findTool("canvas_list_module_items");
