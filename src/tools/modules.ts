@@ -55,11 +55,12 @@ export const moduleTools = defineTools(
             include: z.array(z.string()).optional(),
         }),
         handler: async (args, { canvas }) => {
-            const module_ = await canvas.get(
+            const module_ = await canvas.get<Record<string, unknown>>(
                 `/api/v1/courses/${args.course_id}/modules/${args.module_id}`,
                 { include: args.include },
             );
-            return jsonResult(module_);
+            if (!module_ || !args.include?.includes("items")) return jsonResult(module_);
+            return jsonResult(await withOmittedItems(canvas, args.course_id, module_, args.include));
         },
     },
     {

@@ -150,6 +150,7 @@ describe("canvas_list_my_coursework", () => {
             plannerItem({ plannable_id: "21" }, { submitted: false }, { title: "Offset still open", due_at: "2026-10-21T08:00:00-06:00" }),
             plannerItem({ plannable_id: "22" }, { submitted: false }, { title: "Date only today", due_at: "2026-10-21" }),
             plannerItem({ plannable_id: "23" }, { submitted: false }, { title: "Already past", due_at: "2026-10-21T11:00:00Z" }),
+            plannerItem({ plannable_id: "24" }, { submitted: false }, { title: "Impossible date", due_at: "2026-02-30T11:00:00Z" }),
         ];
         const body = (await run({ status: "all" }, rows, []).result).structuredContent as {
             items: Array<{ title: string; status: string }>;
@@ -158,6 +159,7 @@ describe("canvas_list_my_coursework", () => {
             "Offset still open": "not_submitted",
             "Date only today": "not_submitted",
             "Already past": "overdue",
+            "Impossible date": "not_submitted",
         });
     });
 });
