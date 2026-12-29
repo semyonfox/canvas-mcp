@@ -42,8 +42,8 @@
   <main id="main" class="frame" tabindex="-1">
     <section id="setup" class="info" aria-labelledby="setup-title">
       <div>
-        <h1 id="setup-title">Set up Canvas MCP</h1>
-        <p>It takes a Canvas access token and one entry in your assistant’s settings. There is nothing to clone or build.</p>
+        <h1 id="setup-title">Set up Canvas MCP by hand</h1>
+        <p>If you use a coding agent, <a href="index.html">the setup prompt</a> is quicker and keeps your token out of its settings.</p>
       </div>
       <div>
         <h2>Does it fit your university?</h2>
@@ -130,6 +130,7 @@ CANVAS_DOMAIN = "your-school.instructure.com"</pre>
         <ol>
           <li>Take the entry out of your assistant and restart it. In Claude Code, run <code>claude mcp remove canvas</code>. In Codex, run <code>codex mcp remove canvas</code>. In Claude Desktop, delete the <code>canvas</code> entry from the config file.</li>
           <li>In Canvas, open Account, then Settings, and delete the token under Approved Integrations.</li>
+          <li>If you used the setup prompt, delete the <code>.canvas-mcp</code> folder in your home folder. It holds the program and your token.</li>
           <li>If you installed it with <code>npm i -g</code>, run <code>npm uninstall -g @semyonfox/canvas-mcp</code>. With <code>npx</code>, only a cached copy is left in npm’s cache.</li>
         </ol>
       </div>

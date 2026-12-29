@@ -47,7 +47,7 @@ You need Node.js 22 or newer. Nothing needs cloning or building.
 Claude Code:
 
 ```bash
-claude mcp add canvas \
+claude mcp add --scope user canvas \
   -e CANVAS_API_TOKEN=your-token \
   -e CANVAS_DOMAIN=your-school.instructure.com \
   -- npx -y @semyonfox/canvas-mcp
@@ -120,7 +120,7 @@ The server is built to stay well inside Canvas's rate limits:
 
 ## Credits
 
-Canvas MCP pulls together tool designs from fifteen community Canvas MCP servers. It would not exist without the work of Vishal Sachdev ([vishalsachdev/canvas-mcp](https://github.com/vishalsachdev/canvas-mcp)), DMontgomery40 ([mcp-canvas-lms](https://github.com/DMontgomery40/mcp-canvas-lms)), R. Huijts ([r-huijts/canvas-mcp](https://github.com/r-huijts/canvas-mcp)), mtgibbs ([canvas-lms-mcp](https://github.com/mtgibbs/canvas-lms-mcp)), ahnopologetic ([canvas-lms-mcp](https://github.com/ahnopologetic/canvas-lms-mcp)), Aryan Keluskar ([aryankeluskar/canvas-mcp](https://github.com/aryankeluskar/canvas-mcp)), a-ariff ([a-ariff/canvas-mcp](https://github.com/a-ariff/canvas-mcp)), sweeden-ttu ([canvas-lms-mcp](https://github.com/sweeden-ttu/canvas-lms-mcp)), Jon-Vii (canvas-student-mcp), Kuria Mbatia ([Canvas-MCP-server](https://github.com/Kuria-Mbatia/Canvas-MCP-server)), enkhbold470 ([mcp-server-canvas](https://github.com/enkhbold470/mcp-server-canvas)), Shashwat Mishra ([poke-canvas-mcp](https://github.com/Shashwatpog/poke-canvas-mcp)), Fireiscoolsolo ([canvas-lms-mcp-local](https://github.com/Fireiscoolsolo/canvas-lms-mcp-local)), Solvent-Duck ([canvas-reader](https://github.com/Solvent-Duck/canvas-reader)) and ckt1031 ([canvas-student-mcp](https://github.com/ckt1031/canvas-student-mcp)).
+Canvas MCP pulls together tool designs from fifteen community Canvas MCP servers. It would not exist without the work of Vishal Sachdev ([vishalsachdev/canvas-mcp](https://github.com/vishalsachdev/canvas-mcp)), DMontgomery40 ([mcp-canvas-lms](https://github.com/DMontgomery40/mcp-canvas-lms)), R. Huijts ([r-huijts/canvas-mcp](https://github.com/r-huijts/canvas-mcp)), mtgibbs ([canvas-lms-mcp](https://github.com/mtgibbs/canvas-lms-mcp)), ahnopologetic ([canvas-lms-mcp](https://github.com/ahnopologetic/canvas-lms-mcp)), Aryan Keluskar ([aryankeluskar/canvas-mcp](https://github.com/aryankeluskar/canvas-mcp)), a-ariff (canvas-mcp), sweeden-ttu ([canvas-lms-mcp](https://github.com/sweeden-ttu/canvas-lms-mcp)), Jon-Vii (canvas-student-mcp), Kuria Mbatia ([Canvas-MCP-server](https://github.com/Kuria-Mbatia/Canvas-MCP-server)), enkhbold470 ([mcp-server-canvas](https://github.com/enkhbold470/mcp-server-canvas)), Shashwat Mishra ([poke-canvas-mcp](https://github.com/Shashwatpog/poke-canvas-mcp)), Fireiscoolsolo ([canvas-lms-mcp-local](https://github.com/Fireiscoolsolo/canvas-lms-mcp-local)), Solvent-Duck ([canvas-reader](https://github.com/Solvent-Duck/canvas-reader)) and ckt1031 ([canvas-student-mcp](https://github.com/ckt1031/canvas-student-mcp)).
 
 [ATTRIBUTION.md](./ATTRIBUTION.md) records which ideas came from where, along with each project's licence and copyright notice.
 

@@ -26,6 +26,41 @@ Canvas MCP keeps no list of universities. It works for a student when all of the
 
 ## Set it up
 
+Paste this into Claude Code, Codex, Cursor or another coding agent. The student makes the token and saves it in a private file on their own computer, so it never goes through the chat.
+
+```text
+Set up Canvas MCP (npm package @semyonfox/canvas-mcp) on this computer, so you can read my Canvas courses, deadlines, grades and feedback.
+
+Rules:
+- My Canvas token must never be in this chat. Don't ask for it, print it, or open the file once it's in there. If I paste it here, tell me to delete it in Canvas and make a new one.
+- Keep it read-only. Don't set CANVAS_ENABLE_WRITES.
+
+First:
+1. Check for Node.js 22 or newer, and help me install it if it's missing.
+2. Make a .canvas-mcp folder in my home folder. Run: npm install --prefix <folder> @semyonfox/canvas-mcp
+3. In that folder, make token.env, readable only by me, with these two lines:
+CANVAS_DOMAIN=
+CANVAS_API_TOKEN=
+4. Add an MCP server called canvas to your settings for my user account, not a project's. Use full paths:
+node --env-file=<folder>/token.env <folder>/node_modules/@semyonfox/canvas-mcp/dist/index.js
+Claude Code: claude mcp add --scope user canvas -- <that command>
+Codex: codex mcp add canvas -- <that command>
+Cursor: ~/.cursor/mcp.json
+
+Then open token.env in my text editor if you can, stop, and ask me to:
+- check my university allows access tokens and tools like this
+- in Canvas, open Account, Settings, New Access Token, and give it an expiry date
+- fill in token.env with my Canvas address (the part before /courses, like your-school.instructure.com) and the token, save it, and tell you
+
+If there's no New Access Token button, or my university doesn't allow this, it won't work for me. Don't look for a way round it. Undo steps 2 to 4.
+
+Once I've saved it, start that command yourself, keep its input open, and call canvas_list_courses over MCP. Fix what fails without reading the token. When it works, tell me which courses you found, then to restart you and ask "what's due this week?"
+```
+
+An agent asked to set this up should follow that prompt itself.
+
+## Set it up by hand
+
 1. Create a Canvas token as above. Name it "Canvas MCP" and give it an expiry date a few months out. Canvas shows it once. The student should put it in the config themselves and never paste it into a chat.
 2. Add the server to the assistant. Replace `your-token` and `your-school.instructure.com`. Use the hostname only, not a full web address.
 3. Restart the assistant and ask "what's due this week?".
@@ -70,8 +105,8 @@ CANVAS_DOMAIN = "your-school.instructure.com"
 
 ## What it changes on the computer
 
-- The entry added to the assistant's config, which holds the token.
-- A copy of the package in npm's cache, downloaded by `npx`.
+- With the setup prompt: a `.canvas-mcp` folder in the home folder with the program and `token.env`, and an entry in the assistant's config with no token in it.
+- By hand: an entry in the assistant's config that holds the token, and a copy of the package in npm's cache.
 - The server itself writes no files. It needs no account and no administrator rights.
 
 ## What it can read and change
@@ -85,7 +120,8 @@ CANVAS_DOMAIN = "your-school.instructure.com"
 
 1. Take the entry out of the assistant and restart it. Claude Code: `claude mcp remove canvas`. Codex: `codex mcp remove canvas`. Claude Desktop: delete the `canvas` entry from the config file.
 2. In Canvas, open Account, then Settings, and delete the token under Approved Integrations.
-3. If it was installed with `npm i -g`, run `npm uninstall -g @semyonfox/canvas-mcp`. With `npx`, only a cached copy is left in npm's cache.
+3. Delete the `.canvas-mcp` folder in the home folder, if the setup prompt was used. It holds the program and the token.
+4. If it was installed with `npm i -g`, run `npm uninstall -g @semyonfox/canvas-mcp`. With `npx`, only a cached copy is left in npm's cache.
 
 Removing it changes nothing in Canvas.
 
