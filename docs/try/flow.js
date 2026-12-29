@@ -8,6 +8,7 @@
     const ease = "cubic-bezier(.3, .7, .2, 1)";
     const appear = [{ opacity: 0 }, { opacity: 1 }];
     const rise = [{ opacity: 0, transform: "translateY(.6rem)" }, { opacity: 1, transform: "none" }];
+    const label = replay.querySelector("span");
     let run;
 
     function splitWords(node) {
@@ -114,15 +115,21 @@
         });
     }
 
+    function stopped() {
+        run = undefined;
+        label.textContent = "Play again";
+    }
+
     async function play() {
-        run?.abort();
         if (still.matches) return;
         const { signal } = run = new AbortController();
+        label.textContent = "Skip animation";
         const steps = stage();
         const ghosts = [];
         signal.addEventListener("abort", () => {
             for (const animation of [...steps.flatMap(step => step.animations), ...ghosts]) animation.cancel();
             for (const ghost of find(".ghost")) ghost.remove();
+            stopped();
         });
         for (const step of steps) {
             await reached(step.panel, signal);
@@ -138,11 +145,12 @@
             for (const animation of flying) animation.effect.target.remove();
             if (signal.aborted) return;
         }
+        stopped();
     }
 
     splitWords(flow.querySelector(".bubble"));
     replay.hidden = still.matches;
-    replay.addEventListener("click", play);
+    replay.addEventListener("click", () => run ? run.abort() : play());
     still.addEventListener("change", () => {
         replay.hidden = still.matches;
         if (still.matches) run?.abort();

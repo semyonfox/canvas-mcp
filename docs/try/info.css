@@ -1,0 +1,31 @@
+.info {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2.1fr);
+    gap: 1.25rem clamp(2rem, 5vw, 4.5rem);
+    padding-block: clamp(2rem, 4vw, 3rem);
+    border-top: 1px solid var(--faint);
+}
+.info h1 { font-size: clamp(1.9rem, 3.4vw, 2.5rem); line-height: 1.1 }
+.plain main .info:first-child { border-top: 0 }
+#setup div:last-child > h2 { color: var(--ink); font: 660 1.0625rem/1.5 "Public Sans", system-ui, sans-serif; letter-spacing: 0; margin: 1.75rem 0 .5rem }
+#setup div:last-child > h2:first-child { margin-top: 0 }
+.info > :first-child > p { color: var(--muted); margin-top: .6rem }
+.info > :last-child { max-width: 46rem }
+.info h3 { color: var(--ink); font-size: 1.0625rem; font-weight: 660; margin: 1.75rem 0 .5rem }
+.info h3:first-child { margin-top: 0 }
+.info p + p, .info pre + p { margin-top: .75rem }
+.info ul, .info ol { margin: 0; padding-left: 1.25rem }
+.info li + li { margin-top: .6rem }
+.info p a, .info li a { display: inline; color: var(--green); text-decoration: underline }
+.info code { font-weight: 500 }
+.info details { border: 1px solid var(--faint); border-radius: .75rem; background: var(--paper); margin-top: .75rem }
+.info summary { padding: .75rem 1rem; font-weight: 640; color: var(--ink); cursor: pointer; border-radius: inherit }
+.info details > div { padding: 0 1rem 1rem }
+.info details pre { margin-top: .5rem }
+.info details .copy { margin-top: .25rem }
+@media (hover: hover) and (pointer: fine) {
+    .info summary:hover { color: var(--green) }
+}
+@media (max-width: 59rem) {
+    .info { grid-template-columns: minmax(0, 1fr) }
+}

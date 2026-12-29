@@ -1,0 +1,109 @@
+# Canvas MCP
+
+> A free, open-source MCP server that lets Claude, Codex and other MCP clients read a student's Canvas LMS courses, deadlines, grades and feedback, using the student's own access token. It runs on their computer and is read-only by default.
+
+Canvas MCP is a community project. It is not affiliated with or endorsed by Instructure or any university. These notes were checked against release 0.5.0.
+
+## When to use it
+
+- A student whose university uses Canvas wants to ask an assistant what is due, what feedback they got, how their grades stand, or what is in a course file.
+- A teacher, teaching assistant or admin wants the same, plus course and grading tools.
+
+## When not to use it
+
+- The university doesn't use Canvas LMS, or doesn't let students create access tokens, or forbids tools like this.
+- The assistant can't run a local MCP server.
+- The student wants a quiz answered. No tool does that.
+
+## Does it fit your university?
+
+Canvas MCP keeps no list of universities. It works for a student when all of these are true:
+
+- Courses are on Canvas LMS. The part of a course's web address before `/courses` is the Canvas address, such as `your-school.instructure.com`. Some institutions use their own domain.
+- The student can create a personal access token: in Canvas, open Account, then Settings, then New Access Token under Approved Integrations. Without a token it won't work.
+- The institution's rules allow personal access tokens and third-party tools that use them. If they don't, don't use this.
+- The computer has Node.js 22 or newer, and an assistant that runs local MCP servers, such as Claude Code, Claude Desktop or Codex.
+
+## Set it up
+
+1. Create a Canvas token as above. Name it "Canvas MCP" and give it an expiry date a few months out. Canvas shows it once. The student should put it in the config themselves and never paste it into a chat.
+2. Add the server to the assistant. Replace `your-token` and `your-school.instructure.com`. Use the hostname only, not a full web address.
+3. Restart the assistant and ask "what's due this week?".
+
+Claude Code. This leaves the token in the shell history:
+
+```bash
+claude mcp add --scope user canvas \
+  -e CANVAS_API_TOKEN=your-token \
+  -e CANVAS_DOMAIN=your-school.instructure.com \
+  -- npx -y @semyonfox/canvas-mcp
+```
+
+Claude Desktop: open Settings, then Developer, then Edit Config. If `mcpServers` is already there, add only the `canvas` entry:
+
+```json
+{
+  "mcpServers": {
+    "canvas": {
+      "command": "npx",
+      "args": ["-y", "@semyonfox/canvas-mcp"],
+      "env": {
+        "CANVAS_API_TOKEN": "your-token",
+        "CANVAS_DOMAIN": "your-school.instructure.com"
+      }
+    }
+  }
+}
+```
+
+Codex, in `~/.codex/config.toml`:
+
+```toml
+[mcp_servers.canvas]
+command = "npx"
+args = ["-y", "@semyonfox/canvas-mcp"]
+
+[mcp_servers.canvas.env]
+CANVAS_API_TOKEN = "your-token"
+CANVAS_DOMAIN = "your-school.instructure.com"
+```
+
+## What it changes on the computer
+
+- The entry added to the assistant's config, which holds the token.
+- A copy of the package in npm's cache, downloaded by `npx`.
+- The server itself writes no files. It needs no account and no administrator rights.
+
+## What it can read and change
+
+- **Reads by default.** Courses, assignments, submissions, grades, feedback, modules, pages, calendar, announcements, discussions, files, inbox messages, notifications, groups, quizzes and the student's profile. A student's assistant sees 62 read tools. Canvas still decides what the account may open.
+- **Writes are off until the student turns them on** by setting `CANVAS_ENABLE_WRITES=true` next to the token. That adds tools that submit assignments, post comments and discussion replies, send messages, start quiz attempts, edit planner notes and mark items read. Each one acts as the student, and the assistant's approval prompt is the only check. No tool answers or submits a quiz.
+- **Teachers and admins** set `CANVAS_MODE=teacher` to list the teaching and admin tools too. It is also read-only until writes are turned on.
+- **Token and data.** The server runs on the student's computer and sends the token only to the Canvas address they set. What it reads goes to their assistant, so that company's privacy terms apply. A Canvas token isn't limited to reading. It can do anything the account can, so give it an expiry date.
+
+## Remove it
+
+1. Take the entry out of the assistant and restart it. Claude Code: `claude mcp remove canvas`. Codex: `codex mcp remove canvas`. Claude Desktop: delete the `canvas` entry from the config file.
+2. In Canvas, open Account, then Settings, and delete the token under Approved Integrations.
+3. If it was installed with `npm i -g`, run `npm uninstall -g @semyonfox/canvas-mcp`. With `npx`, only a cached copy is left in npm's cache.
+
+Removing it changes nothing in Canvas.
+
+## Credits
+
+Canvas MCP pulls together tool designs from fifteen community Canvas MCP servers. It would not exist without the work of Vishal Sachdev ([vishalsachdev/canvas-mcp](https://github.com/vishalsachdev/canvas-mcp)), DMontgomery40 ([mcp-canvas-lms](https://github.com/DMontgomery40/mcp-canvas-lms)), R. Huijts ([r-huijts/canvas-mcp](https://github.com/r-huijts/canvas-mcp)), mtgibbs ([canvas-lms-mcp](https://github.com/mtgibbs/canvas-lms-mcp)), ahnopologetic ([canvas-lms-mcp](https://github.com/ahnopologetic/canvas-lms-mcp)), Aryan Keluskar ([aryankeluskar/canvas-mcp](https://github.com/aryankeluskar/canvas-mcp)), a-ariff (canvas-mcp), sweeden-ttu ([canvas-lms-mcp](https://github.com/sweeden-ttu/canvas-lms-mcp)), Jon-Vii (canvas-student-mcp), Kuria Mbatia ([Canvas-MCP-server](https://github.com/Kuria-Mbatia/Canvas-MCP-server)), enkhbold470 ([mcp-server-canvas](https://github.com/enkhbold470/mcp-server-canvas)), Shashwat Mishra ([poke-canvas-mcp](https://github.com/Shashwatpog/poke-canvas-mcp)), Fireiscoolsolo ([canvas-lms-mcp-local](https://github.com/Fireiscoolsolo/canvas-lms-mcp-local)), Solvent-Duck ([canvas-reader](https://github.com/Solvent-Duck/canvas-reader)) and ckt1031 ([canvas-student-mcp](https://github.com/ckt1031/canvas-student-mcp)).
+
+[ATTRIBUTION.md](https://github.com/semyonfox/canvas-mcp/blob/master/ATTRIBUTION.md) records which ideas came from where, along with each project's licence and copyright notice.
+
+## Links
+
+- [Web page](https://canvas-mcp.semyon.ie/), and the same in [Markdown](https://canvas-mcp.semyon.ie/index.md)
+- [Setup page](https://canvas-mcp.semyon.ie/setup.html)
+- [Source code and README](https://github.com/semyonfox/canvas-mcp)
+- [Latest release](https://github.com/semyonfox/canvas-mcp/releases/latest)
+- [npm package](https://www.npmjs.com/package/@semyonfox/canvas-mcp)
+- [Troubleshooting](https://github.com/semyonfox/canvas-mcp#troubleshooting)
+- [All tools](https://github.com/semyonfox/canvas-mcp/blob/master/TOOL_MANIFEST.md)
+- [Attribution](https://github.com/semyonfox/canvas-mcp/blob/master/ATTRIBUTION.md)
+- [MIT licence](https://github.com/semyonfox/canvas-mcp/blob/master/LICENSE)
+- [More projects by the author](https://semyon.ie/projects/)
