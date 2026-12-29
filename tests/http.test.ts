@@ -137,11 +137,43 @@ describe("Canvas MCP HTTP shell", () => {
             }
             expect(clients[0].getInstructions()).toContain("?mode=teacher");
             expect(clients[1].getInstructions()).toContain("?mode=student");
-            expect(clients[1].getInstructions()).toContain("confirm with the user before calling one");
 
             const wrong = await fetch(`${url}/mcp?mode=admin`, { method: "POST" });
             expect(wrong.status).toBe(400);
             await expect(wrong.json()).resolves.toEqual({ error: expect.stringContaining("?mode=teacher") });
+        } finally {
+            await Promise.all(clients.map((client) => client.close()));
+            await stopServer(server);
+        }
+    });
+
+    it("lets a caller lower their own writes in the address and refuses to raise them", async () => {
+        const { server, url } = await startServer(loadConfig({ CANVAS_ENABLE_WRITES: "coursework", CANVAS_MODE: "teacher" }));
+        const connect = async (query: string) => {
+            const client = new Client({ name: "canvas-mcp-http-test", version: "1.0.0" });
+            await client.connect(new StreamableHTTPClientTransport(new URL(`${url}/mcp${query}`)));
+            return client;
+        };
+        const clients = await Promise.all(["", "?writes=personal", "?writes=false"].map(connect));
+
+        try {
+            const [owner, personal, readOnly] = await Promise.all(clients.map(async (client) =>
+                (await client.listTools()).tools.map((tool) => tool.name)));
+            expect(owner).toContain("canvas_submit_assignment");
+            expect(owner).not.toContain("canvas_grade_submission");
+            expect(personal).toContain("canvas_create_planner_note");
+            expect(personal).not.toContain("canvas_submit_assignment");
+            expect(readOnly?.every((name) => /^canvas_(get|list)_/.test(name))).toBe(true);
+            await expect(clients[1]?.callTool({ name: "canvas_submit_assignment", arguments: {} })).rejects.toThrow("not found");
+
+            // each person is sent to the setting that would work for them
+            expect(clients[0]?.getInstructions()).toContain("whoever runs this server has to set CANVAS_ENABLE_WRITES to teaching");
+            expect(clients[1]?.getInstructions()).toContain("?mode=teacher&writes=coursework");
+            expect(clients[1]?.getInstructions()).toContain("?mode=student&writes=personal");
+
+            const wider = await fetch(`${url}/mcp?writes=teaching`, { method: "POST" });
+            expect(wider.status).toBe(400);
+            await expect(wider.json()).resolves.toEqual({ error: expect.stringContaining("only up to coursework") });
         } finally {
             await Promise.all(clients.map((client) => client.close()));
             await stopServer(server);

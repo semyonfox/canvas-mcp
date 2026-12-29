@@ -15,7 +15,12 @@ http://HOST:PORT/mcp instead.
 Environment:
   CANVAS_API_TOKEN       your Canvas personal access token
   CANVAS_DOMAIN          your Canvas hostname, e.g. your-school.instructure.com
-  CANVAS_ENABLE_WRITES   set to true to register tools that change Canvas
+  CANVAS_ENABLE_WRITES   how far changes to Canvas may go (default false):
+                           false       read-only
+                           personal    your own planner, calendar, files, settings
+                           coursework  also submissions, quizzes, posts, messages
+                           teaching    also grading, course content and admin
+                           true        the same as teaching
   CANVAS_MODE            student (default), or teacher to also list the teaching
                          and admin tools
   LOG_LEVEL              debug, info, warn or error (default info)
@@ -64,7 +69,7 @@ function startStdio(): void {
     serveStdio(
         () => createCanvasMcpServer(getCanvasClient, {
             uploadRoots: cfg.uploadRoots,
-            enableWrites: cfg.enableWrites,
+            writes: cfg.writes,
             mode: cfg.mode,
         }),
         { onerror: (error) => log("error", { msg: "MCP stdio error", error: error.message }) },
@@ -74,7 +79,7 @@ function startStdio(): void {
         name: SERVER_NAME,
         version: SERVER_VERSION,
         mode: cfg.mode,
-        writes: cfg.enableWrites ? "enabled" : "disabled",
+        writes: cfg.writes,
         credentials: cfg.canvasDomain ? "configured" : "missing",
     });
     if (!cfg.canvasDomain) {
@@ -96,7 +101,7 @@ function startHttp(): void {
             port: cfg.port,
             mcpEndpoint: "/mcp",
             mode: cfg.mode,
-            writes: cfg.enableWrites ? "enabled" : "disabled",
+            writes: cfg.writes,
             credentials: cfg.canvasDomain ? "server-default" : "none",
         });
     });

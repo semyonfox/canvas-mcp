@@ -1,6 +1,7 @@
 import type { z } from "zod";
 import type { ToolAnnotations } from "@modelcontextprotocol/server";
 import type { CanvasClient } from "../canvas/client.js";
+import type { WriteLevel } from "../write-levels.js";
 
 interface ToolContext {
     canvas: CanvasClient;
@@ -9,7 +10,6 @@ interface ToolContext {
 }
 
 interface ToolMetadata {
-    name: string;
     title?: string;
     description: string;
     annotations?: ToolAnnotations;
@@ -19,14 +19,29 @@ interface ToolMetadata {
     replacedBy?: string;
 }
 
+/** for a tool whose arguments decide what it changes */
+export interface WriteRule<Args> {
+    /** the lowest level that can use the tool at all */
+    from: WriteLevel;
+    /** the level these arguments need. Asked only when a level is off, and may read from Canvas */
+    level: (args: Args, canvas: CanvasClient) => WriteLevel | Promise<WriteLevel>;
+}
+
+// a tool named anything but get or list does not compile until it says which level it needs
+type ToolAccess<Args> =
+    | { name: `canvas_get_${string}` | `canvas_list_${string}`; writes?: never }
+    | { name: string; writes: WriteLevel | WriteRule<Args> };
+
 /** a tool whose handler takes exactly what its own schema produces */
-export interface TypedTool<Args> extends ToolMetadata {
+export type TypedTool<Args> = ToolMetadata & ToolAccess<Args> & {
     inputSchema: z.ZodType<Args>;
     handler: (args: Args, ctx: ToolContext) => Promise<ToolResult>;
-}
+};
 
 /** a tool in the registry, where tools with different arguments share one list */
 export interface ToolDef extends ToolMetadata {
+    name: string;
+    writes?: WriteLevel | WriteRule<never>;
     inputSchema: z.ZodType;
     /** takes never because the argument type is hidden here, so go through withTypes to call it */
     handler: (args: never, ctx: ToolContext) => Promise<ToolResult>;

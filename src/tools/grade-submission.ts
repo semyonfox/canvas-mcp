@@ -20,6 +20,7 @@ export function gradeSubmissionTool(
 ): TypedTool<z.infer<typeof gradeSubmissionInput>> {
     return {
         name,
+        writes: "teaching",
         staff: true,
         ...(replacedBy ? { replacedBy } : {}),
         description: "Grade a student's submission for an assignment. Requires educator permissions.",

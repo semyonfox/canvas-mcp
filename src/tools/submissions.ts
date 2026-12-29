@@ -132,6 +132,7 @@ const staffTools = defineTools(
     gradeSubmissionTool("canvas_grade_submission"),
     {
         name: "canvas_bulk_grade_submissions",
+        writes: "teaching",
         staff: true,
         description: "Bulk update grades for multiple submissions on an assignment. Requires educator permissions.",
         inputSchema: z.object({

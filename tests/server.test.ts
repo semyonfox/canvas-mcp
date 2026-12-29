@@ -7,6 +7,7 @@ import { CanvasClient } from "../src/canvas/client.js";
 import type { CanvasMode } from "../src/config.js";
 import {
     createCanvasMcpServer,
+    isAvailableTool,
     isListedTool,
     isReadOnlyTool,
     SERVER_NAME,
@@ -14,6 +15,8 @@ import {
     type CanvasMcpServerOptions,
 } from "../src/server.js";
 import { allTools } from "../src/tools/index.js";
+import type { ToolDef } from "../src/tools/types.js";
+import type { WriteLevel } from "../src/write-levels.js";
 
 interface CapturedRequest {
     headers: Headers;
@@ -65,7 +68,7 @@ describe("Canvas MCP v2 server", () => {
                 headers: { "content-type": "application/json" },
             }),
         );
-        const connection = await createModernClient(canvasFetch, { enableWrites: true, mode: "teacher" });
+        const connection = await createModernClient(canvasFetch, { writes: "teaching", mode: "teacher" });
         closeables.push(connection);
 
         expect(connection.client.getProtocolEra()).toBe("modern");
@@ -128,7 +131,7 @@ describe("Canvas MCP v2 server", () => {
         expect(readOnly.client.getInstructions()).toContain("read-only");
         expect(readOnly.client.getInstructions()).toContain("CANVAS_MODE=teacher");
 
-        const readWrite = await createModernClient(vi.fn(), { enableWrites: true });
+        const readWrite = await createModernClient(vi.fn(), { writes: "teaching" });
         closeables.push(readWrite);
         const writeNames = (await readWrite.client.listTools()).tools.map((tool) => tool.name);
         expect(writeNames).toContain("canvas_submit_assignment");
@@ -171,7 +174,7 @@ describe("Canvas MCP v2 server", () => {
     });
 
     it("lists teaching tools only in teacher mode and never lists a replaced name", async () => {
-        const teacher = await createModernClient(vi.fn(), { enableWrites: true, mode: "teacher" });
+        const teacher = await createModernClient(vi.fn(), { writes: "teaching", mode: "teacher" });
         closeables.push(teacher);
         const names = (await teacher.client.listTools()).tools.map((tool) => tool.name);
 
@@ -196,6 +199,73 @@ describe("Canvas MCP v2 server", () => {
             arguments: { course_id: "1", assignment_id: "2", user_id: "3", posted_grade: "90" },
         })).rejects.toThrow("not found");
         expect(canvasFetch).toHaveBeenCalledTimes(2);
+    });
+});
+
+describe("write levels", () => {
+    const LEVELS: WriteLevel[] = ["personal", "coursework", "teaching"];
+    const canvasData: Record<string, unknown> = {
+        "users/self": { id: "1" },
+        "calendar_events/1": { id: "1", context_code: "user_1", all_context_codes: "user_1" },
+        "calendar_events/2": { id: "2", context_code: "group_4", all_context_codes: "group_4" },
+        "calendar_events/3": { id: "3", context_code: "course_section_9", effective_context_code: "course_5" },
+        "files/1": { id: "1", folder_id: 10 },
+        "files/2": { id: "2", folder_id: 20 },
+        "files/3": { id: "3", folder_id: 30 },
+        "folders/10": { context_type: "User", for_submissions: false },
+        "folders/20": { context_type: "User", for_submissions: true },
+        "folders/30": { context_type: "Course" },
+        "courses/5/discussion_topics/1": { author: { id: "1" }, assignment_id: null },
+        "courses/5/discussion_topics/2": { author: { id: "2" }, assignment_id: null },
+        "courses/5/discussion_topics/3": { author: { id: "1" }, is_announcement: true },
+    };
+    const event = { title: "Study" };
+    const message = { body: "Hi" };
+
+    it.each<[string, Record<string, unknown>, WriteLevel]>([
+        ["canvas_create_calendar_event", { ...event, context_code: "user_1" }, "personal"],
+        ["canvas_create_calendar_event", { ...event, context_code: "group_4" }, "coursework"],
+        ["canvas_create_calendar_event", { ...event, context_code: "course_5" }, "teaching"],
+        ["canvas_update_calendar_event", { ...event, event_id: "1" }, "personal"],
+        ["canvas_update_calendar_event", { ...event, event_id: "1", context_code: "course_5" }, "teaching"],
+        ["canvas_update_calendar_event", { ...event, event_id: "3", context_code: "user_1" }, "teaching"],
+        ["canvas_delete_calendar_event", { event_id: "2" }, "coursework"],
+        ["canvas_delete_calendar_event", { event_id: "3" }, "teaching"],
+        ["canvas_upload_file", { target: "user", filename: "a.txt", size: 1 }, "personal"],
+        ["canvas_upload_file", { target: "submission", course_id: "5", assignment_id: "6", filename: "a.txt", size: 1 }, "coursework"],
+        ["canvas_upload_file", { target: "course", course_id: "5", filename: "a.txt", size: 1 }, "teaching"],
+        ["canvas_delete_file", { file_id: "1" }, "personal"],
+        ["canvas_delete_file", { file_id: "2" }, "coursework"],
+        ["canvas_delete_file", { file_id: "3" }, "teaching"],
+        ["canvas_update_user_profile", { user_id: "1", bio: "x" }, "personal"],
+        ["canvas_update_user_profile", { user_id: "2", bio: "x" }, "teaching"],
+        ["canvas_delete_discussion_topic", { course_id: "5", topic_id: "1" }, "coursework"],
+        ["canvas_delete_discussion_topic", { course_id: "5", topic_id: "2" }, "teaching"],
+        ["canvas_delete_discussion_topic", { course_id: "5", topic_id: "3" }, "teaching"],
+        ["canvas_send_conversation", { ...message, recipients: ["7", "group_4", "course_5_teachers"] }, "coursework"],
+        ["canvas_send_conversation", { ...message, recipients: ["7", "course_5"] }, "teaching"],
+        ["canvas_reply_to_conversation", { ...message, conversation_id: "8" }, "coursework"],
+        ["canvas_send_bulk_messages", { ...message, recipients: ["section_9_students"] }, "teaching"],
+    ])("%s with %j changes Canvas only from the %s level", async (name, args, needed) => {
+        for (const writes of LEVELS) {
+            const sent: string[] = [];
+            const canvasFetch = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
+                const method = init?.method ?? "GET";
+                sent.push(method);
+                const body = method === "GET" ? canvasData[new URL(String(input)).pathname.replace("/api/v1/", "")] : { id: "1" };
+                return Response.json(body ?? {}, { status: body ? 200 : 404 });
+            });
+            const { client, handler } = await createModernClient(canvasFetch, { writes });
+            const result = await client.callTool({ name, arguments: args }).catch((error: unknown) => String(error));
+            await client.close();
+            await handler.close();
+
+            const allowed = LEVELS.indexOf(writes) >= LEVELS.indexOf(needed);
+            expect(sent.some((method) => method !== "GET"), writes).toBe(allowed);
+            if (!allowed) expect(JSON.stringify(result)).toMatch(new RegExp(`CANVAS_ENABLE_WRITES to ${needed}|not found`));
+            // every argument is fine at the top level, so it asks Canvas nothing first
+            if (writes === "teaching") expect(sent).toHaveLength(1);
+        }
     });
 });
 
@@ -251,6 +321,21 @@ describe("tool registry contract", () => {
         expect(manifest).toContain(`The other ${writeCount} change Canvas state`);
         const studentReads = lists("student").filter(isReadOnlyTool).length;
         expect(manifest).toContain(`lists ${studentReads} tools, or ${lists("student").length} with writes on`);
+        for (const [heading, matches] of [
+            ["Personal", (tool: ToolDef) => tool.writes === "personal"],
+            ["Coursework", (tool: ToolDef) => tool.writes === "coursework"],
+            ["Depends on the request", (tool: ToolDef) => typeof tool.writes === "object"],
+            ["Teaching", (tool: ToolDef) => tool.writes === "teaching"],
+        ] as const) {
+            const section = manifest.split(`### ${heading}\n`)[1]?.split("\n#")[0] ?? "";
+            expect([...section.matchAll(/`(canvas_\w+)`/g)].map((match) => match[1]).sort(), heading)
+                .toEqual(allTools.filter(matches).map((tool) => tool.name).sort());
+        }
+        const levels = ["personal", "coursework", "teaching"] as const;
+        const [student, teacher] = (["student", "teacher"] as const).map((mode) =>
+            levels.map((level) => lists(mode).filter((tool) => isAvailableTool(tool, level)).length));
+        expect(manifest).toContain(`lists ${student?.[0]} tools at \`personal\`, ${student?.[1]} at \`coursework\` and ${student?.[2]} at \`teaching\``);
+        expect(manifest).toContain(`In teacher mode it lists ${teacher?.[0]}, ${teacher?.[1]} and ${teacher?.[2]}.`);
         const olderNames = [...manifest.matchAll(/^\| `(canvas_\w+)` \| `(canvas_\w+)` \|$/gm)].map((row) => [row[1], row[2]]);
         expect(olderNames).toEqual(allTools.flatMap((tool) => (tool.replacedBy ? [[tool.name, tool.replacedBy]] : [])));
         const staffSection = manifest.split("### Teacher tools")[1]?.split("### ")[0] ?? "";
@@ -262,6 +347,10 @@ describe("tool registry contract", () => {
         expect(readme).toContain(`lists all ${allTools.length} tools`);
         expect(readme).toContain(`its ${readCount} read tools`);
         expect(readme).toContain(`register the ${writeCount} tools`);
+        for (const level of levels) {
+            const count = allTools.filter((tool) => tool.writes !== undefined && isAvailableTool(tool, level)).length;
+            expect(readme).toMatch(new RegExp(`^\\| \`${level}\` \\|.*\\| ${count} \\|$`, "m"));
+        }
         expect(readme).toContain(`lists the ${studentReads} a student can use`);
     });
 

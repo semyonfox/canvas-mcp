@@ -1,6 +1,14 @@
 import { z } from "zod";
 import { canvasId, canvasRecipient } from "./canvas-id.js";
-import { defineTools, jsonResult } from "./types.js";
+import { defineTools, jsonResult, type WriteRule } from "./types.js";
+
+// a recipient such as course_5 or section_7_students is a whole class, while course_5_teachers is its staff
+const WHOLE_CLASS = /^(course|section)_(?!\d+_(teachers|tas)$)/;
+
+const messageWrites: WriteRule<{ recipients?: string[] | undefined }> = {
+    from: "coursework",
+    level: ({ recipients = [] }) => recipients.some((code) => WHOLE_CLASS.test(code)) ? "teaching" : "coursework",
+};
 
 export const messageTools = defineTools(
     {
@@ -49,6 +57,7 @@ export const messageTools = defineTools(
     },
     {
         name: "canvas_mark_conversation_read",
+        writes: "personal",
         description:
             "Mark a conversation as read (or set another workflow_state). Safe self-state toggle only.",
         inputSchema: z.object({
@@ -66,6 +75,7 @@ export const messageTools = defineTools(
 
     {
         name: "canvas_send_conversation",
+        writes: messageWrites,
         description: "Send a new conversation (message) to one or more recipients.",
         inputSchema: z.object({
             recipients: z.array(canvasRecipient),
@@ -85,6 +95,7 @@ export const messageTools = defineTools(
     },
     {
         name: "canvas_reply_to_conversation",
+        writes: messageWrites,
         description: "Add a reply message to an existing conversation.",
         inputSchema: z.object({
             conversation_id: canvasId,
@@ -104,6 +115,7 @@ export const messageTools = defineTools(
     },
     {
         name: "canvas_send_bulk_messages",
+        writes: messageWrites,
         description: "Send a message to many recipients at once, each in their own private conversation, flagged as automated so it sets off no auto-replies. For an ordinary message use canvas_send_conversation.",
         inputSchema: z.object({
             recipients: z.array(canvasRecipient),
@@ -125,6 +137,7 @@ export const messageTools = defineTools(
     },
     {
         name: "canvas_delete_conversation",
+        writes: "personal",
         description: "Delete a conversation from your own inbox. Other participants keep their copy.",
         inputSchema: z.object({
             conversation_id: canvasId,

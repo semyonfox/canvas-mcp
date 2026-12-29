@@ -8,6 +8,7 @@ import { hasUploadSource, readUploadSource, uploadSourceFields } from "./upload-
 export const submitTools = defineTools(
     {
         name: "canvas_submit_assignment",
+        writes: "coursework",
         description:
             "Submit the authenticated student's work for an assignment. online_text_entry takes body, online_url takes url. " +
             "online_upload takes file_ids from earlier uploads (canvas_upload_file target=submission), one file to upload in " +
@@ -124,6 +125,7 @@ export const submitTools = defineTools(
     },
     {
         name: "canvas_post_submission_comment",
+        writes: "coursework",
         description:
             "Comment on a submission, optionally with files. user_id defaults to self, so a student can comment on their " +
             "own submission; other user_ids need grading permission. Attach files with file_ids (from canvas_upload_file " +

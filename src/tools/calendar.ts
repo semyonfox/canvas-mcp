@@ -1,4 +1,6 @@
 import { z } from "zod";
+import type { CanvasClient } from "../canvas/client.js";
+import { strictest, type WriteLevel } from "../write-levels.js";
 import { canvasDate, canvasDateTime, canvasInstant, DAY_MS } from "./canvas-date.js";
 import { canvasId } from "./canvas-id.js";
 import { defineTools, jsonResult } from "./types.js";
@@ -21,6 +23,30 @@ const dateRange = {
     start_date: canvasDateTime.optional(),
     end_date: canvasDateTime.optional(),
 };
+
+function calendarLevel(contextCode: string): WriteLevel {
+    if (/^user_\d+$/.test(contextCode)) return "personal";
+    return /^group_\d+$/.test(contextCode) ? "coursework" : "teaching";
+}
+
+const eventCalendars = z.looseObject({
+    context_code: z.string(),
+    // a section's event names its course here
+    effective_context_code: z.string().nullish(),
+    all_context_codes: z.string().nullish(),
+});
+
+// an event ID says nothing about whose calendar it is on, so look, and count the one it would move to
+async function eventLevel(
+    { event_id, context_code }: { event_id: string; context_code?: string | undefined },
+    canvas: CanvasClient,
+): Promise<WriteLevel> {
+    const event = eventCalendars.safeParse(await canvas.get(`/api/v1/calendar_events/${event_id}`));
+    if (!event.success) return "teaching";
+    const { context_code: current, effective_context_code: effective, all_context_codes: all } = event.data;
+    const codes = [current, effective, context_code, ...(all ?? "").split(",")].filter((code): code is string => Boolean(code));
+    return strictest(codes.map(calendarLevel));
+}
 
 export const calendarTools = defineTools(
     {
@@ -123,6 +149,7 @@ export const calendarTools = defineTools(
 
     {
         name: "canvas_create_calendar_event",
+        writes: { from: "personal", level: ({ context_code }) => calendarLevel(context_code) },
         description: "Create a calendar event. context_code user_<id> is your own calendar. A course_<id> calendar requires educator permissions.",
         inputSchema: z.object({
             context_code: z.string(),
@@ -150,6 +177,7 @@ export const calendarTools = defineTools(
     },
     {
         name: "canvas_update_calendar_event",
+        writes: { from: "personal", level: eventLevel },
         description:
             "Update a calendar event. For a recurring event, which controls whether one occurrence, all occurrences, or this and following occurrences are changed. Course calendars require educator permissions.",
         inputSchema: z.object({
@@ -167,6 +195,7 @@ export const calendarTools = defineTools(
     },
     {
         name: "canvas_delete_calendar_event",
+        writes: { from: "personal", level: eventLevel },
         description:
             "Delete a calendar event. For a recurring event, which controls whether one occurrence, all occurrences, or this and following occurrences are deleted. Course calendars require educator permissions.",
         inputSchema: z.object({
@@ -187,6 +216,7 @@ export const calendarTools = defineTools(
     },
     {
         name: "canvas_create_planner_note",
+        writes: "personal",
         description: "Create a planner note on the authenticated user's own planner.",
         inputSchema: z.object({
             title: z.string(),
@@ -206,6 +236,7 @@ export const calendarTools = defineTools(
     },
     {
         name: "canvas_update_planner_note",
+        writes: "personal",
         description: "Update one of the authenticated user's planner notes.",
         inputSchema: z.object({
             note_id: canvasId,
@@ -221,6 +252,7 @@ export const calendarTools = defineTools(
     },
     {
         name: "canvas_delete_planner_note",
+        writes: "personal",
         description: "Delete one of the authenticated user's planner notes.",
         inputSchema: z.object({
             note_id: canvasId,
@@ -232,6 +264,7 @@ export const calendarTools = defineTools(
     },
     {
         name: "canvas_mark_planner_item_complete",
+        writes: "personal",
         description:
             "Mark or unmark an item complete on the authenticated user's planner. override_id is planner_override.id from canvas_list_planner_items. Items with no override yet cannot be marked with this tool.",
         inputSchema: z.object({

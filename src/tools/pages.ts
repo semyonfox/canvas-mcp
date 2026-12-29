@@ -128,6 +128,7 @@ export const pageTools = defineTools(
 
     {
         name: "canvas_create_page",
+        writes: "teaching",
         description: "Create a new page in a course. Students can when the course lets them edit pages.",
         inputSchema: z.object({
             course_id: canvasId,
@@ -151,6 +152,7 @@ export const pageTools = defineTools(
     },
     {
         name: "canvas_update_page",
+        writes: "teaching",
         description:
             "Update a page by URL slug or page_id:<id>. Canvas creates a new page when the slug matches none, so check the returned url. Students can when the course or the page lets them edit it.",
         inputSchema: z.object({
@@ -176,6 +178,7 @@ export const pageTools = defineTools(
     },
     {
         name: "canvas_delete_page",
+        writes: "teaching",
         staff: true,
         description: "Delete a page by URL slug or page_id:<id>. Requires educator permissions.",
         inputSchema: z.object({
@@ -191,6 +194,7 @@ export const pageTools = defineTools(
     },
     {
         name: "canvas_revert_page_revision",
+        writes: "teaching",
         description: "Revert a page to a specific revision. Needs permission to edit the page.",
         inputSchema: z.object({
             course_id: canvasId,

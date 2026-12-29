@@ -2,9 +2,11 @@ import { isSpecType, McpServer, type Tool, type ToolAnnotations } from "@modelco
 import { z } from "zod";
 import type { CanvasClient } from "./canvas/client.js";
 import type { CanvasMode } from "./config.js";
+import { type AccessSettings, levelRefusal, serverInstructions } from "./instructions.js";
 import { redactSecrets } from "./redact.js";
 import { allTools } from "./tools/index.js";
-import type { ToolDef, ToolResult } from "./tools/types.js";
+import { textResult, type ToolDef, type ToolResult, type TypedTool } from "./tools/types.js";
+import { allowsWrites, type WriteSetting } from "./write-levels.js";
 
 export const SERVER_NAME = "canvas-mcp";
 export const SERVER_VERSION = "0.5.0";
@@ -13,12 +15,17 @@ type CanvasClientProvider = () => CanvasClient;
 
 const JSON_VALUE_SCHEMA = z.unknown();
 
-const READ_ONLY_PREFIXES = ["canvas_get_", "canvas_list_"];
 const DESTRUCTIVE_NAME = /^canvas_(bulk_)?(delete|revert)_/;
 
-// the default server registers these prefixes only, so their handlers must never write to Canvas
-export function isReadOnlyTool(tool: Pick<ToolDef, "name">): boolean {
-    return READ_ONLY_PREFIXES.some((prefix) => tool.name.startsWith(prefix));
+/** a tool that declares no write level. Only canvas_get_* and canvas_list_* names may leave it out */
+export function isReadOnlyTool(tool: Pick<ToolDef, "writes">): boolean {
+    return tool.writes === undefined;
+}
+
+/** whether a tool is registered at one write setting, though some of its arguments may still need more */
+export function isAvailableTool(tool: Pick<ToolDef, "writes">, writes: WriteSetting): boolean {
+    if (tool.writes === undefined) return true;
+    return allowsWrites(writes, typeof tool.writes === "string" ? tool.writes : tool.writes.from);
 }
 
 function humaniseToolName(name: string): string {
@@ -29,7 +36,7 @@ function humaniseToolName(name: string): string {
         .join(" ")}`;
 }
 
-function defaultAnnotations(tool: Pick<ToolDef, "name" | "annotations">): ToolAnnotations {
+function defaultAnnotations(tool: Pick<ToolDef, "name" | "writes" | "annotations">): ToolAnnotations {
     const readOnly = isReadOnlyTool(tool);
     // only reads can declare destructiveHint false. An omitted hint preserves confirmation for writes
     const destructiveHint = readOnly
@@ -48,7 +55,7 @@ function defaultAnnotations(tool: Pick<ToolDef, "name" | "annotations">): ToolAn
     };
 }
 
-function toolMetadata(tool: Pick<ToolDef, "name" | "title" | "description" | "annotations">) {
+function toolMetadata(tool: Pick<ToolDef, "name" | "writes" | "title" | "description" | "annotations">) {
     return {
         title: tool.title ?? humaniseToolName(tool.name),
         description: tool.description,
@@ -87,12 +94,21 @@ function errorResult(error: unknown) {
     };
 }
 
-export interface CanvasMcpServerOptions {
+export interface CanvasMcpServerOptions extends Partial<AccessSettings> {
     uploadRoots?: readonly string[];
-    enableWrites?: boolean;
-    mode?: CanvasMode;
-    /** where this server's users change the mode, so the instructions can tell them */
-    modeSetting?: "environment" | "address";
+}
+
+// at the teaching level every argument is allowed, so nothing extra is read from Canvas
+async function refusal<Args>(
+    { writes: rule }: TypedTool<Args>,
+    args: Args,
+    canvas: CanvasClient,
+    access: AccessSettings,
+): Promise<ToolResult | undefined> {
+    if (typeof rule !== "object" || access.writes === "teaching") return undefined;
+    const needed = await rule.level(args, canvas);
+    if (allowsWrites(access.writes, needed)) return undefined;
+    return { ...textResult(levelRefusal(needed, access)), isError: true };
 }
 
 /** what clients see in tools/list. Every other registered tool still answers when called by name */
@@ -100,30 +116,22 @@ export function isListedTool(tool: ToolDef, mode: CanvasMode = "student"): boole
     return tool.replacedBy === undefined && (tool.staff !== true || mode === "teacher");
 }
 
-const READ_ONLY_INSTRUCTIONS =
-    "Use Canvas tools to read Canvas LMS data. Canvas identifiers are strings to preserve 64-bit IDs. This server is read-only: tools that change Canvas are not registered unless the user sets CANVAS_ENABLE_WRITES=true.";
-const READ_WRITE_INSTRUCTIONS =
-    "Use Canvas tools to inspect or change Canvas LMS data. Canvas identifiers are strings to preserve 64-bit IDs. Mutating tools may affect live coursework, so confirm with the user before calling one.";
-
-function modeInstructions(mode: CanvasMode, setting: "environment" | "address"): string {
-    const switchTo = (other: CanvasMode) => setting === "address"
-        ? `end this server's address with ?mode=${other} in their MCP settings and reconnect. That changes only their own connection`
-        : `set CANVAS_MODE=${other} where this server is configured and restart it`;
-    return mode === "teacher"
-        ? ` This server is in teacher mode, which lists the student, teaching and admin tools. Canvas still decides what this account may do. For the shorter student list, the user can ${switchTo("student")}.`
-        : ` This server is in student mode. It also has tools for teaching and administering courses, which are not listed. If the user needs them, tell them to ${switchTo("teacher")}. Every student tool stays, and Canvas still decides what their account may do.`;
-}
-
 export function createCanvasMcpServer(
     getCanvasClient: CanvasClientProvider,
     options: CanvasMcpServerOptions = {},
 ): McpServer {
+    const writes = options.writes ?? "off";
+    const access: AccessSettings = {
+        mode: options.mode ?? "student",
+        writes,
+        writesLimit: options.writesLimit ?? writes,
+        settings: options.settings ?? "environment",
+    };
     const server = new McpServer(
         { name: SERVER_NAME, version: SERVER_VERSION },
         {
             capabilities: { tools: {} },
-            instructions: (options.enableWrites ? READ_WRITE_INSTRUCTIONS : READ_ONLY_INSTRUCTIONS)
-                + modeInstructions(options.mode ?? "student", options.modeSetting ?? "environment"),
+            instructions: serverInstructions(access),
             // private, because each caller picks a mode and a shared cache would hand one person's list to another
             cacheHints: {
                 "server/discover": { ttlMs: 300_000, cacheScope: "private" },
@@ -132,15 +140,18 @@ export function createCanvasMcpServer(
         },
     );
 
-    const tools = options.enableWrites ? allTools : allTools.filter(isReadOnlyTool);
+    const tools = allTools.filter((tool) => isAvailableTool(tool, writes));
     for (const { withTypes } of tools) {
         withTypes((tool) => server.registerTool(
             tool.name,
             { ...toolMetadata(tool), inputSchema: tool.inputSchema, outputSchema: JSON_VALUE_SCHEMA },
             async (args) => {
                 try {
+                    const canvas = getCanvasClient();
+                    const refused = await refusal(tool, args, canvas, access);
+                    if (refused) return asMcpResult(refused);
                     const result = await tool.handler(args, {
-                        canvas: getCanvasClient(),
+                        canvas,
                         uploadRoots: options.uploadRoots ?? [],
                     });
                     return asMcpResult(result);
@@ -152,7 +163,7 @@ export function createCanvasMcpServer(
     }
 
     // McpServer can only hide a tool by refusing calls to it too, so the list is built here
-    const listed = tools.filter((tool) => isListedTool(tool, options.mode));
+    const listed = tools.filter((tool) => isListedTool(tool, access.mode));
     server.server.setRequestHandler("tools/list", () => ({ tools: listed.map(toolDefinition) }));
     return server;
 }

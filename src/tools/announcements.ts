@@ -96,6 +96,7 @@ export const announcementTools = defineTools(
 
     {
         name: "canvas_create_announcement",
+        writes: "teaching",
         staff: true,
         description: "Create an announcement in a course. Requires educator permissions.",
         inputSchema: z.object({
@@ -119,6 +120,7 @@ export const announcementTools = defineTools(
     },
     {
         name: "canvas_delete_announcement",
+        writes: "teaching",
         replacedBy: "canvas_delete_discussion_topic",
         staff: true,
         description: "Delete an announcement from a course. Requires educator permissions.",
@@ -135,6 +137,7 @@ export const announcementTools = defineTools(
     },
     {
         name: "canvas_bulk_delete_announcements",
+        writes: "teaching",
         staff: true,
         description:
             "Delete multiple announcements from a course serially to respect Canvas rate limits. Requires educator permissions.",

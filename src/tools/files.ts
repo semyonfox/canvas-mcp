@@ -1,13 +1,35 @@
 import { z } from "zod";
+import type { CanvasClient } from "../canvas/client.js";
 import { CanvasError } from "../canvas/errors.js";
-import { canvasId } from "./canvas-id.js";
+import type { WriteLevel } from "../write-levels.js";
+import { canvasId, idString } from "./canvas-id.js";
 import { fileTextTools } from "./file-text.js";
 import { filterRows, findFiles } from "./hidden-tab.js";
 import { defineTools, jsonErrorResult, jsonResult } from "./types.js";
 import { hasUploadSource, readUploadSource, uploadSourceFields } from "./upload-source.js";
 
+const UPLOAD_LEVELS = {
+    user: "personal",
+    course: "teaching",
+    submission: "coursework",
+    submission_comment: "coursework",
+} as const;
+
+// a file does not say whose it is, but its folder does
+async function deleteFileLevel({ file_id }: { file_id: string }, canvas: CanvasClient): Promise<WriteLevel> {
+    const file = z.looseObject({ folder_id: idString }).safeParse(await canvas.get(`/api/v1/files/${file_id}`));
+    if (!file.success) return "teaching";
+    const folder = z.looseObject({
+        context_type: z.enum(["User", "Group"]),
+        for_submissions: z.boolean().nullish(),
+    }).safeParse(await canvas.get(`/api/v1/folders/${file.data.folder_id}`));
+    if (!folder.success) return "teaching";
+    // handed-in files sit in the student's own folders
+    return folder.data.context_type === "User" && folder.data.for_submissions !== true ? "personal" : "coursework";
+}
+
 function uploadInitPath(
-    target: "user" | "course" | "submission" | "submission_comment",
+    target: keyof typeof UPLOAD_LEVELS,
     courseId: string | undefined,
     assignmentId: string | undefined,
 ): string {
@@ -118,6 +140,7 @@ const fileAndFolderTools = defineTools(
     },
     {
         name: "canvas_upload_file",
+        writes: { from: "personal", level: ({ target }) => UPLOAD_LEVELS[target] },
         description:
             "Upload a file to Canvas. target=user puts it in the authenticated user's files, target=course in course files " +
             "(needs file-management permission), target=submission stages it for an assignment and returns a file id for " +
@@ -179,6 +202,7 @@ const fileAndFolderTools = defineTools(
 
     {
         name: "canvas_delete_file",
+        writes: { from: "personal", level: deleteFileLevel },
         description: "Delete a file by ID: one of your own, or a course file if you have file-management permission.",
         inputSchema: z.object({
             file_id: canvasId,

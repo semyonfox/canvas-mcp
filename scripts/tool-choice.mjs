@@ -14,7 +14,7 @@ const requests = JSON.parse(readFileSync(new URL("./tool-choice/requests.json", 
 async function listTools() {
     const handler = createMcpHandler(() => createCanvasMcpServer(() => {
         throw new Error("listing never calls Canvas");
-    }, { enableWrites: flag("--writes") }));
+    }, { writes: flag("--writes") ? "teaching" : "off" }));
     const client = new Client({ name: "tool-choice", version: "1.0.0" });
     await client.connect(new StreamableHTTPClientTransport(new URL("http://mcp.test/mcp"), {
         fetch: (input, init) => handler.fetch(new Request(input, init)),
