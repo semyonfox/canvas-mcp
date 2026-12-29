@@ -117,10 +117,11 @@
                     </div>
                     <pre id="request" tabindex="0" aria-label="Tool call parameters"></pre>
                     <div class="code-heading">
-                        <h4><code>structuredContent</code></h4>
+                        <h4>Result</h4>
                         <button class="copy" data-copy="response">Copy result</button>
                     </div>
-                    <pre id="response" tabindex="0" aria-label="Structured result"></pre>
+                    <pre id="response" tabindex="0" aria-label="Tool result"></pre>
+                    <p class="trimmed">Trimmed to the main fields. Results from Canvas carry more, such as links.</p>
                 </div>
             </div>
             <div class="fallback">
@@ -139,15 +140,14 @@
                 <li class="ask">
                     <h3>You ask</h3>
                     <p class="why">Type it the way you’d say it.</p>
-                    <p class="bubble">what do i <span data-from="todo">still have to hand in</span> <span data-from="days">this week</span>?</p>
+                    <p class="bubble">what do i <span data-from="tool">still have to hand in</span> over <span data-from="days">the next 7 days</span>? keep it short</p>
                 </li>
                 <li class="call">
                     <h3>Your assistant asks Canvas MCP</h3>
-                    <p class="why">It picks a tool and fills in the details. “Still have to hand in” becomes <code>todo</code> and “this week” becomes <code>7</code> days.</p>
+                    <p class="why">It picks the tool that lists unfinished work, and “the next 7 days” becomes <code>7</code>.</p>
                     <pre class="panel"><code>{
-  "name": "<b>canvas_list_my_coursework</b>",
-  "arguments": { "status": "<b data-to="todo">todo</b>",
-    "days_ahead": <b data-to="days">7</b> }
+  "name": "<b data-to="tool">canvas_list_my_coursework</b>",
+  "arguments": { "days_ahead": <b data-to="days">7</b> }
 }</code></pre>
                 </li>
                 <li class="data">
@@ -193,16 +193,18 @@
                 </li>
                 <li class="reply">
                     <h3>It answers you</h3>
-                    <p class="why">The same list, in plain words.</p>
+                    <p class="why">The same three items, in plain words.</p>
                     <div class="panel">
-                        <p class="open">You have three things left to hand in.</p>
-                        <p class="item">Your <mark class="botany" data-to="name1">field trip consent form</mark> for Field Botany is <b>missing</b>. It was due on <b data-to="when1">Tuesday 6 October</b>.</p>
-                        <p class="item">The <mark class="design" data-to="name2">print studio induction</mark> for Graphic Design is due <b data-to="when2">tomorrow at 16:00</b>.</p>
-                        <p class="item">The <mark class="astro" data-to="name3">observatory sign-up</mark> for Astronomy is due <b data-to="when3">on Friday at 18:30</b>.</p>
+                        <p class="open">You have two things due in the next 7 days, plus one overdue:</p>
+                        <ul>
+                            <li class="item"><b><mark class="design" data-to="name2">Print studio induction</mark></b> (Graphic Design): tomorrow, <span data-to="when2">Tue 20 Oct</span>, 16:00</li>
+                            <li class="item"><b><mark class="astro" data-to="name3">Observatory sign-up</mark></b> (Astronomy): <span data-to="when3">Fri 23 Oct</span>, 18:30</li>
+                            <li class="item"><b>Overdue: <mark class="botany" data-to="name1">Field trip consent form</mark></b> (Field Botany): was due <span data-to="when1">Tue 6 Oct</span>, 15:00, and Canvas marks it as missing</li>
+                        </ul>
                     </div>
                 </li>
             </ol>
-            <p class="flow-note">These are the demo’s made-up courses on Monday 19 October 2026. Real results carry a few more fields, left out here to keep it short.</p>
+            <p class="flow-note">The question, request and reply are from a real run of Canvas MCP 0.5.0 with Claude Opus 5.6, using the demo’s made-up courses and a date of Monday 19 October 2026. The JSON is trimmed. The full result also has a date range, counts and more fields for each item.</p>
         </section>
         <footer>
             <p>Canvas MCP is a community project. It’s unaffiliated with Instructure or any university.</p>

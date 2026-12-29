@@ -54,7 +54,7 @@
 .call b[data-to] { border-bottom: 2px solid var(--green) }
 
 /* steps 3 to 5 share rows, so one assignment reads straight across */
-.data, .read, .reply, .steps .panel:not(pre) { display: grid; grid-template-rows: subgrid }
+.data, .read, .reply, .data .panel, .read .panel { display: grid; grid-template-rows: subgrid }
 .data, .read, .reply { grid-row: 2 / span 7 }
 .steps .panel:not(pre) {
     grid-row: 3 / span 5;
@@ -64,13 +64,13 @@
 }
 .steps .data .panel { background: var(--soft) }
 .steps .read .panel { background: var(--paper) }
-.steps .reply .panel { background: var(--active); border-color: transparent; border-radius: 1.1rem 1.1rem 1.1rem .3rem }
+.steps .reply .panel { background: var(--active); border-color: transparent; border-radius: 1.1rem 1.1rem 1.1rem .3rem; padding: .9rem 1.1rem }
 .data pre { background: none; border: 0; padding: .35rem 0; border-radius: 0; overflow: visible }
 .item { position: relative }
 .read .item:nth-child(1) { grid-row: 2 }
 .read .item:nth-child(2) { grid-row: 3 }
 .read .item:nth-child(3) { grid-row: 4 }
-.read .item::before, .reply .item::before {
+.read .item::before {
     content: "";
     position: absolute;
     top: calc(50% - .3rem);
@@ -88,8 +88,8 @@
 .read .subject { width: 2.4rem; height: 2.4rem }
 .read .subject svg { width: 1.55rem; height: 1.55rem }
 .read time { text-align: right; flex-shrink: 0; font-variant-numeric: tabular-nums }
-.reply .item { align-self: center }
-.reply .open { align-self: center }
+.reply ul { list-style: disc; padding-left: 1.1rem }
+.reply .item { margin-top: .75rem }
 .flow-note { color: var(--muted); font-size: .84375rem; margin-top: 1rem }
 .ghost { position: absolute; margin: 0; white-space: nowrap; pointer-events: none; z-index: 2; border-radius: .25rem }
 @media (max-width: 72rem) {
@@ -100,9 +100,7 @@
     .bubble { margin-left: auto }
     .read .item { padding-block: .65rem }
     .read .item + .item { border-top: 1px solid var(--faint) }
-    .read .item::before, .reply .item::before { display: none }
-    .steps .reply .panel { padding: .9rem 1.1rem }
-    .reply .item { margin-top: .6rem }
+    .read .item::before { display: none }
 }
 @media (max-width: 43rem) {
     .steps pre { font-size: .78125rem }

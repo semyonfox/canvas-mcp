@@ -57,9 +57,9 @@ const examples = (() => {
         const items = titles.map((title, index) => ({
             id: id + (index + 1),
             module_id: id,
+            position: index + 1,
             title,
             type: "Page",
-            position: index + 1,
         }));
         return { id, name, items_count: items.length, items };
     }

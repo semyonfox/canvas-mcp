@@ -193,6 +193,7 @@ pre {
     tab-size: 2;
 }
 #response { max-height: 23rem }
+.trimmed { color: var(--muted); font-size: .875rem; margin-top: .75rem }
 @media (hover: hover) and (pointer: fine) {
     #prompts button[aria-pressed="false"]:hover { background-color: var(--faint) }
     .views button:hover { color: var(--green) }

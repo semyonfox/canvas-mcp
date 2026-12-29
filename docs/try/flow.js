@@ -76,7 +76,7 @@
         ], 400 + words.length * 90);
 
         add(call, call.panel.firstElementChild, rise, 0);
-        send(call, "todo", 350);
+        send(call, "tool", 350);
         send(call, "days", 800);
 
         for (const bracket of find(".data .open, .data .close")) add(data, bracket, appear, 100);
@@ -95,8 +95,7 @@
         find(".reply .item").forEach((item, index) => {
             const delay = 700 + index * 850;
             add(reply, item, appear, delay + 200);
-            send(reply, "name" + (index + 1), delay);
-            send(reply, "when" + (index + 1), delay + 150);
+            item.querySelectorAll("[data-to]").forEach((value, order) => send(reply, value.dataset.to, delay + order * 150));
         });
         return steps;
     }
