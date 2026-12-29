@@ -46,6 +46,7 @@
                 </button>
             </nav>
         </header>
+        <img class="campus" src="campus.svg" width="1600" height="600" alt="">
         <div class="intro frame">
             <h1>Ask Canvas<br>what’s due</h1>
             <p>Let Claude or Codex check your Canvas deadlines, courses and modules. Canvas MCP runs locally and is read-only by default.</p>
@@ -53,17 +54,6 @@
                 <a class="primary" href="#demo">Try the demo <svg aria-hidden="true"><use href="#arrow"/></svg></a>
                 <button id="setup" class="secondary" hidden><svg aria-hidden="true"><use href="#terminal"/></svg> Set up locally</button>
             </div>
-            <figure class="chat">
-                <blockquote>What do I still need to hand in? Keep it to a short list.</blockquote>
-                <p><code>canvas_list_my_coursework</code></p>
-                <p>Three things are outstanding on Canvas:</p>
-                <ul>
-                    <li>Technical Writing: Reading reflection 2 (5 pts). It's overdue: it was due 20 Oct. Check whether the course still accepts late work.</li>
-                    <li>Databases: Lab 5, Indexes (10 pts), due Wed 28 Oct, 23:59.</li>
-                    <li>Computer Networks: Week 7 quiz (5 pts), due Fri 30 Oct, 17:00.</li>
-                </ul>
-                <figcaption>Claude Code using Canvas MCP on made-up courses</figcaption>
-            </figure>
         </div>
     </div>
 
@@ -141,6 +131,21 @@
                 <p>In this fictional week, the print studio induction is due on 20 October and the observatory sign-up on 23 October. The field trip form is missing.</p>
                 <p>Open the complete local folder with JavaScript enabled to change the example or inspect the JSON.</p>
             </div>
+        </section>
+        <section class="chat" aria-labelledby="chat-title">
+            <div>
+                <h2 id="chat-title">Then ask in your own words</h2>
+                <p>The demo shows what the tool returns. Your assistant reads that and writes the answer. This one is from Claude Code, using made-up courses.</p>
+            </div>
+            <figure>
+                <blockquote>What do I still need to hand in? Keep it to a short list.</blockquote>
+                <p>Three things are outstanding on Canvas:</p>
+                <ul>
+                    <li>Technical Writing: Reading reflection 2 (5 pts). It's overdue: it was due 20 Oct. Check whether the course still accepts late work.</li>
+                    <li>Databases: Lab 5, Indexes (10 pts), due Wed 28 Oct, 23:59.</li>
+                    <li>Computer Networks: Week 7 quiz (5 pts), due Fri 30 Oct, 17:00.</li>
+                </ul>
+            </figure>
         </section>
         <footer>
             <p>Canvas MCP is a community project. It’s unaffiliated with Instructure or any university.</p>
