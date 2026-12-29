@@ -1,54 +1,20 @@
-import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
-import { createMcpHandler } from "@modelcontextprotocol/server";
+import type { Client } from "@modelcontextprotocol/client";
 import { readdirSync, readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { CanvasClient } from "../src/canvas/client.js";
+import type { CanvasClient } from "../src/canvas/client.js";
 import type { CanvasMode } from "../src/config.js";
 import {
-    createCanvasMcpServer,
     isAvailableTool,
     isListedTool,
     isReadOnlyTool,
     SERVER_NAME,
     SERVER_VERSION,
-    type CanvasMcpServerOptions,
 } from "../src/server.js";
 import { allTools } from "../src/tools/index.js";
 import type { ToolDef } from "../src/tools/types.js";
 import type { WriteLevel } from "../src/write-levels.js";
-
-interface CapturedRequest {
-    headers: Headers;
-    body: string;
-}
-
-async function createModernClient(canvasFetch = vi.fn(), options: CanvasMcpServerOptions = {}) {
-    const canvas = new CanvasClient({
-        domain: "canvas.example.test",
-        token: "test-token",
-        fetch: canvasFetch,
-    });
-    const handler = createMcpHandler(() => createCanvasMcpServer(() => canvas, options), {
-        legacy: "stateless",
-        responseMode: "auto",
-    });
-    const requests: CapturedRequest[] = [];
-    const transport = new StreamableHTTPClientTransport(new URL("http://mcp.example.test/mcp"), {
-        fetch: async (input, init) => {
-            const request = new Request(input, init);
-            requests.push({ headers: new Headers(request.headers), body: await request.clone().text() });
-            return handler.fetch(request);
-        },
-    });
-    const client = new Client(
-        { name: "canvas-mcp-integration-test", version: "1.0.0" },
-        { versionNegotiation: { mode: { pin: "2026-07-28" } } },
-    );
-
-    await client.connect(transport);
-    return { canvasFetch, client, handler, requests };
-}
+import { createModernClient } from "./fixtures/mcp-client.js";
 
 describe("Canvas MCP v2 server", () => {
     const closeables: Array<{ client: Client; handler: { close(): Promise<void> } }> = [];

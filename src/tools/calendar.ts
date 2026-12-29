@@ -150,6 +150,7 @@ export const calendarTools = defineTools(
     {
         name: "canvas_create_calendar_event",
         writes: { from: "personal", level: ({ context_code }) => calendarLevel(context_code) },
+        checkWith: "canvas_list_calendar_events",
         description: "Create a calendar event. context_code user_<id> is your own calendar. A course_<id> calendar requires educator permissions.",
         inputSchema: z.object({
             context_code: z.string(),
@@ -178,6 +179,7 @@ export const calendarTools = defineTools(
     {
         name: "canvas_update_calendar_event",
         writes: { from: "personal", level: eventLevel },
+        checkWith: "canvas_list_calendar_events",
         description:
             "Update a calendar event. For a recurring event, which controls whether one occurrence, all occurrences, or this and following occurrences are changed. Course calendars require educator permissions.",
         inputSchema: z.object({
@@ -196,6 +198,7 @@ export const calendarTools = defineTools(
     {
         name: "canvas_delete_calendar_event",
         writes: { from: "personal", level: eventLevel },
+        checkWith: "canvas_list_calendar_events",
         description:
             "Delete a calendar event. For a recurring event, which controls whether one occurrence, all occurrences, or this and following occurrences are deleted. Course calendars require educator permissions.",
         inputSchema: z.object({
@@ -217,6 +220,7 @@ export const calendarTools = defineTools(
     {
         name: "canvas_create_planner_note",
         writes: "personal",
+        checkWith: "canvas_list_planner_items",
         description: "Create a planner note on the authenticated user's own planner.",
         inputSchema: z.object({
             title: z.string(),
@@ -237,6 +241,7 @@ export const calendarTools = defineTools(
     {
         name: "canvas_update_planner_note",
         writes: "personal",
+        checkWith: "canvas_list_planner_items",
         description: "Update one of the authenticated user's planner notes.",
         inputSchema: z.object({
             note_id: canvasId,
@@ -253,6 +258,7 @@ export const calendarTools = defineTools(
     {
         name: "canvas_delete_planner_note",
         writes: "personal",
+        checkWith: "canvas_list_planner_items",
         description: "Delete one of the authenticated user's planner notes.",
         inputSchema: z.object({
             note_id: canvasId,
@@ -265,6 +271,7 @@ export const calendarTools = defineTools(
     {
         name: "canvas_mark_planner_item_complete",
         writes: "personal",
+        checkWith: "canvas_list_planner_items",
         description:
             "Mark or unmark an item complete on the authenticated user's planner. override_id is planner_override.id from canvas_list_planner_items. Items with no override yet cannot be marked with this tool.",
         inputSchema: z.object({

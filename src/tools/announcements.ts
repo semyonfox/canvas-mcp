@@ -1,9 +1,11 @@
 import { z } from "zod";
 import type { CanvasClient } from "../canvas/client.js";
-import { redactSecrets } from "../redact.js";
+import { failureText } from "../canvas/errors.js";
 import { canvasDateTime } from "./canvas-date.js";
 import { canvasId } from "./canvas-id.js";
 import { defineTools, jsonErrorResult, jsonResult } from "./types.js";
+
+const ANNOUNCEMENTS = "canvas_list_discussion_topics with only_announcements=true";
 
 async function activeCourseCodes(canvas: CanvasClient): Promise<string[]> {
     const courses = await canvas.collectPaginated<{ id: string | number }>("/api/v1/courses", {
@@ -97,6 +99,7 @@ export const announcementTools = defineTools(
     {
         name: "canvas_create_announcement",
         writes: "teaching",
+        checkWith: ANNOUNCEMENTS,
         staff: true,
         description: "Create an announcement in a course. Requires educator permissions.",
         inputSchema: z.object({
@@ -121,6 +124,7 @@ export const announcementTools = defineTools(
     {
         name: "canvas_delete_announcement",
         writes: "teaching",
+        checkWith: ANNOUNCEMENTS,
         replacedBy: "canvas_delete_discussion_topic",
         staff: true,
         description: "Delete an announcement from a course. Requires educator permissions.",
@@ -138,6 +142,7 @@ export const announcementTools = defineTools(
     {
         name: "canvas_bulk_delete_announcements",
         writes: "teaching",
+        checkWith: ANNOUNCEMENTS,
         staff: true,
         description:
             "Delete multiple announcements from a course serially to respect Canvas rate limits. Requires educator permissions.",
@@ -153,7 +158,7 @@ export const announcementTools = defineTools(
                     await canvas.delete(`/api/v1/courses/${args.course_id}/discussion_topics/${id}`);
                     deleted.push(id);
                 } catch (error) {
-                    failed.push({ id, error: redactSecrets(error instanceof Error ? error.message : String(error)) });
+                    failed.push({ id, error: failureText(error, ANNOUNCEMENTS) });
                 }
             }
             return failed.length > 0 ? jsonErrorResult({ deleted, failed }) : jsonResult({ deleted, failed });

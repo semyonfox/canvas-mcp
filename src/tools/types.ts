@@ -27,10 +27,17 @@ export interface WriteRule<Args> {
     level: (args: Args, canvas: CanvasClient) => WriteLevel | Promise<WriteLevel>;
 }
 
+type ReadToolName = `canvas_get_${string}` | `canvas_list_${string}`;
+
 // a tool named anything but get or list does not compile until it says which level it needs
 type ToolAccess<Args> =
-    | { name: `canvas_get_${string}` | `canvas_list_${string}`; writes?: never }
-    | { name: string; writes: WriteLevel | WriteRule<Args> };
+    | { name: ReadToolName; writes?: never; checkWith?: never }
+    | {
+        name: string;
+        writes: WriteLevel | WriteRule<Args>;
+        /** the read tool that shows whether a write went through, with any arguments worth naming. Left out when none can */
+        checkWith?: ReadToolName;
+    };
 
 /** a tool whose handler takes exactly what its own schema produces */
 export type TypedTool<Args> = ToolMetadata & ToolAccess<Args> & {
@@ -42,6 +49,7 @@ export type TypedTool<Args> = ToolMetadata & ToolAccess<Args> & {
 export interface ToolDef extends ToolMetadata {
     name: string;
     writes?: WriteLevel | WriteRule<never>;
+    checkWith?: ReadToolName;
     inputSchema: z.ZodType;
     /** takes never because the argument type is hidden here, so go through withTypes to call it */
     handler: (args: never, ctx: ToolContext) => Promise<ToolResult>;

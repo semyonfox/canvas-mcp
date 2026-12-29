@@ -45,6 +45,7 @@ export const profileTools = defineTools(
     {
         name: "canvas_update_user_profile",
         writes: { from: "personal", level: profileLevel },
+        checkWith: "canvas_get_user_profile",
         description: "Update a user's name, short name or bio. Your own needs an institution that lets users change it, anyone else's needs admin permissions.",
         inputSchema: z.object({
             user_id: canvasId,
@@ -64,6 +65,7 @@ export const profileTools = defineTools(
     {
         name: "canvas_update_my_settings",
         writes: "personal",
+        checkWith: "canvas_get_my_settings",
         description: "Update the authenticated user's own Canvas settings.",
         inputSchema: z.object({
             manual_mark_as_read: z.boolean().optional(),

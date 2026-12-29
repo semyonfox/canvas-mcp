@@ -1,5 +1,5 @@
 import { downloadFile } from "./downloads.js";
-import { CanvasError, canvasFailureDetail, networkErrorText, nextStep } from "./errors.js";
+import { CanvasError, CHECK_CANVAS, canvasFailureDetail, networkErrorText, nextStep } from "./errors.js";
 import { arrayPage, canonicalCanvasUrl, fieldPage, pageIdentity, parseNextLink } from "./pagination.js";
 import { readJsonOrNull, safeBody } from "./responses.js";
 import { backoffMs, isRetryableNetworkError, isServerError, isThrottled, retryDelayMs, sleep } from "./retry.js";
@@ -66,23 +66,30 @@ export class CanvasClient {
     }
 
     async post<T>(path: string, body?: unknown): Promise<T | null> {
-        const res = await this.request(path, { method: "POST", body });
-        return readJsonOrNull<T>(res);
+        return this.write<T>("POST", path, body);
     }
 
     async put<T>(path: string, body?: unknown): Promise<T | null> {
-        const res = await this.request(path, { method: "PUT", body });
-        return readJsonOrNull<T>(res);
+        return this.write<T>("PUT", path, body);
     }
 
     async patch<T>(path: string, body?: unknown): Promise<T | null> {
-        const res = await this.request(path, { method: "PATCH", body });
-        return readJsonOrNull<T>(res);
+        return this.write<T>("PATCH", path, body);
     }
 
     async delete<T>(path: string, body?: unknown): Promise<T | null> {
-        const res = await this.request(path, { method: "DELETE", body });
-        return readJsonOrNull<T>(res);
+        return this.write<T>("DELETE", path, body);
+    }
+
+    private async write<T>(method: string, path: string, body: unknown): Promise<T | null> {
+        const res = await this.request(path, { method, body });
+        try {
+            return await readJsonOrNull<T>(res);
+        } catch (error) {
+            // Canvas accepted the request, so only its answer was lost
+            const reason = error instanceof Error ? `${error.message} ` : "";
+            throw new CanvasError(502, `${reason}This change was probably applied. ${CHECK_CANVAS}`);
+        }
     }
 
     // Canvas reports GraphQL query errors in a successful HTTP response
@@ -276,7 +283,7 @@ export class CanvasClient {
                     const detail = error instanceof Error ? redactSecrets(networkErrorText(error, url)) : "";
                     const summary = retryServerErrors
                         ? "Canvas request failed before a response."
-                        : "Canvas did not answer, so this change may or may not have been applied. Check Canvas before retrying.";
+                        : `Canvas did not answer, so this change may or may not have been applied. ${CHECK_CANVAS}`;
                     throw new CanvasError(502, `${summary}${detail ? ` ${detail}` : ""}`);
                 }
                 serverAttempts += 1;

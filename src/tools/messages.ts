@@ -58,6 +58,7 @@ export const messageTools = defineTools(
     {
         name: "canvas_mark_conversation_read",
         writes: "personal",
+        checkWith: "canvas_get_conversation",
         description:
             "Mark a conversation as read (or set another workflow_state). Safe self-state toggle only.",
         inputSchema: z.object({
@@ -76,6 +77,7 @@ export const messageTools = defineTools(
     {
         name: "canvas_send_conversation",
         writes: messageWrites,
+        checkWith: "canvas_list_conversations with scope=sent",
         description: "Send a new conversation (message) to one or more recipients.",
         inputSchema: z.object({
             recipients: z.array(canvasRecipient),
@@ -96,6 +98,7 @@ export const messageTools = defineTools(
     {
         name: "canvas_reply_to_conversation",
         writes: messageWrites,
+        checkWith: "canvas_get_conversation",
         description: "Add a reply message to an existing conversation.",
         inputSchema: z.object({
             conversation_id: canvasId,
@@ -116,6 +119,7 @@ export const messageTools = defineTools(
     {
         name: "canvas_send_bulk_messages",
         writes: messageWrites,
+        checkWith: "canvas_list_conversations with scope=sent",
         description: "Send a message to many recipients at once, each in their own private conversation, flagged as automated so it sets off no auto-replies. For an ordinary message use canvas_send_conversation.",
         inputSchema: z.object({
             recipients: z.array(canvasRecipient),
@@ -138,6 +142,7 @@ export const messageTools = defineTools(
     {
         name: "canvas_delete_conversation",
         writes: "personal",
+        checkWith: "canvas_list_conversations",
         description: "Delete a conversation from your own inbox. Other participants keep their copy.",
         inputSchema: z.object({
             conversation_id: canvasId,

@@ -122,6 +122,7 @@ export const moduleTools = defineTools(
     {
         name: "canvas_mark_module_item_read",
         writes: "personal",
+        checkWith: "canvas_get_module_item",
         description:
             "Mark a module item as read for the authenticated student. Safe progress side-effect only.",
         inputSchema: z.object({
@@ -139,6 +140,7 @@ export const moduleTools = defineTools(
     {
         name: "canvas_mark_module_item_done",
         writes: "personal",
+        checkWith: "canvas_get_module_item",
         description:
             "Mark a module item as done for the authenticated student. Safe progress side-effect only.",
         inputSchema: z.object({
@@ -157,6 +159,7 @@ export const moduleTools = defineTools(
     {
         name: "canvas_create_module",
         writes: "teaching",
+        checkWith: "canvas_list_modules",
         staff: true,
         description: "Create a new module in a course. Requires educator permissions.",
         inputSchema: z.object({
@@ -182,6 +185,7 @@ export const moduleTools = defineTools(
     {
         name: "canvas_update_module",
         writes: "teaching",
+        checkWith: "canvas_get_module",
         staff: true,
         description: "Update a module in a course. Requires educator permissions.",
         inputSchema: z.object({
@@ -208,6 +212,7 @@ export const moduleTools = defineTools(
     {
         name: "canvas_delete_module",
         writes: "teaching",
+        checkWith: "canvas_list_modules",
         staff: true,
         description: "Delete a module from a course. Requires educator permissions.",
         inputSchema: z.object({
@@ -224,6 +229,7 @@ export const moduleTools = defineTools(
     {
         name: "canvas_add_module_item",
         writes: "teaching",
+        checkWith: "canvas_list_module_items",
         staff: true,
         description:
             "Add an item to a module. File, Discussion, Assignment and Quiz need content_id, Page needs page_url, ExternalUrl needs external_url, ExternalTool needs content_id and external_url, and SubHeader takes a title. Requires educator permissions.",
@@ -265,6 +271,7 @@ export const moduleTools = defineTools(
     {
         name: "canvas_update_module_item",
         writes: "teaching",
+        checkWith: "canvas_get_module_item",
         staff: true,
         description: "Update a module item. Requires educator permissions.",
         inputSchema: z.object({
@@ -292,6 +299,7 @@ export const moduleTools = defineTools(
     {
         name: "canvas_delete_module_item",
         writes: "teaching",
+        checkWith: "canvas_list_module_items",
         staff: true,
         description: "Delete an item from a module. Requires educator permissions.",
         inputSchema: z.object({
@@ -309,6 +317,7 @@ export const moduleTools = defineTools(
     {
         name: "canvas_toggle_module_publish",
         writes: "teaching",
+        checkWith: "canvas_get_module",
         replacedBy: "canvas_update_module",
         staff: true,
         description: "Publish or unpublish a module. Requires educator permissions.",

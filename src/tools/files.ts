@@ -203,6 +203,7 @@ const fileAndFolderTools = defineTools(
     {
         name: "canvas_delete_file",
         writes: { from: "personal", level: deleteFileLevel },
+        checkWith: "canvas_get_file",
         description: "Delete a file by ID: one of your own, or a course file if you have file-management permission.",
         inputSchema: z.object({
             file_id: canvasId,

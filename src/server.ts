@@ -1,9 +1,9 @@
 import { isSpecType, McpServer, type Tool, type ToolAnnotations } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import type { CanvasClient } from "./canvas/client.js";
+import { failureText } from "./canvas/errors.js";
 import type { CanvasMode } from "./config.js";
 import { type AccessSettings, levelRefusal, serverInstructions } from "./instructions.js";
-import { redactSecrets } from "./redact.js";
 import { allTools } from "./tools/index.js";
 import { textResult, type ToolDef, type ToolResult, type TypedTool } from "./tools/types.js";
 import { allowsWrites, type WriteSetting } from "./write-levels.js";
@@ -84,10 +84,8 @@ function asMcpResult(result: ToolResult) {
     };
 }
 
-function errorResult(error: unknown) {
-    const message = redactSecrets(
-        error instanceof Error ? error.message : "Unexpected Canvas tool failure.",
-    );
+function errorResult(error: unknown, checkWith?: string) {
+    const message = failureText(error, checkWith);
     return {
         content: [{ type: "text" as const, text: message }],
         isError: true,
@@ -156,7 +154,7 @@ export function createCanvasMcpServer(
                     });
                     return asMcpResult(result);
                 } catch (error) {
-                    return errorResult(error);
+                    return errorResult(error, tool.checkWith);
                 }
             },
         ));

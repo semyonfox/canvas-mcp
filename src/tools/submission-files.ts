@@ -1,7 +1,6 @@
 import { z } from "zod";
 import type { CanvasClient } from "../canvas/client.js";
-import { CanvasError } from "../canvas/errors.js";
-import { redactSecrets } from "../redact.js";
+import { CanvasError, CHECK_CANVAS, failureText } from "../canvas/errors.js";
 import { type AttemptStatus, attemptStatus, isString, type SubmissionAttachment } from "./submission-state.js";
 import { jsonErrorResult, type ToolResult } from "./types.js";
 
@@ -73,11 +72,17 @@ export async function preflightSubmission(
     return attempts;
 }
 
+export const CHECK_WITH = {
+    submission: "canvas_get_my_submission",
+    comment: "canvas_get_submission_comments",
+} as const;
+
 // the upload already succeeded, so hand its id back instead of letting a retry upload it again
-export function writeAfterUploadFailed(fileId: string, what: "submission" | "comment", error: unknown): ToolResult {
-    const reason = redactSecrets(error instanceof Error ? error.message : String(error));
+export function writeAfterUploadFailed(fileId: string, what: keyof typeof CHECK_WITH, error: unknown): ToolResult {
+    // the advice on checking comes once, at the end
+    const reason = failureText(error).replace(` ${CHECK_CANVAS}`, "");
     const maybeRecorded = !(error instanceof CanvasError) || error.status >= 500
-        ? ` The ${what} may still have been recorded, so check it in Canvas before retrying.`
+        ? ` The ${what} may still have been recorded, so call ${CHECK_WITH[what]} to check before retrying.`
         : "";
     return jsonErrorResult({
         error: `File ${fileId} was uploaded but posting the ${what} failed (${reason}). ` +

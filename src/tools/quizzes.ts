@@ -103,6 +103,7 @@ const quizAndQuestionTools = defineTools(
     {
         name: "canvas_create_quiz",
         writes: "teaching",
+        checkWith: "canvas_list_quizzes",
         staff: true,
         description: "Create a quiz in a course. Requires educator permissions.",
         inputSchema: z.object({
@@ -119,6 +120,7 @@ const quizAndQuestionTools = defineTools(
     {
         name: "canvas_update_quiz",
         writes: "teaching",
+        checkWith: "canvas_get_quiz",
         staff: true,
         description: "Update a quiz in a course. Requires educator permissions.",
         inputSchema: z.object({
@@ -136,6 +138,7 @@ const quizAndQuestionTools = defineTools(
     {
         name: "canvas_delete_quiz",
         writes: "teaching",
+        checkWith: "canvas_list_quizzes",
         staff: true,
         description: "Delete a quiz from a course. Requires educator permissions.",
         inputSchema: z.object({
@@ -168,6 +171,7 @@ const quizAndQuestionTools = defineTools(
     {
         name: "canvas_create_quiz_question",
         writes: "teaching",
+        checkWith: "canvas_list_quiz_questions",
         staff: true,
         description: "Create a question in a quiz. Requires educator permissions.",
         inputSchema: z.object({
@@ -197,6 +201,7 @@ const quizAndQuestionTools = defineTools(
     {
         name: "canvas_update_quiz_question",
         writes: "teaching",
+        checkWith: "canvas_list_quiz_questions",
         staff: true,
         description: "Update a question in a quiz. Requires educator permissions.",
         inputSchema: z.object({
@@ -219,6 +224,7 @@ const quizAndQuestionTools = defineTools(
     {
         name: "canvas_delete_quiz_question",
         writes: "teaching",
+        checkWith: "canvas_list_quiz_questions",
         staff: true,
         description: "Delete a question from a quiz. Requires educator permissions.",
         inputSchema: z.object({
@@ -252,6 +258,7 @@ const quizAndQuestionTools = defineTools(
     {
         name: "canvas_start_quiz_attempt",
         writes: "coursework",
+        checkWith: "canvas_get_my_quiz_submission",
         description:
             "Start a quiz attempt. Unless preview is true this uses up an attempt and starts any time limit. No tool answers or submits the quiz, so finish it in Canvas.",
         inputSchema: z.object({

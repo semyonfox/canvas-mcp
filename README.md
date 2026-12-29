@@ -127,7 +127,7 @@ The server is built to stay well inside Canvas's rate limits:
 - it runs at most four Canvas requests at once in stdio mode or per HTTP server with a configured token. With request-header credentials, the cap applies per HTTP exchange
 - it pauses when Canvas reports the token's rate-limit budget is running low
 - when Canvas throttles a request (403 "Rate Limit Exceeded" or 429), it backs off and retries up to three times, honouring `Retry-After` up to five seconds per retry
-- reads that hit a 5xx retry twice with backoff. Writes are never resent after a 5xx, because Canvas may already have applied them
+- reads that hit a 5xx retry twice with backoff. Writes are never resent after a 5xx, because Canvas may already have applied them. The error names the tool that can check
 - list tools follow Canvas pagination, and refuse a page link that repeats or points away from your Canvas host
 
 ## Credits

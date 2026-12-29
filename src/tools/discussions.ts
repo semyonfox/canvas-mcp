@@ -122,6 +122,7 @@ export const discussionTools = defineTools(
     {
         name: "canvas_create_discussion_topic",
         writes: "coursework",
+        checkWith: "canvas_list_discussion_topics",
         description: "Create a new discussion topic in a course. Students can where the course allows it.",
         inputSchema: z.object({
             course_id: canvasId,
@@ -144,6 +145,7 @@ export const discussionTools = defineTools(
     {
         name: "canvas_post_discussion_entry",
         writes: "coursework",
+        checkWith: "canvas_list_discussion_entries",
         description: "Post a top-level reply to a discussion topic.",
         inputSchema: z.object({
             course_id: canvasId,
@@ -161,6 +163,7 @@ export const discussionTools = defineTools(
     {
         name: "canvas_reply_to_discussion_entry",
         writes: "coursework",
+        checkWith: "canvas_list_discussion_entries",
         description: "Reply to an existing discussion entry.",
         inputSchema: z.object({
             course_id: canvasId,
@@ -179,6 +182,7 @@ export const discussionTools = defineTools(
     {
         name: "canvas_delete_discussion_topic",
         writes: { from: "coursework", level: deleteTopicLevel },
+        checkWith: "canvas_list_discussion_topics",
         description: "Delete a discussion topic you started, or any topic or announcement if you teach the course.",
         inputSchema: z.object({
             course_id: canvasId,
