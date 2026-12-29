@@ -135,6 +135,41 @@ describe("Canvas MCP v2 server", () => {
         expect(writeNames).not.toContain("canvas_grade_submission");
     });
 
+    it("preserves large module IDs over MCP and gives unsafe numbers a retry instruction", async () => {
+        const canvasFetch = vi.fn().mockImplementation(async () => new Response(
+            '[{"id":9223372036854775807,"prerequisite_module_ids":[9007199254740993],"position":1}]',
+        ));
+        const connection = await createModernClient(canvasFetch);
+        closeables.push(connection);
+
+        const modules = (await connection.client.listTools()).tools.find((tool) => tool.name === "canvas_list_modules");
+        expect(modules?.inputSchema.properties?.course_id).toMatchObject({ type: "string" });
+        expect(modules?.inputSchema.required).toContain("course_id");
+
+        const result = await connection.client.callTool({
+            name: "canvas_list_modules", arguments: { course_id: "9223372036854775807" },
+        });
+        expect(result.isError).not.toBe(true);
+        expect(result.structuredContent).toEqual([
+            { id: "9223372036854775807", prerequisite_module_ids: ["9007199254740993"], position: 1 },
+        ]);
+        expect(result.content).toContainEqual({ type: "text", text: JSON.stringify(result.structuredContent) });
+        expect(canvasFetch.mock.calls[0]?.[0]).toBe(
+            "https://canvas.example.test/api/v1/courses/9223372036854775807/modules?per_page=100",
+        );
+
+        const unsafe = await connection.client.callTool({
+            name: "canvas_list_modules", arguments: { course_id: JSON.parse("9223372036854775807") },
+        });
+        expect(unsafe.isError).toBe(true);
+        expect(JSON.stringify(unsafe.content)).toContain("Resend the original ID as a quoted decimal string");
+        expect(canvasFetch).toHaveBeenCalledTimes(1);
+
+        const legacy = await connection.client.callTool({ name: "canvas_list_modules", arguments: { course_id: 42 } });
+        expect(legacy.isError).not.toBe(true);
+        expect(canvasFetch.mock.calls[1]?.[0]).toContain("/courses/42/modules?");
+    });
+
     it("lists teaching tools only in teacher mode and never lists a replaced name", async () => {
         const teacher = await createModernClient(vi.fn(), { enableWrites: true, mode: "teacher" });
         closeables.push(teacher);
@@ -236,21 +271,32 @@ describe("tool registry contract", () => {
         expect(names.filter((name) => !tests.includes(`"${name}"`))).toEqual([]);
     });
 
-    it("accepts 64-bit decimal strings for every Canvas ID argument", () => {
+    it("advertises text and validates every Canvas ID, including arrays and nested arguments", () => {
         const id = "9007199254740993";
-        const offenders: string[] = [];
-        for (const tool of allTools) {
-            if (!(tool.inputSchema instanceof z.ZodObject)) continue;
-            for (const [key, field] of Object.entries(tool.inputSchema.shape as Record<string, z.ZodType>)) {
-                if (!/(^|_)ids?$/.test(key)) continue;
-                const value = key.endsWith("ids") ? [id] : id;
-                const parsed = field.safeParse(value);
-                if (!parsed.success || JSON.stringify(parsed.data) !== JSON.stringify(value)) {
-                    offenders.push(`${tool.name}.${key}`);
+        function check(schema: z.ZodType, path: string, isId = false): void {
+            if (schema instanceof z.ZodOptional || schema instanceof z.ZodNullable || schema instanceof z.ZodDefault) {
+                check(schema.unwrap(), path, isId);
+            } else if (schema instanceof z.ZodArray) {
+                check(schema.element, `${path}[]`, isId);
+            } else if (schema instanceof z.ZodObject) {
+                for (const [key, field] of Object.entries(schema.shape as Record<string, z.ZodType>)) {
+                    // page selectors and login names are textual addresses, not decimal IDs
+                    const decimalId = /(^|_)ids?$/.test(key) && !["page_url_or_id", "login_id"].includes(key);
+                    check(field, `${path}.${key}`, decimalId || key === "recipients");
                 }
+            } else if (isId) {
+                expect(schema.parse(id), path).toBe(id);
+                expect(schema.parse(42), path).toBe("42");
+                expect(schema.parse(Number.MAX_SAFE_INTEGER), path).toBe(String(Number.MAX_SAFE_INTEGER));
+                const unsafe = schema.safeParse(JSON.parse("9007199254740993"));
+                expect(unsafe.success, path).toBe(false);
+                if (!unsafe.success) expect(unsafe.error.message, path).toContain("Resend the original ID");
+                const advertised = JSON.stringify(z.toJSONSchema(schema, { io: "input" }));
+                expect(advertised, path).not.toMatch(/"type":"(?:integer|number)"/);
+                expect(advertised, path).toContain('"type":"string"');
             }
         }
-        expect(offenders).toEqual([]);
+        for (const tool of allTools) check(tool.inputSchema, tool.name);
     });
 
     it("matches SERVER_VERSION to package.json so a release tag can pass", () => {

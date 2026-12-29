@@ -130,7 +130,7 @@ Canvas MCP pulls together tool designs from fifteen community Canvas MCP servers
 
 [TOOL_MANIFEST.md](./TOOL_MANIFEST.md) lists all 137 tools. Student mode leaves out the teaching and admin ones, neither mode lists the older names of merged tools, and [the manifest](./TOOL_MANIFEST.md#what-a-client-sees) says which those are. Read tools are the ones named `canvas_get_*` and `canvas_list_*`. They cover courses, groups, assignments, a merged "my coursework" status view, submissions, grades and a grade breakdown, feedback, modules, pages, calendar and planner, announcements, discussions, files, inbox, notifications, recent changes, profile, quizzes and rubrics.
 
-Canvas identifiers can exceed JavaScript's safe integer range, so pass IDs as decimal strings such as `"9223372036854775807"`. Safe numeric IDs are still accepted. Results come back as MCP `structuredContent` with a JSON text fallback.
+Canvas identifiers can exceed JavaScript's safe integer range, so tool schemas describe IDs as decimal strings such as `"9223372036854775807"`. Safe numeric IDs are still accepted. Unsafe numbers are rejected with an instruction to resend the original ID as text, since quoting an already rounded number cannot restore its digits. The server requests string IDs from Canvas and preserves unsafe integer tokens as strings even if Canvas returns numbers. Results come back as MCP `structuredContent` with a JSON text fallback.
 
 ## Configuration
 

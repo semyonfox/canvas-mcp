@@ -46,6 +46,22 @@ describe("CanvasClient.get", () => {
         expect(url.searchParams.has("search_term")).toBe(false);
     });
 
+    it("preserves integer tokens before JSON number rounding, including nested and root values", async () => {
+        const fetch = vi.fn().mockImplementation(async () => new Response(
+            '{"id":9223372036854775807,"nested":{"ids":[9007199254740993,"9223372036854775806"]},"text":"id: 9223372036854775807","score":42.5,"count":9007199254740991}',
+        ));
+        const client = new CanvasClient({ domain: "canvas.example.test", token: "test-token", fetch });
+        expect(await client.get("/api/v1/courses/1")).toEqual({
+            id: "9223372036854775807",
+            nested: { ids: ["9007199254740993", "9223372036854775806"] },
+            text: "id: 9223372036854775807",
+            score: 42.5,
+            count: 9007199254740991,
+        });
+        fetch.mockImplementation(async () => new Response("9223372036854775807"));
+        expect(await client.get("/api/v1/courses/1")).toBe("9223372036854775807");
+    });
+
     it("throws CanvasError on 4xx without retry", async () => {
         const fetch = mockFetch([{ status: 404, body: { errors: [{ message: "not found" }] } }]);
         const client = new CanvasClient({ domain: "x.instructure.com", token: "tok", fetch });

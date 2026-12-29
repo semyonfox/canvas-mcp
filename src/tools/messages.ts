@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { canvasId } from "./canvas-id.js";
+import { canvasId, canvasRecipient } from "./canvas-id.js";
 import { defineTools, jsonResult } from "./types.js";
 
 export const messageTools = defineTools(
@@ -68,7 +68,7 @@ export const messageTools = defineTools(
         name: "canvas_send_conversation",
         description: "Send a new conversation (message) to one or more recipients.",
         inputSchema: z.object({
-            recipients: z.array(z.string()),
+            recipients: z.array(canvasRecipient),
             subject: z.string().optional(),
             body: z.string(),
             context_code: z.string().optional(),
@@ -89,7 +89,7 @@ export const messageTools = defineTools(
         inputSchema: z.object({
             conversation_id: canvasId,
             body: z.string(),
-            recipients: z.array(z.string()).optional(),
+            recipients: z.array(canvasRecipient).optional(),
         }),
         handler: async (args, { canvas }) => {
             const result = await canvas.post(
@@ -106,7 +106,7 @@ export const messageTools = defineTools(
         name: "canvas_send_bulk_messages",
         description: "Send a message to many recipients at once, each in their own private conversation, flagged as automated so it sets off no auto-replies. For an ordinary message use canvas_send_conversation.",
         inputSchema: z.object({
-            recipients: z.array(z.string()),
+            recipients: z.array(canvasRecipient),
             subject: z.string().optional(),
             body: z.string(),
             context_code: z.string().optional(),

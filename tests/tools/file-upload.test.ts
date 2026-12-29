@@ -146,10 +146,12 @@ describe("canvas_upload_file", () => {
 
     it("confirms a client-side upload redirect only on the Canvas origin", async () => {
         const confirm = `${API}/files/900/create_success?uuid=abc`;
-        const { canvas } = fakeNetwork([on("GET", confirm, () => json(200, fileJson()))]);
+        const { canvas } = fakeNetwork([on("GET", confirm, () => new Response(
+            '{"id":9223372036854775807,"display_name":"large.txt"}',
+        ))]);
 
         const ok = await run(fileTools, "canvas_upload_file", { target: "user", confirm_location: confirm }, canvas);
-        expect(ok.structuredContent).toMatchObject({ id: "900" });
+        expect(ok.structuredContent).toMatchObject({ id: "9223372036854775807" });
 
         await expect(run(fileTools, "canvas_upload_file", {
             target: "user",
