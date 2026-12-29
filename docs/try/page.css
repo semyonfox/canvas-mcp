@@ -203,6 +203,25 @@ h1 {
 }
 main { position: relative; margin-top: -3.25rem }
 h2 { font-size: 1.55rem; letter-spacing: -.02em; line-height: 1.2 }
+.chat {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+    gap: 1.5rem clamp(2rem, 5vw, 4.5rem);
+    padding: clamp(2.5rem, 5vw, 4.5rem) clamp(0rem, 2vw, 1.5rem) 2rem;
+}
+.chat > div p { margin-top: .75rem; color: var(--muted) }
+.chat figure { margin: 0 }
+.chat blockquote {
+    margin: 0 0 1.1rem auto;
+    width: fit-content;
+    padding: .7rem 1.1rem;
+    border-radius: 1.1rem 1.1rem .3rem 1.1rem;
+    background: var(--active);
+    color: var(--ink);
+    font-weight: 600;
+}
+.chat ul { margin-top: .5rem; padding-left: 1.2rem }
+.chat li { margin-top: .4rem }
 footer {
     color: var(--muted);
     gap: 1.5rem;
@@ -276,6 +295,7 @@ dialog .picker { display: inline-block }
     h1 { font-size: clamp(3rem, 12vw, 4.25rem) }
     .intro p { max-width: 26rem; margin: 1rem 0 1.25rem; line-height: 1.5 }
     .actions > * { min-height: 2.875rem }
+    .chat { grid-template-columns: minmax(0, 1fr) }
     main { margin-top: -1.6rem }
     footer { padding-top: 1.5rem }
 }
