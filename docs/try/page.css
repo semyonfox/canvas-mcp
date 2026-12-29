@@ -149,19 +149,26 @@ nav a svg, footer a svg, dialog a svg { width: .9375rem; height: .9375rem; strok
 }
 :root:not([data-theme="dark"]) .day, [data-theme="dark"] .night { display: none }
 [data-theme="dark"] .brand img { background: #d2ece3; border-radius: .55rem; padding: 2px }
-.campus {
-    position: absolute;
-    z-index: -1;
-    width: max(100%, 73rem);
-    height: auto;
-    bottom: 0;
-    left: 50%;
-    transform: translateX(-50%);
-    pointer-events: none;
-}
 .intro {
     padding-top: clamp(2.5rem, 4vw, 4.5rem);
     padding-bottom: clamp(7rem, 9.5vw, 10.5rem);
+}
+.chat {
+    margin: 0;
+    padding: 1.4rem 1.6rem;
+    border-radius: 1.25rem;
+    background: var(--paper);
+    font-size: .95rem;
+}
+.chat blockquote { margin: 0; font-weight: 660; color: var(--ink) }
+.intro .chat p { max-width: none; margin: .8rem 0 0; font-size: inherit }
+.chat ul { margin: .6rem 0; padding-left: 1.1rem }
+.chat li { margin-top: .4rem }
+.chat figcaption { color: var(--muted); font-size: .84rem }
+@media (min-width: 43.01rem) {
+    .intro { display: grid; grid-template-columns: 1fr minmax(0, 29rem); column-gap: 3rem; grid-template-rows: auto auto 1fr }
+    .chat { grid-column: 2; grid-row: 1 / 4; align-self: start }
+    .intro > p { max-width: 29.5rem }
 }
 h1, h2 {
     color: var(--ink);
@@ -177,7 +184,7 @@ h1 {
 }
 .intro p {
     font-size: clamp(1.0625rem, 1.32vw, 1.25rem);
-    max-width: min(29.5rem, 45%);
+    max-width: 29.5rem;
     margin: 1.4rem 0 1.85rem;
     line-height: 1.55;
     text-wrap: pretty;
@@ -244,13 +251,10 @@ dialog .picker { display: inline-block }
     }
 }
 @media (min-width: 106rem) {
-    .campus { width: 106rem }
     .sky { max-width: 106rem; margin-inline: auto }
 }
 @media (max-width: 68rem) {
     .frame { width: 91% }
-    .intro p { max-width: 45% }
-    .campus { left: 53% }
     footer { flex-wrap: wrap; gap: .25rem }
 }
 @media (max-width: 54rem) {
@@ -258,9 +262,8 @@ dialog .picker { display: inline-block }
     .brand { font-size: 1.25rem; gap: .475rem }
     .brand img { width: 2.125rem; height: 2.125rem }
     nav { gap: 1rem }
-    .campus { width: 58rem; left: 54% }
     h1 { font-size: clamp(3rem, 7.7vw, 4rem) }
-    .intro p { max-width: 52%; font-size: 1rem }
+    .intro p { font-size: 1rem }
     .intro { padding-top: 1.75rem; padding-bottom: 8rem }
     .actions { gap: .625rem }
     .actions > * { padding: .75rem 1rem; font-size: .9375rem; gap: .5rem }
@@ -268,11 +271,11 @@ dialog .picker { display: inline-block }
 @media (max-width: 43rem) {
     .frame { width: 90% }
     .docs { display: none }
-    .campus { width: 132%; left: auto; right: 0; transform: none }
     header { min-height: 4.25rem }
     nav { font-size: .875rem; gap: .5rem }
     #theme { border: none }
-    .intro { padding: 1.75rem 0 47vw }
+    .intro { padding: 1.75rem 0 4rem }
+    .chat { margin-top: 1.75rem }
     h1 { font-size: clamp(3rem, 12vw, 4.25rem) }
     .intro p { max-width: 26rem; margin: 1rem 0 1.25rem; line-height: 1.5 }
     .actions > * { min-height: 2.875rem }
