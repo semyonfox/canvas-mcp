@@ -1,0 +1,198 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 600" fill="none">
+  <style>
+    :root {
+      --cloud:#fff; --sun:#ffbf69; --far:#c3dfd9; --haze:#a5d0c7;
+      --near:#80b8ae; --hill:#589787; --field:#bdd48a; --green:#77a765;
+      --leaf:#528b63; --leaf2:#326e59; --pine:#195548; --ink:#113d3b;
+      --rust:#e56b3d; --peach:#ff9c4c; --gold:#fbc75f;
+      --stone:#fff1cf; --ochre:#e7bc82; --shade:#bc8460; --slate:#315d61;
+      --roof:#1c494a; --glass:#214747; --frame:#ffebbe; --dial:#fff4d8;
+      --bridge:#e4c69c; --rail:#f8e2b9; --pier:#917355;
+      --water:#8bc9c1; --ripple:#d4ede0; --deep:#4c9990;
+    }
+    .stars {display:none}
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --cloud:#264956; --sun:#f6dfa6; --far:#254550; --haze:#305564;
+        --near:#2a5960; --hill:#245155; --field:#54775b; --green:#39695a;
+        --leaf:#35645a; --leaf2:#255451; --pine:#163e3f; --ink:#092b31;
+        --rust:#a95339; --peach:#e68146; --gold:#e5a152;
+        --stone:#c49c71; --ochre:#926949; --shade:#684d3f; --slate:#25444c;
+        --roof:#142f3a; --glass:#ffcd76; --frame:#77553f; --dial:#ffdc91;
+        --bridge:#84654f; --rail:#c39368; --pier:#493f3a;
+        --water:#245865; --ripple:#619096; --deep:#1b4550;
+      }
+      .stars {display:inline}
+      .birds {display:none}
+    }
+  </style>
+  <defs>
+    <path id="cloud" d="M0 22q6-10 37-8 12-15 33-10 17-28 55-16 13 5 18 18 29-8 40 7 28-2 33 9z" fill="var(--cloud)"/>
+    <path id="fir" d="M0 0-5-3-6-12-22-9l10-17-10 4 11-22-7 4 10-19-6 2 9-21-4 3L0-108 9-74 5-78 14-57 8-59 18-40 11-44 22-22 12-26 22-9 5-12 5 0Z" fill="currentColor"/>
+    <g id="wood">
+      <use href="#fir" transform="translate(2) scale(.7 .77)"/>
+      <use href="#fir" transform="translate(24) scale(.93 1)"/>
+      <use href="#fir" transform="translate(44) scale(.6 .68)"/>
+      <use href="#fir" transform="translate(66) scale(.9 .89)"/>
+      <use href="#fir" transform="translate(87) scale(.55 .6)"/>
+    </g>
+    <g id="tree">
+      <path d="M-1-20q-32 1-27-23-15-10-4-25-3-15 12-19 2-23 23-19 13 1 17 20 18 7 12 23 14 17-2 28-3 17-31 15Z" fill="currentColor"/>
+      <path d="m-2 0 1-44-17-16 17 11 1-39 2 28 15-15-15 20v17l11-8L2-34 4 0Z" fill="var(--ink)"/>
+    </g>
+    <pattern id="windows" width="30" height="43" patternUnits="userSpaceOnUse">
+      <path d="M6 38V12a7 7 0 0 1 14 0v26" fill="var(--glass)"/>
+      <path d="M13 5v33m-8-22h16M4 38h18" stroke="var(--frame)" stroke-width="2"/>
+    </pattern>
+    <g id="dormer">
+      <path d="M0 0v-17l10-9 11 9V0" fill="var(--stone)"/>
+      <path d="m-3-15 13-13 14 13" stroke="var(--roof)" stroke-width="4"/>
+      <path d="M6-16h9v13H6z" fill="var(--glass)"/>
+    </g>
+    <g id="wing">
+      <path d="M0 0h210v102H0z" fill="var(--ochre)"/>
+      <path d="M0 0h210v10H0z" fill="var(--shade)"/>
+      <path d="M0 13h210v85H0z" fill="var(--stone)"/>
+      <path d="M0 12h210v86H0z" fill="url(#windows)" transform="translate(0 11) scale(1 .88)"/>
+      <path d="M-6 3H216L193-47H23Z" fill="var(--slate)"/>
+      <path d="M-6 3H216v5H-6zM20-49h176v5H20z" fill="var(--roof)"/>
+      <path d="M0 52h210v4H0zM0 94h210v9H0z" fill="var(--ochre)"/>
+      <use href="#dormer" x="18" y="-2"/><use href="#dormer" x="69" y="-2"/>
+      <use href="#dormer" x="120" y="-2"/><use href="#dormer" x="171" y="-2"/>
+    </g>
+    <g id="gable">
+      <path d="M0 0v-125l48-48 38 14 24 48V0" fill="var(--shade)"/>
+      <path d="M0 0v-123l39-51 40 51V0" fill="var(--stone)"/>
+      <path d="m39-174 40 51h36l-27-51Z" fill="var(--roof)"/>
+      <path d="M-5-119 39-177 84-119" stroke="var(--slate)" stroke-width="6"/>
+      <circle cx="39" cy="-135" r="7" fill="var(--glass)"/>
+      <path d="M15-54v-35q1-19 24-29 24 10 24 29v35Z" fill="var(--glass)" stroke="var(--ochre)" stroke-width="4"/>
+      <path d="M39-116v60M27-101v45m24-45v45m-36-30h47" stroke="var(--frame)" stroke-width="3"/>
+      <path d="M0-51h79v6H0zM4-118h6V0H4zm64 0h6V0h-6z" fill="var(--ochre)"/>
+      <path d="M18-38h12v31H18zm16 0h12v31H34zm16 0h12v31H50z" fill="var(--glass)"/>
+    </g>
+    <path id="bird" d="M0 0q8-2 13 6 3-10 14-12" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/>
+    <path id="arch" fill-rule="evenodd" d="M0 0h106v58H93a40 40 0 0 0-80 0H0Z" fill="var(--bridge)"/>
+    <g id="span">
+      <path d="M0 58a53 46 0 0 1 106 0H80a34 37 0 0 0-68 0Z" fill="var(--pier)"/>
+      <use href="#arch"/>
+      <path d="M9 58a44 44 0 0 1 88 0" stroke="var(--rail)" stroke-width="4"/>
+      <path d="M0 48h14v6H0zM92 48h14v6H92z" fill="var(--pier)"/>
+    </g>
+  </defs>
+
+  <circle cx="1274" cy="199" r="106" fill="var(--sun)"/>
+  <g class="stars" fill="#ffe1a0">
+    <circle cx="924" cy="92" r="2"/><circle cx="710" cy="161" r="2"/>
+    <circle cx="1470" cy="193" r="2.5"/><circle cx="1140" cy="51" r="2"/>
+    <circle cx="1529" cy="92" r="2"/><circle cx="856" cy="173" r="1.5"/>
+    <path d="m1024 112 3 8 7 2-7 2-3 8-2-8-8-2 8-2Zm390-49 2 7 7 2-7 2-2 7-2-7-7-2 7-2Z"/>
+  </g>
+  <use href="#cloud" transform="translate(717 190) scale(.84)"/>
+  <use href="#cloud" transform="translate(1337 129) scale(1.34 .9)"/>
+  <use href="#cloud" transform="translate(1020 230) scale(1.66 .7)"/>
+  <use href="#cloud" transform="translate(941 85) scale(.53 .47)"/>
+  <use href="#cloud" transform="translate(615 310) scale(.72 .62)"/>
+  <g class="birds">
+    <use href="#bird" transform="translate(811 142) rotate(-12)"/>
+    <use href="#bird" transform="translate(850 121) scale(.68)"/>
+    <use href="#bird" transform="translate(872 151) rotate(15) scale(.55)"/>
+    <use href="#bird" transform="translate(1436 197) scale(.68)"/>
+    <use href="#bird" transform="translate(1463 186) scale(.5)"/>
+  </g>
+
+  <path d="M515 506q63-21 101-64l80-85 76-31 67-71 16 7 60-49 60 41 39-15 123 67 106-19 46-40 52 13 76-35 47 11 70-52 27 9 39-26v362Z" fill="var(--far)"/>
+  <path d="m915 213 86 83 63 123-224-19 35-89-17-8 37-34-5-6ZM1534 184l-36 54-7 29-101 89 154-61 56-23V167l-39 26Z" fill="var(--haze)"/>
+  <path d="M491 513q140-46 191-110l85-44 61-44 43 14 54-22 26 15 50-37 60 39 121 8 101-36 44-27 56 10 146-41 71-32v295Z" fill="var(--haze)"/>
+  <path d="M555 503q97-17 172-103l43-17 54-5 75-36 48 4 59-30 177 49 151-59 50 7 96-20 120-60v278Z" fill="var(--near)"/>
+  <g color="var(--hill)">
+    <use href="#wood" transform="translate(748 426) scale(.6 .47)"/>
+    <use href="#wood" transform="translate(810 405) scale(.75 .65)"/>
+    <use href="#wood" transform="translate(1428 381) scale(1.1 .91)"/>
+    <use href="#wood" transform="translate(1517 358) scale(1.1 1.15)"/>
+  </g>
+  <path d="M518 526Q728 404 864 389L1292 358q157-52 308-47v211Z" fill="var(--hill)"/>
+  <path d="M483 525q105-36 202-74t296-30l256-56 363 24v144Z" fill="var(--field)"/>
+  <path d="M603 501q136-47 259-60l75-35 305-33 198 47 160-35v133Z" fill="var(--green)"/>
+
+  <g color="var(--leaf)">
+    <use href="#wood" transform="translate(887 386) scale(.94 1.3)"/>
+    <use href="#wood" transform="translate(1322 382) scale(1.2 1.3)"/>
+    <use href="#tree" transform="translate(1380 384) scale(1.3 1.4)"/>
+    <use href="#tree" x="1464" y="376" color="var(--rust)"/>
+  </g>
+  <path d="M955 237h15v55h-15zm67-5h15v48h-15zm242 11h18v50h-18zm52-17h14v49h-14z" fill="var(--ochre)"/>
+  <path d="M952 234h21v6h-21zm67-5h21v6h-21zm242 11h24v6h-24zm52-17h20v6h-20z" fill="var(--shade)"/>
+  <use href="#wing" transform="translate(912 294) scale(1 .98)"/>
+  <use href="#wing" transform="translate(1170 294) scale(1 .98)"/>
+  <use href="#gable" transform="translate(880 396) scale(.97)"/>
+  <use href="#gable" transform="translate(1334 396) scale(.97)"/>
+
+  <g transform="translate(1096 395)">
+    <path d="M0 0v-174h110V0Z" fill="var(--shade)"/>
+    <path d="M0 0v-174h90V0Z" fill="var(--stone)"/>
+    <path d="M5-173h9V0H5zm71 0h9V0h-9zM0-112h90v6H0zM0-65h90v6H0z" fill="var(--ochre)"/>
+    <path d="M21-121v-29q7-15 14 0v29zm18 0v-29q7-15 14 0v29zm18 0v-29q7-15 14 0v29zM21-74v-21h13v21zm18 0v-21h13v21zm18 0v-21h13v21z" fill="var(--glass)"/>
+    <path d="M23 0v-28q0-12 22-24 22 12 22 24V0" fill="var(--roof)" stroke="var(--ochre)" stroke-width="5"/>
+    <path d="M-5-179h120v11H-5z" fill="var(--slate)"/>
+    <path d="M4-179v-80h103v80Z" fill="var(--shade)"/>
+    <path d="M4-179v-80h82v80Z" fill="var(--stone)"/>
+    <path d="M4-252h82v5H4zm0 61h82v5H4z" fill="var(--ochre)"/>
+    <circle cx="45" cy="-219" r="25" fill="var(--dial)" stroke="var(--roof)" stroke-width="5"/>
+    <path d="M45-240v4m0 34v4m-21-21h4m34 0h4m-21-16v16l-12-1" stroke="#1b433c" stroke-width="3.5" stroke-linecap="round"/>
+    <circle cx="45" cy="-219" r="3" fill="#173c36"/>
+    <path d="M96-239v37m6-37v37" stroke="var(--roof)" stroke-width="3"/>
+    <path d="M-5-257h122L72-303H23Z" fill="var(--roof)"/>
+    <path d="M-5-257h102l-31-46H23Z" fill="var(--slate)"/>
+    <path d="M15-298h65v-3H15z" fill="var(--ochre)"/>
+    <path d="M25-300v-25l21-13 25 13v25" fill="var(--ochre)"/>
+    <path d="M25-300v-25l20-13 15 13v25" fill="var(--stone)"/>
+    <path d="M33-302v-14q3-10 7 0v14zm13 0v-14q3-10 7 0v14z" fill="var(--roof)"/>
+    <path d="m19-324 28-37 30 37Z" fill="var(--slate)"/>
+    <path d="m47-361 30 37H58Z" fill="var(--roof)"/>
+    <path d="M47-357v-31" stroke="var(--ink)" stroke-width="3"/>
+    <path d="M48-388q12-6 24 0t24-1l-9 9 6 7q-13 5-23 0t-22 0Z" fill="var(--rust)"/>
+  </g>
+  <g color="var(--leaf2)">
+    <use href="#tree" transform="translate(886 416) scale(.96)" color="var(--gold)"/>
+    <use href="#tree" transform="translate(842 427) scale(1.23)" color="var(--rust)"/>
+    <use href="#tree" transform="translate(796 435) scale(.8)" color="var(--peach)"/>
+    <use href="#tree" transform="translate(963 407) scale(.63)"/>
+    <use href="#tree" transform="translate(1296 395) scale(.86)" color="var(--peach)"/>
+    <use href="#tree" transform="translate(1346 407) scale(.64)" color="var(--gold)"/>
+    <use href="#tree" transform="translate(1419 408) scale(1.33)"/>
+    <use href="#wood" transform="translate(1434 399) scale(1.4 1.78)" color="var(--pine)"/>
+  </g>
+  <path d="M704 460q79-51 218-48l113-16q250-12 398 5l167-61v162Z" fill="var(--green)"/>
+  <path d="M1001 398h280l-3 5H991zm-22 8h304l-1 5H963zm-31 8h345l15 5H935z" fill="var(--stone)"/>
+  <path d="M686 482q153-68 289-55t343-5l282-40v151H663Z" fill="var(--leaf)"/>
+  <path d="M949 428h342l56 49-520 11z" fill="var(--field)"/>
+  <path d="M0 564q160-25 371-18t343-46q370-67 886-33v133H0Z" fill="var(--water)"/>
+  <path d="m709 508 149-27 430-14 145 22-68 23-96-3 21 9-174-6-103 6-84-5-149 4 37-14Z" fill="var(--deep)"/>
+  <g transform="translate(814 434)">
+    <use href="#span"/><use href="#span" x="106"/><use href="#span" x="212"/><use href="#span" x="318"/><use href="#span" x="424"/>
+    <path d="M-15-10h560V4H-15z" fill="var(--rail)"/>
+    <path d="M-15-2h560V3H-15z" fill="var(--pier)"/>
+    <path d="M-10-15h20V0h-20zM97-15h18V0H97zm106 0h18V0h-18zm106 0h18V0h-18zm106 0h18V0h-18zm106 0h18V0h-18z" fill="var(--bridge)"/>
+  </g>
+  <g stroke="var(--ripple)" stroke-width="3" stroke-linecap="round">
+    <path d="M720 520h93m14 0h33m63-16h48m-81 19h182m77-14h132m-48 22h131m-223-5h20m-150-31h74m115-2h25m-505 46h96m204 2h121"/>
+  </g>
+  <g color="var(--pine)">
+    <use href="#wood" transform="translate(681 478) scale(1.1 .89)"/>
+    <use href="#tree" transform="translate(755 482) scale(.85)" color="var(--leaf2)"/>
+    <use href="#tree" transform="translate(1381 481) scale(1.15)" color="var(--rust)"/>
+    <use href="#tree" transform="translate(1479 458) scale(1.26)" color="var(--gold)"/>
+    <use href="#tree" transform="translate(1587 456) scale(1.9 2.4)" color="var(--peach)"/>
+    <use href="#wood" transform="translate(1434 491) scale(1.85 1.66)"/>
+  </g>
+  <path d="M0 497q130-37 233 12 86 25 181-3t178-36q83-39 192-6l98 39-209-4-151 50-391 39H0Zm1239 1q181-89 361-76v135Z" fill="var(--leaf2)"/>
+  <path d="M0 532q79-34 142-18 80-35 168 5l205-7q94-20 154-49 88-20 172 29l-123 10-143 24-86 11-25 37L0 594Zm1270-26q85-34 145-32 56-43 185-8v134h-97Z" fill="var(--pine)"/>
+  <g color="var(--ink)">
+    <use href="#wood" transform="translate(0 555) scale(1.34 1.14)"/>
+    <use href="#wood" transform="translate(1446 545) scale(1.86 1.55)"/>
+    <use href="#fir" transform="translate(1575 539) scale(2.1 2.4)"/>
+    <use href="#wood" transform="translate(534 559) scale(1.3 .68)"/>
+  </g>
+  <path d="M0 541q133-42 229-5t218 0l162-11 124 40-56 35H0Zm1214 39q119-42 206-41 105-74 180-64v125h-386Z" fill="var(--ink)"/>
+</svg>
