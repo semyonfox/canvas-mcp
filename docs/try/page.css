@@ -31,6 +31,7 @@
     --hover: #0b4134;
     --warning: #ad481e;
     --focus: #0868c5;
+    --bar: 5.75rem;
     --display: "Bitter", Georgia, serif;
     --mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
     font: 100%/1.5 "Public Sans", system-ui, sans-serif;
@@ -39,28 +40,30 @@
     font-synthesis: none;
     interpolate-size: allow-keywords;
 }
-:root[data-theme="dark"] {
-    color-scheme: dark;
-    --sky: #112d38;
-    --ground: #101f21;
-    --paper: #193032;
-    --soft: #1c3536;
-    --ink: #f1faf6;
-    --text: #e2eeeb;
-    --muted: #b4cbc5;
-    --faint: #365053;
-    --edge: #799692;
-    --active: #234e45;
-    --green: #a0e9ca;
-    --button: #a1e5c4;
-    --on-button: #0e372b;
-    --hover: #c4f6dd;
-    --warning: #ffad87;
-    --focus: #ffbc68;
+@media (prefers-color-scheme: dark) {
+    :root {
+        color-scheme: dark;
+        --sky: #112d38;
+        --ground: #101f21;
+        --paper: #193032;
+        --soft: #1c3536;
+        --ink: #f1faf6;
+        --text: #e2eeeb;
+        --muted: #b4cbc5;
+        --faint: #365053;
+        --edge: #799692;
+        --active: #234e45;
+        --green: #a0e9ca;
+        --button: #a1e5c4;
+        --on-button: #0e372b;
+        --hover: #c4f6dd;
+        --warning: #ffad87;
+        --focus: #ffbc68;
+    }
+    .brand img { background: #d2ece3; border-radius: .55rem; padding: 2px }
 }
 * { box-sizing: border-box }
 body, h1, h2, h3, h4, p, ul, pre { margin: 0 }
-body:has(dialog[open]) { overflow: hidden }
 [hidden], .icons { display: none !important }
 .sr, .skip:not(:focus) {
     position: absolute;
@@ -120,18 +123,23 @@ code, pre {
     width: min(74rem, 86%);
     margin-inline: auto;
 }
+#main:focus { outline: none }
 .sky {
+    padding-top: var(--bar);
     background: var(--sky);
     position: relative;
     isolation: isolate;
     overflow: hidden;
 }
-header, nav, .brand, .actions, footer, footer div {
+header, nav, .brand, .actions, footer {
     display: flex;
     align-items: center;
 }
 header {
-    min-height: 5.75rem;
+    position: absolute;
+    inset-inline: 0;
+    z-index: 1;
+    min-height: var(--bar);
     justify-content: space-between;
     color: var(--ink);
 }
@@ -141,14 +149,9 @@ header {
     gap: .625rem;
 }
 nav { gap: 1.75rem; font-size: .9375rem }
-nav a, footer a, dialog a { gap: .275rem }
-nav a svg, footer a svg, dialog a svg { width: .9375rem; height: .9375rem; stroke-width: 2.2 }
-.icon-button { width: 2.75rem; border-radius: 50%; flex-shrink: 0 }
-#theme {
-    border: 1px solid color-mix(in srgb, currentColor 32%, transparent);
-}
-:root:not([data-theme="dark"]) .day, [data-theme="dark"] .night { display: none }
-[data-theme="dark"] .brand img { background: #d2ece3; border-radius: .55rem; padding: 2px }
+nav a { gap: .275rem }
+nav a svg { width: .9375rem; height: .9375rem; stroke-width: 2.2 }
+body.plain header { position: static }
 .campus {
     position: absolute;
     z-index: -1;
@@ -177,7 +180,7 @@ h1 {
 }
 .intro p {
     font-size: clamp(1.0625rem, 1.32vw, 1.25rem);
-    max-width: min(29.5rem, 45%);
+    max-width: min(31rem, 45%);
     margin: 1.4rem 0 1.85rem;
     line-height: 1.55;
     text-wrap: pretty;
@@ -191,6 +194,20 @@ h1 {
     gap: .7rem;
     min-height: 3.25rem;
 }
+.actions .copy { color: var(--on-button); font-size: inherit; min-width: 13.5rem }
+.actions .copy-status:not(.sr) { order: 1; padding: 0; min-height: 0; color: var(--ink); max-width: min(33rem, 47%) }
+.actions .copy-status:empty { display: none }
+.setup { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; max-width: min(33rem, 47%); margin-top: 1rem; font-size: .9375rem }
+.intro .setup p { font-size: inherit; max-width: none; margin: 0; width: 100% }
+.setup a, .setup summary { font-weight: 600; color: var(--ink); min-height: 0; padding-block: .25rem; text-decoration: underline; text-underline-offset: .25em }
+.setup details[open] { width: 100% }
+.intro .setup details p { margin: .25rem 0 .5rem }
+.setup pre {
+    max-height: 15rem;
+    background: var(--paper);
+    border-color: color-mix(in srgb, var(--ink) 30%, var(--sky));
+    font-size: .8125rem;
+}
 .primary {
     background: var(--button);
     color: var(--on-button);
@@ -201,27 +218,8 @@ h1 {
     background: color-mix(in srgb, var(--sky), var(--paper) 42%);
     border: 1px solid color-mix(in srgb, var(--ink) 52%, var(--sky));
 }
-main { position: relative; margin-top: -3.25rem }
+.content { position: relative; margin-top: -3.25rem }
 h2 { font-size: 1.55rem; letter-spacing: -.02em; line-height: 1.2 }
-.chat {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
-    gap: 1.5rem clamp(2rem, 5vw, 4.5rem);
-    padding: clamp(2.5rem, 5vw, 4.5rem) clamp(0rem, 2vw, 1.5rem) 2rem;
-}
-.chat > div p { margin-top: .75rem; color: var(--muted) }
-.chat figure { margin: 0 }
-.chat blockquote {
-    margin: 0 0 1.1rem auto;
-    width: fit-content;
-    padding: .7rem 1.1rem;
-    border-radius: 1.1rem 1.1rem .3rem 1.1rem;
-    background: var(--active);
-    color: var(--ink);
-    font-weight: 600;
-}
-.chat ul { margin-top: .5rem; padding-left: 1.2rem }
-.chat li { margin-top: .4rem }
 footer {
     color: var(--muted);
     gap: 1.5rem;
@@ -229,38 +227,23 @@ footer {
     font-size: .84375rem;
     padding: 1.75rem 0 2.25rem;
 }
-footer div { gap: 1.5rem; flex-shrink: 0; flex-wrap: wrap }
-footer a, dialog a { color: var(--green) }
-dialog {
-    color: var(--text);
-    background: var(--paper);
-    width: min(36rem, 94vw);
-    padding: clamp(1rem, 4vw, 2rem);
-    max-height: 90dvh;
-    border: none;
-    border-radius: 1.25rem;
-    box-shadow: 0 1.5rem 6rem #031a2580;
-    overscroll-behavior: contain;
-}
-dialog::backdrop { background: #061d2ca8 }
-dialog p { margin: 1rem 0; font-size: .96rem }
-dialog p:last-child { margin-bottom: 0 }
-dialog .toolbar { flex-wrap: nowrap }
-dialog .code-heading { margin-top: .5rem }
-dialog a { margin-left: auto; font-size: .875rem }
-dialog .picker { display: inline-block }
+footer { flex-wrap: wrap }
+footer nav { gap: 0 1.5rem; flex-wrap: wrap; font-size: inherit }
+footer a { color: var(--green) }
 @media (hover: hover) and (pointer: fine) {
     a:not(.primary):hover { text-decoration: underline }
-    .icon-button:hover, .secondary:hover { background-color: var(--paper) }
+    .secondary:hover { background-color: var(--paper) }
     .primary:hover { background-color: var(--hover) }
+    .secondary:hover { border-color: var(--ink) }
 }
 @media (prefers-reduced-motion: no-preference) {
-    .actions > * { transition: transform 110ms ease-out }
+    .actions > * { transition: transform 110ms ease-out, background-color 150ms, border-color 150ms }
+    a svg { transition: transform 150ms ease-out }
     .actions > :active { transform: translateY(2px) }
-    dialog[open] { animation: enter 140ms ease-out }
-    @keyframes enter {
-        from { transform: translateY(.35rem); opacity: .45 }
-    }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    a:hover svg { transform: translate(2px, -2px) }
+    .primary:hover svg { transform: translateY(2px) }
 }
 @media (min-width: 106rem) {
     .campus { width: 106rem }
@@ -270,16 +253,17 @@ dialog .picker { display: inline-block }
     .frame { width: 91% }
     .intro p { max-width: 45% }
     .campus { left: 53% }
-    footer { flex-wrap: wrap; gap: .25rem }
+    footer { gap: .25rem }
 }
 @media (max-width: 54rem) {
-    header { min-height: 4.75rem }
+    :root { --bar: 4.75rem }
     .brand { font-size: 1.25rem; gap: .475rem }
     .brand img { width: 2.125rem; height: 2.125rem }
     nav { gap: 1rem }
     .campus { width: 58rem; left: 54% }
     h1 { font-size: clamp(3rem, 7.7vw, 4rem) }
-    .intro p { max-width: 52%; font-size: 1rem }
+    .intro p, .setup { max-width: 52% }
+    .intro p { font-size: 1rem }
     .intro { padding-top: 1.75rem; padding-bottom: 8rem }
     .actions { gap: .625rem }
     .actions > * { padding: .75rem 1rem; font-size: .9375rem; gap: .5rem }
@@ -288,15 +272,15 @@ dialog .picker { display: inline-block }
     .frame { width: 90% }
     .docs { display: none }
     .campus { width: 132%; left: auto; right: 0; transform: none }
-    header { min-height: 4.25rem }
+    :root { --bar: 4.25rem }
     nav { font-size: .875rem; gap: .5rem }
-    #theme { border: none }
-    .intro { padding: 1.75rem 0 47vw }
+    .intro { padding: 1.75rem 0 53vw }
     h1 { font-size: clamp(3rem, 12vw, 4.25rem) }
+    .setup, .actions .copy-status:not(.sr) { max-width: 26rem }
     .intro p { max-width: 26rem; margin: 1rem 0 1.25rem; line-height: 1.5 }
     .actions > * { min-height: 2.875rem }
-    .chat { grid-template-columns: minmax(0, 1fr) }
-    main { margin-top: -1.6rem }
+    .actions .copy { font-size: .9375rem; min-width: 11rem }
+    .content { margin-top: -1.6rem }
     footer { padding-top: 1.5rem }
 }
 @media (max-width: 24rem) {

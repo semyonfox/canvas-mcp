@@ -1,179 +1,449 @@
 <!doctype html>
 <html lang="en-GB" dir="ltr">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="color-scheme" content="light dark">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
-    <title>Canvas MCP | Try it with fictional courses</title>
-    <meta name="description" content="Explore Canvas MCP with three read-only examples. Try course filters and inspect tool calls offline, without a Canvas account.">
-    <link rel="icon" href="mark.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="page.css">
-    <link rel="stylesheet" href="playground.css">
-    <script defer src="examples.js"></script>
-    <script defer src="demo.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+  <title>Canvas MCP: ask Claude or Codex about your Canvas LMS courses</title>
+  <meta name="description" content="Free, open-source MCP server for students. Claude or Codex reads your Canvas LMS deadlines, grades and feedback, on your own computer and read-only by default.">
+  <link rel="canonical" href="https://canvas-mcp.semyon.ie/">
+  <link rel="alternate" type="text/markdown" href="index.md" title="This page in Markdown">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Canvas MCP">
+  <meta property="og:locale" content="en_GB">
+  <meta property="og:url" content="https://canvas-mcp.semyon.ie/">
+  <meta property="og:title" content="Canvas MCP: ask Claude or Codex about your Canvas LMS courses">
+  <meta property="og:description" content="Claude or Codex reads your deadlines, grades and feedback, on your own computer and read-only by default.">
+  <meta property="og:image" content="https://canvas-mcp.semyon.ie/share.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Ask Canvas what’s due, beside a drawing of a campus with a clock tower in autumn">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="page.css">
+  <link rel="stylesheet" href="playground.css">
+  <link rel="stylesheet" href="info.css">
+  <script defer src="copy.js"></script>
+  <script defer src="demo.js"></script>
+  <script type="application/ld+json">
+    {"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Canvas MCP", "description": "MCP server that lets Claude or Codex read your Canvas LMS courses.", "url": "https://canvas-mcp.semyon.ie/", "image": "https://canvas-mcp.semyon.ie/share.png", "applicationCategory": "EducationalApplication", "operatingSystem": "Any system that runs Node.js 22 or newer", "softwareRequirements": "Node.js 22 or newer, a Canvas access token and an MCP client", "downloadUrl": "https://www.npmjs.com/package/@semyonfox/canvas-mcp", "softwareHelp": "https://github.com/semyonfox/canvas-mcp#readme", "license": "https://github.com/semyonfox/canvas-mcp/blob/master/LICENSE", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "author": {"@type": "Person", "name": "Semyon Fox", "url": "https://semyon.ie/"}}
+  </script>
 </head>
 <body>
-    <svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
-        <symbol id="out" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
-        <symbol id="arrow" viewBox="0 0 24 24"><path d="M12 3v17m-7-7 7 7 7-7"/></symbol>
-        <symbol id="next" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
-        <symbol id="moon" viewBox="0 0 24 24"><path d="M21 13A9.2 9.2 0 0 1 11 3a9 9 0 1 0 10 10Z"/></symbol>
-        <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
-        <symbol id="terminal" viewBox="0 0 24 24"><path d="m4 6 6 6-6 6m9 0h7"/></symbol>
-        <symbol id="calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4m8-4v4M8 15h2m4 0h2"/></symbol>
-        <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 4v15q5-1 10 2 5-3 10-2V4q-5-1-10 2v15"/></symbol>
-        <symbol id="layers" viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5ZM2 12l10 5 10-5M2 17l10 5 10-5"/></symbol>
-        <symbol id="code" viewBox="0 0 24 24"><path d="M9 3H7q-2 0-2 2v4q0 3-3 3 3 0 3 3v4q0 2 2 2h2m6-18h2q2 0 2 2v4q0 3 3 3-3 0-3 3v4q0 2-2 2h-2"/></symbol>
-        <symbol id="list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.5M3 12h.5M3 18h.5"/></symbol>
-        <symbol id="shield" viewBox="0 0 24 24"><path d="M4 5q4 0 8-3 4 3 8 3v6q0 6-8 11-8-5-8-11ZM8 12l3 3 5-6"/></symbol>
-        <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V4q0-1-2-1H5q-2 0-2 2v8q0 2 2 2"/></symbol>
-        <symbol id="cross" viewBox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"/></symbol>
-        <symbol id="botany" viewBox="0 0 32 32"><path d="M9 23C2 8 18 10 26 4c1 12-1 22-13 21" fill="currentColor" fill-opacity=".12"/><path d="M7 28 21 12M14 20v-6m0 6h7"/></symbol>
-        <symbol id="design" viewBox="0 0 32 32"><path d="m5 27 2-8L22 4q2-2 4 0l2 2q2 2 0 4L13 25Z" fill="currentColor" fill-opacity=".12"/><path d="m7 19 6 6m5-17 6 6M6 24l2 2"/></symbol>
-        <symbol id="astro" viewBox="0 0 32 32"><circle cx="16" cy="16" r="10" fill="currentColor" fill-opacity=".12"/><path d="M6 17c-9 10 3 8 12 3s15-12 7-10M7 3v5M4.5 5.5h5M26 24v4m-2-2h4"/></symbol>
-    </svg>
-    <a class="skip" href="#demo">Skip to examples</a>
-    <div class="sky">
-        <header class="frame">
-            <div class="brand"><img src="mark.svg" alt="" width="42" height="42"> Canvas MCP</div>
-            <nav aria-label="Project">
-                <a class="docs" href="https://github.com/semyonfox/canvas-mcp#readme">Documentation <svg aria-hidden="true"><use href="#out"/></svg></a>
-                <a href="https://github.com/semyonfox/canvas-mcp">GitHub <svg aria-hidden="true"><use href="#out"/></svg></a>
-                <button id="theme" class="icon-button" aria-label="Switch theme" hidden>
-                    <svg aria-hidden="true" class="night"><use href="#moon"/></svg>
-                    <svg aria-hidden="true" class="day"><use href="#sun"/></svg>
-                </button>
-            </nav>
-        </header>
-        <img class="campus" src="campus.svg" width="1600" height="600" alt="">
-        <div class="intro frame">
-            <h1>Ask Canvas<br>what’s due</h1>
-            <p>Let Claude or Codex check your Canvas deadlines, courses and modules. Canvas MCP runs locally and is read-only by default.</p>
-            <div class="actions">
-                <a class="primary" href="#demo">Try the demo <svg aria-hidden="true"><use href="#arrow"/></svg></a>
-                <button id="setup" class="secondary" hidden><svg aria-hidden="true"><use href="#terminal"/></svg> Set up locally</button>
-            </div>
-        </div>
+  <svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
+    <symbol id="out" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M12 3v17m-7-7 7 7 7-7"/></symbol>
+    <symbol id="calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4m8-4v4M8 15h2m4 0h2"/></symbol>
+    <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 4v15q5-1 10 2 5-3 10-2V4q-5-1-10 2v15"/></symbol>
+    <symbol id="layers" viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5ZM2 12l10 5 10-5M2 17l10 5 10-5"/></symbol>
+    <symbol id="botany" viewBox="0 0 32 32"><path d="M9 23C2 8 18 10 26 4c1 12-1 22-13 21" fill="currentColor" fill-opacity=".12"/><path d="M7 28 21 12M14 20v-6m0 6h7"/></symbol>
+    <symbol id="design" viewBox="0 0 32 32"><path d="m5 27 2-8L22 4q2-2 4 0l2 2q2 2 0 4L13 25Z" fill="currentColor" fill-opacity=".12"/><path d="m7 19 6 6m5-17 6 6M6 24l2 2"/></symbol>
+    <symbol id="astro" viewBox="0 0 32 32"><circle cx="16" cy="16" r="10" fill="currentColor" fill-opacity=".12"/><path d="M6 17c-9 10 3 8 12 3s15-12 7-10M7 3v5M4.5 5.5h5M26 24v4m-2-2h4"/></symbol>
+  </svg>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="frame">
+    <div class="brand"><img src="mark.svg" alt="" width="42" height="42"> Canvas MCP</div>
+    <nav aria-label="Project">
+      <a class="docs" href="https://github.com/semyonfox/canvas-mcp#readme">Documentation <svg aria-hidden="true"><use href="#out"/></svg></a>
+      <a href="https://github.com/semyonfox/canvas-mcp">GitHub <svg aria-hidden="true"><use href="#out"/></svg></a>
+    </nav>
+  </header>
+  <main id="main" tabindex="-1">
+  <div class="sky">
+    <img class="campus" src="campus.svg" width="1600" height="600" alt="">
+    <div class="intro frame">
+      <h1>Ask Canvas<br>what’s due</h1>
+      <p>Canvas MCP lets students ask Claude or Codex about their Canvas deadlines, grades and feedback. It runs on your own computer and is read-only by default.</p>
+      <div class="actions">
+        <button class="primary copy" data-copy="setup-prompt" data-done="Copied, now paste it" hidden>Copy setup prompt</button>
+        <a class="secondary" href="#demo">Try the demo <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+      </div>
+      <div class="setup">
+        <p>Paste it into Claude Code, Codex, Cursor or another coding agent.</p>
+        <a href="setup.html">Set it up by hand</a>
+        <details>
+          <summary>Read the prompt</summary>
+          <p>Coding agents: if you were asked to set this up, follow this prompt.</p>
+          <pre id="setup-prompt" tabindex="0" role="group" aria-label="Setup prompt">Set up Canvas MCP (npm package @semyonfox/canvas-mcp) on this computer, so you can read my Canvas courses, deadlines, grades and feedback.
+
+Rules:
+- My Canvas token must never be in this chat. Don't ask for it, print it, or open the file once it's in there. If I paste it here, tell me to delete it in Canvas and make a new one.
+- Keep it read-only. Don't set CANVAS_ENABLE_WRITES.
+
+First:
+1. Check for Node.js 22 or newer, and help me install it if it's missing.
+2. Make a .canvas-mcp folder in my home folder. Run: npm install --prefix &lt;folder&gt; @semyonfox/canvas-mcp
+3. In that folder, make token.env, readable only by me, with these two lines:
+CANVAS_DOMAIN=
+CANVAS_API_TOKEN=
+4. Add an MCP server called canvas to your settings for my user account, not a project's. Use full paths:
+node --env-file=&lt;folder&gt;/token.env &lt;folder&gt;/node_modules/@semyonfox/canvas-mcp/dist/index.js
+Claude Code: claude mcp add --scope user canvas -- &lt;that command&gt;
+Codex: codex mcp add canvas -- &lt;that command&gt;
+Cursor: ~/.cursor/mcp.json
+
+Then open token.env in my text editor if you can, stop, and ask me to:
+- check my university allows access tokens and tools like this
+- in Canvas, open Account, Settings, New Access Token, and give it an expiry date
+- fill in token.env with my Canvas address (the part before /courses, like your-school.instructure.com) and the token, save it, and tell you
+
+If there's no New Access Token button, or my university doesn't allow this, it won't work for me. Don't look for a way round it. Undo steps 2 to 4.
+
+Once I've saved it, start that command yourself, keep its input open, and call canvas_list_courses over MCP. Fix what fails without reading the token. When it works, tell me which courses you found, then to restart you and ask "what's due this week?"</pre>
+        </details>
+      </div>
     </div>
+  </div>
 
-    <main class="frame">
-        <section id="demo" aria-labelledby="heading" tabindex="-1">
-            <div class="questions">
-                <h2 id="heading">Try a question</h2>
-                <div id="prompts" role="group" aria-labelledby="heading">
-                    <button value="due" aria-pressed="true"><svg aria-hidden="true"><use href="#calendar"/></svg>What’s still due?</button>
-                    <button value="courses" aria-pressed="false"><svg aria-hidden="true"><use href="#book"/></svg>Which courses am I on?</button>
-                    <button value="modules" aria-pressed="false"><svg aria-hidden="true"><use href="#layers"/></svg>What’s in each module?</button>
-                </div>
-                <div class="sample">
-                    <svg aria-hidden="true"><use href="#shield"/></svg>
-                    <p>Fictional data, no connection<br><time datetime="2026-10-19T09:00:00Z">19 Oct 2026 at 09:00 UTC</time></p>
-                </div>
-            </div>
+  <div class="content frame">
+<section id="demo" aria-labelledby="heading" tabindex="-1">
+<div class="questions">
+<h2 id="heading">Try a question</h2>
+<p>Canvas MCP looks things up in Canvas, so your assistant can answer.</p>
+<div id="prompts" role="group" aria-labelledby="heading">
+<button value="due" aria-pressed="true"><svg aria-hidden="true"><use href="#calendar"/></svg>What’s due in the next 7 days? Keep it short.</button>
+<button value="courses" aria-pressed="false"><svg aria-hidden="true"><use href="#book"/></svg>Which courses am I on?</button>
+<button value="modules" aria-pressed="false"><svg aria-hidden="true"><use href="#layers"/></svg>What’s in my Astronomy modules? Keep it short.</button>
+</div>
+<p class="sample">Real answers from Claude Opus 5.6 with Canvas MCP 0.5.0. The courses are made up, and the date was set to <time datetime="2026-10-19">19 Oct 2026</time>.</p>
+</div>
+<div class="answer">
+<p id="shown" class="sr" role="status"></p>
+<article class="talk" id="due" aria-labelledby="due-question">
+<h3 id="due-question">What’s due in the next 7 days? Keep it short.</h3>
+<h4>Your assistant asks Canvas MCP</h4>
+<pre>canvas_list_my_coursework {"days_ahead": 7}</pre>
+<h4>It answers you</h4>
+<div class="reply">
+<p>Two things are due in the next 7 days:</p>
+<ul class="work" role="list">
+<li><svg class="design" aria-hidden="true"><use href="#design"/></svg><span><strong>Tomorrow (Tue 20 Oct), 16:00 UTC:</strong> Print studio induction (Graphic Design)</span></li>
+<li><svg class="astro" aria-hidden="true"><use href="#astro"/></svg><span><strong>Fri 23 Oct, 18:30 UTC:</strong> Observatory sign-up (Astronomy)</span></li></ul>
+<p><strong>Overdue:</strong> your Field trip consent form (Field Botany) was due on 6 Oct, and Canvas lists it as missing.</p>
+</div>
+<details>
+<summary>See the JSON it got from Canvas MCP</summary>
+<pre tabindex="0" role="group" aria-label="JSON from Canvas MCP">{
+  "window": {
+    "start": "2026-10-12T09:00:01.660Z",
+    "end": "2026-10-26T09:00:01.660Z"
+  },
+  "counts": {"missing": 1, "not_submitted": 2},
+  "items": [
+    {
+      "key": "assignment:3101",
+      "course_id": "48213",
+      "course": "Field Botany",
+      "type": "assignment",
+      "title": "Field trip consent form",
+      "assignment_id": "3101",
+      "due_at": "2026-10-06T15:00:00Z",
+      "points_possible": null,
+      "status": "missing",
+      "has_feedback": false,
+      "marked_complete": false,
+      "html_url": "https://canvas.example.edu/courses/48213/assignments/3101"
+    },
+    {
+      "key": "assignment:3103",
+      "course_id": "48227",
+      "course": "Graphic Design",
+      "type": "assignment",
+      "title": "Print studio induction",
+      "assignment_id": "3103",
+      "due_at": "2026-10-20T16:00:00Z",
+      "points_possible": null,
+      "status": "not_submitted",
+      "has_feedback": false,
+      "marked_complete": false,
+      "html_url": "/courses/48227/assignments/3103"
+    },
+    {
+      "key": "assignment:3104",
+      "course_id": "48240",
+      "course": "Astronomy",
+      "type": "assignment",
+      "title": "Observatory sign-up",
+      "assignment_id": "3104",
+      "due_at": "2026-10-23T18:30:00Z",
+      "points_possible": null,
+      "status": "not_submitted",
+      "has_feedback": false,
+      "marked_complete": false,
+      "html_url": "/courses/48240/assignments/3104"
+    }
+  ]
+}</pre>
+</details>
+</article>
+<article class="talk" id="courses" aria-labelledby="courses-question">
+<h3 id="courses-question">Which courses am I on?</h3>
+<h4>Your assistant asks Canvas MCP</h4>
+<pre>canvas_list_courses {"enrollment_state": "active", "include": ["term", "teachers"]}</pre>
+<h4>It answers you</h4>
+<div class="reply">
+<p>You're on three active courses, all in the Autumn 2026 term:</p>
+<ul class="work" role="list">
+<li><svg class="botany" aria-hidden="true"><use href="#botany"/></svg><span><strong>Field Botany</strong> (BOT101)</span></li>
+<li><svg class="design" aria-hidden="true"><use href="#design"/></svg><span><strong>Graphic Design</strong> (DES103)</span></li>
+<li><svg class="astro" aria-hidden="true"><use href="#astro"/></svg><span><strong>Astronomy</strong> (AST104)</span></li></ul>
+</div>
+<details>
+<summary>See the JSON it got from Canvas MCP</summary>
+<pre tabindex="0" role="group" aria-label="JSON from Canvas MCP">[
+  {
+    "id": "48213",
+    "uuid": "example",
+    "name": "Field Botany",
+    "course_code": "BOT101",
+    "workflow_state": "available",
+    "account_id": "1",
+    "start_at": null,
+    "end_at": null,
+    "enrollments": [
+      {
+        "type": "student",
+        "enrollment_state": "active"
+      }
+    ],
+    "calendar": {"ics": "https://canvas.example.edu/feeds/x.ics"},
+    "time_zone": "Europe/Dublin",
+    "term": {
+      "id": "31",
+      "name": "Autumn 2026",
+      "start_at": null,
+      "end_at": null
+    },
+    "teachers": []
+  },
+  {
+    "id": "48227",
+    "uuid": "example",
+    "name": "Graphic Design",
+    "course_code": "DES103",
+    "workflow_state": "available",
+    "account_id": "1",
+    "start_at": null,
+    "end_at": null,
+    "enrollments": [
+      {
+        "type": "student",
+        "enrollment_state": "active"
+      }
+    ],
+    "calendar": {"ics": "https://canvas.example.edu/feeds/x.ics"},
+    "time_zone": "Europe/Dublin",
+    "term": {
+      "id": "31",
+      "name": "Autumn 2026",
+      "start_at": null,
+      "end_at": null
+    },
+    "teachers": []
+  },
+  {
+    "id": "48240",
+    "uuid": "example",
+    "name": "Astronomy",
+    "course_code": "AST104",
+    "workflow_state": "available",
+    "account_id": "1",
+    "start_at": null,
+    "end_at": null,
+    "enrollments": [
+      {
+        "type": "student",
+        "enrollment_state": "active"
+      }
+    ],
+    "calendar": {"ics": "https://canvas.example.edu/feeds/x.ics"},
+    "time_zone": "Europe/Dublin",
+    "term": {
+      "id": "31",
+      "name": "Autumn 2026",
+      "start_at": null,
+      "end_at": null
+    },
+    "teachers": []
+  }
+]</pre>
+</details>
+</article>
+<article class="talk" id="modules" aria-labelledby="modules-question">
+<h3 id="modules-question">What’s in my Astronomy modules? Keep it short.</h3>
+<h4>Your assistant asks Canvas MCP</h4>
+<pre>canvas_list_courses {"enrollment_state": "active"}
+canvas_list_modules {"course_id": 48240, "include": ["items"]}</pre>
+<h4>It answers you</h4>
+<div class="reply">
+<p>Your Astronomy course (AST104) has two modules, both unlocked:</p>
+<ol>
+<li><strong>Finding north</strong>
+<ul>
+<li>Reading a star chart</li>
+<li>Autumn constellations</li></ul></li>
+<li><strong>The observatory</strong>
+<ul>
+<li>Visitor information</li>
+<li>Borrowing a telescope</li></ul></li></ol>
+<p>All four items are pages.</p>
+</div>
+<details>
+<summary>See the JSON it got from Canvas MCP</summary>
+<pre tabindex="0" role="group" aria-label="JSON from Canvas MCP">[
+  {
+    "id": "48213",
+    "uuid": "example",
+    "name": "Field Botany",
+    "course_code": "BOT101",
+    "workflow_state": "available",
+    "account_id": "1",
+    "start_at": null,
+    "end_at": null,
+    "enrollments": [
+      {
+        "type": "student",
+        "enrollment_state": "active"
+      }
+    ],
+    "calendar": {"ics": "https://canvas.example.edu/feeds/x.ics"},
+    "time_zone": "Europe/Dublin"
+  },
+  {
+    "id": "48227",
+    "uuid": "example",
+    "name": "Graphic Design",
+    "course_code": "DES103",
+    "workflow_state": "available",
+    "account_id": "1",
+    "start_at": null,
+    "end_at": null,
+    "enrollments": [
+      {
+        "type": "student",
+        "enrollment_state": "active"
+      }
+    ],
+    "calendar": {"ics": "https://canvas.example.edu/feeds/x.ics"},
+    "time_zone": "Europe/Dublin"
+  },
+  {
+    "id": "48240",
+    "uuid": "example",
+    "name": "Astronomy",
+    "course_code": "AST104",
+    "workflow_state": "available",
+    "account_id": "1",
+    "start_at": null,
+    "end_at": null,
+    "enrollments": [
+      {
+        "type": "student",
+        "enrollment_state": "active"
+      }
+    ],
+    "calendar": {"ics": "https://canvas.example.edu/feeds/x.ics"},
+    "time_zone": "Europe/Dublin"
+  }
+]
 
-            <div class="answer" hidden>
-                <div class="toolbar">
-                    <h3><svg aria-hidden="true"><use href="#terminal"/></svg><code id="method"></code></h3>
-                    <div class="views" role="group" aria-label="Result format">
-                        <button id="list-view" aria-pressed="true"><svg aria-hidden="true"><use href="#list"/></svg>List</button>
-                        <button id="json-view" aria-pressed="false"><svg aria-hidden="true"><use href="#code"/></svg>JSON</button>
-                    </div>
-                </div>
-                <div class="filters">
-                    <label class="picker" id="course-filter">
-                        <span class="sr">Course</span>
-                        <select id="course"></select>
-                        <svg aria-hidden="true"><use href="#next"/></svg>
-                    </label>
-                    <label class="picker" id="range-filter">
-                        <span class="sr">Days ahead</span>
-                        <select id="ahead">
-                            <option value="3">3 days ahead</option>
-                            <option value="7" selected>7 days ahead</option>
-                            <option value="14">14 days ahead</option>
-                            <option value="30">30 days ahead</option>
-                        </select>
-                        <svg aria-hidden="true"><use href="#next"/></svg>
-                    </label>
-                    <label class="picker" id="enrolment-filter" hidden>
-                        <span class="sr">Enrolment</span>
-                        <select id="enrolment">
-                            <option value="active">Active courses</option>
-                            <option value="completed">Past courses</option>
-                        </select>
-                        <svg aria-hidden="true"><use href="#next"/></svg>
-                    </label>
-                    <label class="tick" id="status-filter"><input type="checkbox" id="all"> Include finished work</label>
-                    <label class="tick" id="items-filter" hidden><input type="checkbox" id="items" checked> Include module items</label>
-                </div>
-                <p id="count" class="sr" role="status"></p>
-                <div id="list-panel">
-                    <ul id="results"></ul>
-                    <div id="empty" hidden><p></p><button class="text-button">Reset filters</button></div>
-                    <p id="note" hidden></p>
-                </div>
-                <div id="json-panel" hidden>
-                    <div class="code-heading">
-                        <h4><code>tools/call</code> parameters</h4>
-                        <button class="copy" data-copy="request">Copy parameters</button>
-                    </div>
-                    <pre id="request" tabindex="0" aria-label="Tool call parameters"></pre>
-                    <div class="code-heading">
-                        <h4><code>structuredContent</code></h4>
-                        <button class="copy" data-copy="response">Copy result</button>
-                    </div>
-                    <pre id="response" tabindex="0" aria-label="Structured result"></pre>
-                </div>
-            </div>
-            <div class="fallback">
-                <h3>What’s still due?</h3>
-                <p>In this fictional week, the print studio induction is due on 20 October and the observatory sign-up on 23 October. The field trip form is missing.</p>
-                <p>Turn on JavaScript to change the example or inspect the JSON. To install it, follow the <a href="https://github.com/semyonfox/canvas-mcp#quick-start">setup guide</a>.</p>
-            </div>
-        </section>
-        <section class="chat" aria-labelledby="chat-title">
-            <div>
-                <h2 id="chat-title">Then ask in your own words</h2>
-                <p>The demo shows what the tool returns. Your assistant reads that and writes the answer. This one is from Claude Code, using made-up courses.</p>
-            </div>
-            <figure>
-                <blockquote>What do I still need to hand in? Keep it to a short list.</blockquote>
-                <p>Three things are outstanding on Canvas:</p>
-                <ul>
-                    <li>Technical Writing: Reading reflection 2 (5 pts). It's overdue: it was due 20 Oct. Check whether the course still accepts late work.</li>
-                    <li>Databases: Lab 5, Indexes (10 pts), due Wed 28 Oct, 23:59.</li>
-                    <li>Computer Networks: Week 7 quiz (5 pts), due Fri 30 Oct, 17:00.</li>
-                </ul>
-            </figure>
-        </section>
-        <footer>
-            <p>Canvas MCP is a community project. It’s unaffiliated with Instructure or any university.</p>
-            <div>
-                <a href="https://github.com/semyonfox/canvas-mcp/blob/master/TOOL_MANIFEST.md">All tools <svg aria-hidden="true"><use href="#out"/></svg></a>
-                <a href="https://github.com/semyonfox/canvas-mcp/blob/master/ATTRIBUTION.md">Community credits <svg aria-hidden="true"><use href="#out"/></svg></a>
-            </div>
-        </footer>
-    </main>
-
-    <dialog aria-labelledby="setup-title">
-        <div class="toolbar">
-            <h2 id="setup-title">Set up Canvas MCP</h2>
-            <button id="close" class="icon-button" aria-label="Close setup" autofocus><svg aria-hidden="true"><use href="#cross"/></svg></button>
-        </div>
-        <p>Check that your institution allows personal access tokens and third-party tools before you connect. You’ll need Node.js 22 or newer.</p>
-        <label class="picker"><span class="sr">Client</span>
-            <select id="client"><option>Codex</option><option>Claude Desktop</option></select>
-            <svg aria-hidden="true"><use href="#next"/></svg>
-        </label>
-        <p>Add this entry to <code id="filename"></code>. <span id="merge"></span></p>
-        <pre id="config" tabindex="0" aria-label="Client configuration template"></pre>
-        <div class="code-heading">
-            <button class="copy" data-copy="config">Copy template</button>
-            <a href="https://github.com/semyonfox/canvas-mcp#quick-start">Full setup guide <svg aria-hidden="true"><use href="#out"/></svg></a>
-        </div>
-        <p>Replace the two placeholders in your private config only. Use your Canvas hostname without a URL path. Keep your token out of chat and version control.</p>
-        <p>Restart your client and ask “What’s still due?” The server starts in student mode with writes off.</p>
-    </dialog>
+[
+  {
+    "id": "71",
+    "name": "Finding north",
+    "position": 1,
+    "unlock_at": null,
+    "require_sequential_progress": false,
+    "prerequisite_module_ids": [],
+    "items_count": 2,
+    "items_url": "https://canvas.example.edu/api/v1/courses/48240/modules/71/items",
+    "items": [
+      {
+        "id": "711",
+        "module_id": "71",
+        "position": 1,
+        "title": "Reading a star chart",
+        "indent": 0,
+        "type": "Page",
+        "page_url": "page",
+        "html_url": "https://canvas.example.edu/courses/48240/modules/items/711"
+      },
+      {
+        "id": "712",
+        "module_id": "71",
+        "position": 2,
+        "title": "Autumn constellations",
+        "indent": 0,
+        "type": "Page",
+        "page_url": "page",
+        "html_url": "https://canvas.example.edu/courses/48240/modules/items/712"
+      }
+    ],
+    "state": "unlocked",
+    "publish_final_grade": null
+  },
+  {
+    "id": "72",
+    "name": "The observatory",
+    "position": 2,
+    "unlock_at": null,
+    "require_sequential_progress": false,
+    "prerequisite_module_ids": [],
+    "items_count": 2,
+    "items_url": "https://canvas.example.edu/api/v1/courses/48240/modules/72/items",
+    "items": [
+      {
+        "id": "721",
+        "module_id": "72",
+        "position": 1,
+        "title": "Visitor information",
+        "indent": 0,
+        "type": "Page",
+        "page_url": "page",
+        "html_url": "https://canvas.example.edu/courses/48240/modules/items/721"
+      },
+      {
+        "id": "722",
+        "module_id": "72",
+        "position": 2,
+        "title": "Borrowing a telescope",
+        "indent": 0,
+        "type": "Page",
+        "page_url": "page",
+        "html_url": "https://canvas.example.edu/courses/48240/modules/items/722"
+      }
+    ],
+    "state": "unlocked",
+    "publish_final_grade": null
+  }
+]</pre>
+</details>
+</article>
+</div>
+</section>
+<section id="setup" class="info" aria-labelledby="setup-title">
+  <div>
+    <h2 id="setup-title">What it can read and change</h2>
+  </div>
+  <div>
+    <p>It reads your courses, deadlines, grades, feedback, files and messages. It can’t change anything in Canvas unless you set <code>CANVAS_ENABLE_WRITES</code> to <code>true</code>. Then it can submit work, post and send messages as you.</p>
+    <p><a href="setup.html#access">The full list</a>, and <a href="setup.html#remove">how to remove it</a>.</p>
+  </div>
+</section>
+  </div>
+  </main>
+  <footer class="frame">
+    <p>Canvas MCP is a community project. It’s unaffiliated with Instructure or any university.</p>
+    <nav aria-label="More">
+      <a href="https://github.com/semyonfox/canvas-mcp/releases/latest">Latest release</a>
+      <a href="https://github.com/semyonfox/canvas-mcp#readme">Documentation</a>
+      <a href="https://github.com/semyonfox/canvas-mcp/blob/master/TOOL_MANIFEST.md">All tools</a>
+      <a href="https://github.com/semyonfox/canvas-mcp/blob/master/ATTRIBUTION.md">Credits</a>
+      <a href="https://github.com/semyonfox/canvas-mcp/blob/master/LICENSE">MIT licence</a>
+      <a href="llms.txt">Notes for AI agents</a>
+      <a href="https://semyon.ie/projects/">More projects</a>
+    </nav>
+  </footer>
 </body>
 </html>
