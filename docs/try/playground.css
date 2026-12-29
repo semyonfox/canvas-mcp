@@ -1,0 +1,259 @@
+#demo {
+    display: grid;
+    grid-template-columns: minmax(19rem, 30%) minmax(0, 1fr);
+    min-height: 23rem;
+    background: var(--paper);
+    border-radius: 1.15rem;
+    box-shadow: 0 1px 3px #0f423712, 0 10px 32px #0c362f0f, 0 0 0 1px #163a3014;
+    scroll-margin-top: 1.25rem;
+}
+#demo:focus { outline: none }
+.questions {
+    background: var(--soft);
+    border-right: 1px solid var(--faint);
+    border-radius: inherit;
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+    padding: 2rem 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+.questions h2, .sample { padding-inline: .75rem }
+#prompts { display: grid; gap: .375rem }
+#prompts:not([data-ready]) { display: none }
+#prompts button {
+    justify-content: flex-start;
+    font-weight: 530;
+    font-size: 1rem;
+    text-align: left;
+    gap: .825rem;
+    padding: .875rem .825rem;
+    border-radius: .625rem;
+}
+#prompts button[aria-pressed="true"] {
+    color: var(--green);
+    background-color: var(--active);
+    font-weight: 680;
+}
+.sample {
+    color: var(--muted);
+    display: flex;
+    align-items: flex-start;
+    gap: .65rem;
+    font-size: .865rem;
+    line-height: 1.6;
+    margin-top: auto;
+}
+.sample svg { margin-top: .06rem }
+.sample time { font-size: .8125rem; font-variant-numeric: tabular-nums }
+.answer, .fallback {
+    min-width: 0;
+    padding: 1.5rem clamp(1.5rem, 3vw, 2.5rem);
+    align-self: start;
+}
+.fallback p { margin-top: 1rem }
+.toolbar, .filters, .code-heading, .views, h3, .tick, .picker {
+    display: flex;
+    align-items: center;
+}
+.toolbar, .code-heading, .filters { flex-wrap: wrap }
+.toolbar { justify-content: space-between; gap: .65rem }
+h3 {
+    gap: .45rem;
+    color: var(--green);
+    font-size: 1rem;
+    font-weight: 600;
+    min-width: 0;
+}
+h3 svg { stroke-width: 2.1 }
+.views {
+    padding: .2rem;
+    border-radius: .65rem;
+    background: var(--soft);
+    box-shadow: inset 0 0 0 1px var(--faint);
+}
+.views button {
+    color: var(--muted);
+    border-radius: .45rem;
+    font-size: .875rem;
+    min-height: 2.2rem;
+    padding: .375rem .75rem;
+    gap: .4rem;
+}
+.views button[aria-pressed="true"] {
+    color: var(--ink);
+    box-shadow: 0 1px 4px #0d342e24, 0 0 0 1px var(--faint);
+    background: var(--paper);
+}
+.views svg, .copy svg, .text-button svg { width: 1rem; height: 1rem; stroke-width: 2 }
+.filters { margin: 1.25rem 0 .5rem; gap: .75rem }
+.picker {
+    max-width: 100%;
+    position: relative;
+    border-radius: .55rem;
+}
+select {
+    color: var(--text);
+    background-color: var(--paper);
+    appearance: none;
+    font-weight: 530;
+    font-size: .90625rem;
+    padding: .5rem 2.25rem .5rem .875rem;
+    border: 1px solid var(--edge);
+    border-radius: inherit;
+    min-height: 2.625rem;
+    max-width: 100%;
+}
+.picker svg {
+    position: absolute;
+    transform: translateY(-50%) rotate(90deg);
+    top: 50%;
+    right: .675rem;
+    width: 1rem;
+    height: 1rem;
+    pointer-events: none;
+}
+.tick {
+    font-size: .9rem;
+    cursor: pointer;
+    min-height: 2.75rem;
+    margin-left: auto;
+    gap: .5rem;
+    line-height: 1.3;
+}
+.tick input {
+    width: 1.075rem;
+    height: 1.075rem;
+    accent-color: var(--button);
+    margin: 0;
+}
+#results { padding: 0; list-style: none }
+#results li {
+    display: flex;
+    gap: .875rem;
+    align-items: center;
+    font-size: .875rem;
+    color: var(--muted);
+    padding-block: .95rem;
+}
+#results li + li { border-top: 1px solid var(--faint) }
+.subject {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: .725rem;
+    flex-shrink: 0;
+}
+.subject svg { width: 1.8rem; height: 1.8rem; stroke-width: 1.6 }
+.botany { color: #306445; background: #e2efe0 }
+.design { color: #a64b25; background: #ffecda }
+.astro { color: #2d598a; background: #e6edfa }
+[data-theme="dark"] .botany { color: #acd590; background: #294b39 }
+[data-theme="dark"] .design { color: #ffbc8f; background: #543932 }
+[data-theme="dark"] .astro { color: #a7cbff; background: #2c415f }
+.description {
+    margin-right: auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+#results strong { font-weight: 640; color: var(--text); display: block }
+.description strong { font-size: 1.0075rem }
+#results time {
+    text-align: right;
+    flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
+}
+#results time strong { font-size: .9375rem; font-weight: 600 }
+.missing { font-weight: 625; color: var(--warning) }
+.submitted { font-weight: 625; color: var(--green) }
+#note, #empty { color: var(--muted); font-size: .875rem }
+#note { padding-block: .375rem .25rem }
+#empty { padding: 2rem 0 }
+.text-button, .copy { color: var(--green); font-size: .875rem; gap: .375rem }
+.text-button { text-decoration: underline }
+.code-heading { gap: .5rem .875rem; margin-top: 1.25rem }
+.code-heading h4 { font-size: .925rem; font-weight: 600; margin-right: auto }
+.copy-status { font-size: .855rem; color: var(--green) }
+.copy-status:empty { display: none }
+pre {
+    background: var(--soft);
+    border: 1px solid var(--faint);
+    border-radius: .625rem;
+    padding: 1rem;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    overflow: auto;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.55;
+    font-size: .84375rem;
+    tab-size: 2;
+}
+#response { max-height: 23rem }
+@media (hover: hover) and (pointer: fine) {
+    #prompts button[aria-pressed="false"]:hover { background-color: var(--faint) }
+    .views button:hover { color: var(--green) }
+    .text-button:hover, .copy:hover { text-decoration: underline }
+    .picker:hover select { border-color: var(--green) }
+}
+@media (max-width: 68rem) {
+    #demo { grid-template-columns: 17.5rem minmax(0, 1fr) }
+    .questions { padding-inline: .875rem }
+    #prompts button { font-size: .9375rem; gap: .625rem }
+    .tick { margin-left: 0 }
+}
+@media (max-width: 59rem) {
+    #demo { display: block }
+    .questions {
+        padding: 1.5rem;
+        border-radius: inherit;
+        border-bottom-left-radius: 0;
+        border-bottom-right-radius: 0;
+        border-right: 0;
+        border-bottom: 1px solid var(--faint);
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 1rem;
+        align-items: center;
+    }
+    #prompts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .25rem }
+    .sample { grid-area: 1 / 2; font-size: .8125rem; line-height: 1.4 }
+    .sample, .questions h2 { padding: 0 }
+    #prompts button { padding: .75rem .625rem }
+    .tick { margin-left: auto }
+}
+@media (max-width: 43rem) {
+    .questions {
+        padding: 1.25rem 1rem 1rem;
+        grid-template-columns: minmax(0, 1fr);
+        gap: .625rem;
+    }
+    h2 { font-size: 1.375rem }
+    .sample { grid-area: 2 / 1; margin-top: 0 }
+    #prompts { display: grid; gap: .125rem }
+    #prompts button { padding: .7rem .75rem; min-height: 2.875rem }
+    .answer, .fallback { padding: 1.25rem 1rem }
+    .toolbar { gap: .875rem }
+    .toolbar h3 { font-size: .9375rem }
+    .views { width: 100% }
+    .views button { flex: 1; min-height: 2.525rem }
+    .filters { gap: .5rem; margin-top: 1rem }
+    .picker select { font-size: 1rem; min-height: 2.75rem; padding-left: .625rem; padding-right: 1.7rem }
+    .picker svg { right: .45rem }
+    .filters .picker { flex: 1 1 8rem }
+    .filters select { width: 100% }
+    .tick { margin-left: 0; font-size: .9375rem }
+    #results li { gap: .625rem; font-size: .8125rem }
+    #results time strong { font-size: .85rem }
+    .description strong { font-size: .9375rem; line-height: 1.35 }
+    .subject { width: 2.25rem; height: 2.25rem }
+    .subject svg { width: 1.5rem; height: 1.5rem }
+    #note { font-size: .8125rem }
+    #results time { max-width: 32%; overflow-wrap: anywhere }
+    pre { font-size: .8125rem; padding: .75rem }
+}
+@media (forced-colors: active) {
+    button, .primary, .secondary, #demo { border: 1px solid ButtonText }
+    [aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -4px }
+}
