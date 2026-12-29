@@ -10,16 +10,16 @@
     <link rel="icon" href="mark.svg" type="image/svg+xml">
     <link rel="stylesheet" href="page.css">
     <link rel="stylesheet" href="playground.css">
+    <link rel="stylesheet" href="flow.css">
     <script defer src="examples.js"></script>
     <script defer src="demo.js"></script>
+    <script defer src="flow.js"></script>
 </head>
 <body>
     <svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
         <symbol id="out" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
         <symbol id="arrow" viewBox="0 0 24 24"><path d="M12 3v17m-7-7 7 7 7-7"/></symbol>
         <symbol id="next" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
-        <symbol id="moon" viewBox="0 0 24 24"><path d="M21 13A9.2 9.2 0 0 1 11 3a9 9 0 1 0 10 10Z"/></symbol>
-        <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
         <symbol id="terminal" viewBox="0 0 24 24"><path d="m4 6 6 6-6 6m9 0h7"/></symbol>
         <symbol id="calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4m8-4v4M8 15h2m4 0h2"/></symbol>
         <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 4v15q5-1 10 2 5-3 10-2V4q-5-1-10 2v15"/></symbol>
@@ -28,6 +28,7 @@
         <symbol id="list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.5M3 12h.5M3 18h.5"/></symbol>
         <symbol id="shield" viewBox="0 0 24 24"><path d="M4 5q4 0 8-3 4 3 8 3v6q0 6-8 11-8-5-8-11ZM8 12l3 3 5-6"/></symbol>
         <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V4q0-1-2-1H5q-2 0-2 2v8q0 2 2 2"/></symbol>
+        <symbol id="again" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9L4 8.5M4 3.5v5h5"/></symbol>
         <symbol id="cross" viewBox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"/></symbol>
         <symbol id="botany" viewBox="0 0 32 32"><path d="M9 23C2 8 18 10 26 4c1 12-1 22-13 21" fill="currentColor" fill-opacity=".12"/><path d="M7 28 21 12M14 20v-6m0 6h7"/></symbol>
         <symbol id="design" viewBox="0 0 32 32"><path d="m5 27 2-8L22 4q2-2 4 0l2 2q2 2 0 4L13 25Z" fill="currentColor" fill-opacity=".12"/><path d="m7 19 6 6m5-17 6 6M6 24l2 2"/></symbol>
@@ -40,10 +41,6 @@
             <nav aria-label="Project">
                 <a class="docs" href="https://github.com/semyonfox/canvas-mcp#readme">Documentation <svg aria-hidden="true"><use href="#out"/></svg></a>
                 <a href="https://github.com/semyonfox/canvas-mcp">GitHub <svg aria-hidden="true"><use href="#out"/></svg></a>
-                <button id="theme" class="icon-button" aria-label="Switch theme" hidden>
-                    <svg aria-hidden="true" class="night"><use href="#moon"/></svg>
-                    <svg aria-hidden="true" class="day"><use href="#sun"/></svg>
-                </button>
             </nav>
         </header>
         <img class="campus" src="campus.svg" width="1600" height="600" alt="">
@@ -132,20 +129,80 @@
                 <p>Turn on JavaScript to change the example or inspect the JSON. To install it, follow the <a href="https://github.com/semyonfox/canvas-mcp#quick-start">setup guide</a>.</p>
             </div>
         </section>
-        <section class="chat" aria-labelledby="chat-title">
-            <div>
-                <h2 id="chat-title">Then ask in your own words</h2>
-                <p>The demo shows what the tool returns. Your assistant reads that and writes the answer. This one is from Claude Code, using made-up courses.</p>
+        <section id="flow" aria-labelledby="flow-title">
+            <div class="flow-intro">
+                <h2 id="flow-title">How your question becomes an answer</h2>
+                <button id="replay" class="text-button" hidden><svg aria-hidden="true"><use href="#again"/></svg>Play again</button>
+                <p>MCP is a standard way for an assistant such as Claude or Codex to ask another program for something. Canvas MCP is the program that looks things up in Canvas.</p>
             </div>
-            <figure>
-                <blockquote>What do I still need to hand in? Keep it to a short list.</blockquote>
-                <p>Three things are outstanding on Canvas:</p>
-                <ul>
-                    <li>Technical Writing: Reading reflection 2 (5 pts). It's overdue: it was due 20 Oct. Check whether the course still accepts late work.</li>
-                    <li>Databases: Lab 5, Indexes (10 pts), due Wed 28 Oct, 23:59.</li>
-                    <li>Computer Networks: Week 7 quiz (5 pts), due Fri 30 Oct, 17:00.</li>
-                </ul>
-            </figure>
+            <ol class="steps">
+                <li class="ask">
+                    <h3>You ask</h3>
+                    <p class="why">Type it the way you’d say it.</p>
+                    <p class="bubble">what do i <span data-from="todo">still have to hand in</span> <span data-from="days">this week</span>?</p>
+                </li>
+                <li class="call">
+                    <h3>Your assistant asks Canvas MCP</h3>
+                    <p class="why">It picks a tool and fills in the details. “Still have to hand in” becomes <code>todo</code> and “this week” becomes <code>7</code> days.</p>
+                    <pre class="panel"><code>{
+  "name": "<b>canvas_list_my_coursework</b>",
+  "arguments": { "status": "<b data-to="todo">todo</b>",
+    "days_ahead": <b data-to="days">7</b> }
+}</code></pre>
+                </li>
+                <li class="data">
+                    <h3>Canvas MCP sends back data</h3>
+                    <p class="why">This is JSON, the text programs send each other.</p>
+                    <div class="panel">
+                        <pre class="open">"items": [</pre>
+                        <pre class="item">  { "course": "<span data-from="course1">Field Botany</span>",
+    "title": "<mark class="botany" data-from="title1">Field trip consent form</mark>",
+    "due_at": "<span data-from="due1">2026-10-06T15:00:00Z</span>",
+    "status": "<span data-from="status1">missing</span>" },</pre>
+                        <pre class="item">  { "course": "<span data-from="course2">Graphic Design</span>",
+    "title": "<mark class="design" data-from="title2">Print studio induction</mark>",
+    "due_at": "<span data-from="due2">2026-10-20T16:00:00Z</span>",
+    "status": "<span data-from="status2">not_submitted</span>" },</pre>
+                        <pre class="item">  { "course": "<span data-from="course3">Astronomy</span>",
+    "title": "<mark class="astro" data-from="title3">Observatory sign-up</mark>",
+    "due_at": "<span data-from="due3">2026-10-23T18:30:00Z</span>",
+    "status": "<span data-from="status3">not_submitted</span>" }</pre>
+                        <pre class="close">]</pre>
+                    </div>
+                </li>
+                <li class="read">
+                    <h3>The assistant reads a list</h3>
+                    <p class="why">Each block of JSON is one piece of work.</p>
+                    <ul class="panel">
+                        <li class="item">
+                            <span class="subject botany"><svg aria-hidden="true"><use href="#botany"/></svg></span>
+                            <span class="description"><strong><mark class="botany" data-to="title1" data-from="name1">Field trip consent form</mark></strong><span data-to="course1">Field Botany</span></span>
+                            <time datetime="2026-10-06T15:00:00Z"><strong data-to="due1" data-from="when1">Tue 6 Oct</strong><span class="missing" data-to="status1">Missing</span></time>
+                        </li>
+                        <li class="item">
+                            <span class="subject design"><svg aria-hidden="true"><use href="#design"/></svg></span>
+                            <span class="description"><strong><mark class="design" data-to="title2" data-from="name2">Print studio induction</mark></strong><span data-to="course2">Graphic Design</span></span>
+                            <time datetime="2026-10-20T16:00:00Z"><strong data-to="due2" data-from="when2">Tue 20 Oct</strong><span>16:00</span></time>
+                        </li>
+                        <li class="item">
+                            <span class="subject astro"><svg aria-hidden="true"><use href="#astro"/></svg></span>
+                            <span class="description"><strong><mark class="astro" data-to="title3" data-from="name3">Observatory sign-up</mark></strong><span data-to="course3">Astronomy</span></span>
+                            <time datetime="2026-10-23T18:30:00Z"><strong data-to="due3" data-from="when3">Fri 23 Oct</strong><span>18:30</span></time>
+                        </li>
+                    </ul>
+                </li>
+                <li class="reply">
+                    <h3>It answers you</h3>
+                    <p class="why">The same list, in plain words.</p>
+                    <div class="panel">
+                        <p class="open">You have three things left to hand in.</p>
+                        <p class="item">Your <mark class="botany" data-to="name1">field trip consent form</mark> for Field Botany is <b>missing</b>. It was due on <b data-to="when1">Tuesday 6 October</b>.</p>
+                        <p class="item">The <mark class="design" data-to="name2">print studio induction</mark> for Graphic Design is due <b data-to="when2">tomorrow at 16:00</b>.</p>
+                        <p class="item">The <mark class="astro" data-to="name3">observatory sign-up</mark> for Astronomy is due <b data-to="when3">on Friday at 18:30</b>.</p>
+                    </div>
+                </li>
+            </ol>
+            <p class="flow-note">These are the demo’s made-up courses on Monday 19 October 2026. Real results carry a few more fields, left out here to keep it short.</p>
         </section>
         <footer>
             <p>Canvas MCP is a community project. It’s unaffiliated with Instructure or any university.</p>

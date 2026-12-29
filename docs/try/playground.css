@@ -150,9 +150,11 @@ select {
 .botany { color: #306445; background: #e2efe0 }
 .design { color: #a64b25; background: #ffecda }
 .astro { color: #2d598a; background: #e6edfa }
-[data-theme="dark"] .botany { color: #acd590; background: #294b39 }
-[data-theme="dark"] .design { color: #ffbc8f; background: #543932 }
-[data-theme="dark"] .astro { color: #a7cbff; background: #2c415f }
+@media (prefers-color-scheme: dark) {
+    .botany { color: #acd590; background: #294b39 }
+    .design { color: #ffbc8f; background: #543932 }
+    .astro { color: #a7cbff; background: #2c415f }
+}
 .description {
     margin-right: auto;
     min-width: 0;
@@ -196,6 +198,7 @@ pre {
     .views button:hover { color: var(--green) }
     .text-button:hover, .copy:hover { text-decoration: underline }
     .picker:hover select { border-color: var(--green) }
+    .tick:hover { color: var(--green) }
 }
 @media (max-width: 68rem) {
     #demo { grid-template-columns: 17.5rem minmax(0, 1fr) }

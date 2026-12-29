@@ -1,20 +1,6 @@
 "use strict";
 
 const byId = id => document.getElementById(id);
-const theme = byId("theme");
-const scheme = matchMedia("(prefers-color-scheme: dark)");
-const root = document.documentElement;
-
-function applyTheme(dark) {
-    root.dataset.theme = dark ? "dark" : "light";
-    theme.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
-}
-
-applyTheme(scheme.matches);
-theme.hidden = false;
-theme.addEventListener("click", () => applyTheme(root.dataset.theme !== "dark"));
-scheme.addEventListener("change", event => applyTheme(event.matches));
-
 const dialog = document.querySelector("dialog");
 const client = byId("client");
 const config = byId("config");

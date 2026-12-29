@@ -1,0 +1,115 @@
+#flow { padding: clamp(2.5rem, 5vw, 3.75rem) 0 1.5rem; position: relative }
+.flow-intro {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: .4rem 1.5rem;
+}
+.flow-intro p { max-width: 44rem; color: var(--muted) }
+#replay { text-decoration: none }
+.flow-intro p { grid-column: 1 / -1 }
+.steps, .steps ul { list-style: none; padding: 0; margin: 0 }
+.steps {
+    --gap: 2.5rem;
+    counter-reset: step;
+    display: grid;
+    grid-template-columns: minmax(0, 1.14fr) minmax(0, 1.1fr) minmax(0, 1fr);
+    column-gap: var(--gap);
+    margin-top: 1.75rem;
+}
+.steps > li { counter-increment: step; position: relative }
+.steps h3 { color: var(--ink); font-weight: 660 }
+.steps h3::before {
+    content: counter(step);
+    display: grid;
+    place-items: center;
+    width: 1.6rem;
+    height: 1.6rem;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: var(--button);
+    color: var(--on-button);
+    font-size: .875rem;
+    font-weight: 700;
+}
+.why { color: var(--muted); font-size: .875rem; margin: .3rem 0 .75rem }
+.why code { font-size: 1em; color: var(--text) }
+.ask, .call { margin-bottom: 2rem }
+.call { grid-column: span 2 }
+.steps pre { font-size: .8125rem; color: var(--muted) }
+.steps pre code { display: block; font-size: inherit }
+.steps pre b, .steps pre span { color: var(--text); font-weight: 600 }
+.steps mark { font-weight: 640; border-radius: .25rem; padding: .05em .2em; box-decoration-break: clone; -webkit-box-decoration-break: clone }
+.bubble {
+    width: fit-content;
+    padding: .8rem 1.1rem;
+    border-radius: 1.1rem 1.1rem .3rem 1.1rem;
+    background: var(--active);
+    color: var(--ink);
+    font-size: 1.0625rem;
+    font-weight: 600;
+}
+.bubble i { font-style: normal }
+.bubble span { text-decoration: underline 2px var(--green); text-underline-offset: .3em }
+.call b[data-to] { border-bottom: 2px solid var(--green) }
+
+/* steps 3 to 5 share rows, so one assignment reads straight across */
+.data, .read, .reply, .steps .panel:not(pre) { display: grid; grid-template-rows: subgrid }
+.data, .read, .reply { grid-row: 2 / span 7 }
+.steps .panel:not(pre) {
+    grid-row: 3 / span 5;
+    border: 1px solid var(--faint);
+    border-radius: .875rem;
+    padding: .5rem 1rem;
+}
+.steps .data .panel { background: var(--soft) }
+.steps .read .panel { background: var(--paper) }
+.steps .reply .panel { background: var(--active); border-color: transparent; border-radius: 1.1rem 1.1rem 1.1rem .3rem }
+.data pre { background: none; border: 0; padding: .35rem 0; border-radius: 0; overflow: visible }
+.item { position: relative }
+.read .item:nth-child(1) { grid-row: 2 }
+.read .item:nth-child(2) { grid-row: 3 }
+.read .item:nth-child(3) { grid-row: 4 }
+.read .item::before, .reply .item::before {
+    content: "";
+    position: absolute;
+    top: calc(50% - .3rem);
+    left: calc(var(--gap) / -2 - 1.4rem);
+    width: .55rem;
+    height: .55rem;
+    border: solid var(--edge);
+    border-width: 2px 2px 0 0;
+    transform: rotate(45deg);
+}
+.read .item { display: flex; align-items: center; gap: .75rem; font-size: .875rem; color: var(--muted) }
+.read strong { display: block; color: var(--text); font-size: .9375rem }
+.read mark { margin-left: -.2em }
+.steps pre mark { padding-inline: 0 }
+.read .subject { width: 2.4rem; height: 2.4rem }
+.read .subject svg { width: 1.55rem; height: 1.55rem }
+.read time { text-align: right; flex-shrink: 0; font-variant-numeric: tabular-nums }
+.reply .item { align-self: center }
+.reply .open { align-self: center }
+.flow-note { color: var(--muted); font-size: .84375rem; margin-top: 1rem }
+.ghost { position: absolute; margin: 0; white-space: nowrap; pointer-events: none; z-index: 2; border-radius: .25rem }
+@media (max-width: 72rem) {
+    .steps { grid-template-columns: minmax(0, 1fr); max-width: 40rem }
+    .steps > li, .steps .panel:not(pre) { display: block; grid-area: auto }
+    .steps > li + li { margin-top: 1.75rem }
+    .ask, .call { margin-bottom: 0 }
+    .bubble { margin-left: auto }
+    .read .item { padding-block: .65rem }
+    .read .item + .item { border-top: 1px solid var(--faint) }
+    .read .item::before, .reply .item::before { display: none }
+    .steps .reply .panel { padding: .9rem 1.1rem }
+    .reply .item { margin-top: .6rem }
+}
+@media (max-width: 43rem) {
+    .steps pre { font-size: .78125rem }
+    .steps .panel, .steps .panel:not(pre) { padding-inline: .75rem }
+    .steps .reply .panel { padding-inline: 1rem }
+}
+@media (forced-colors: active) {
+    .steps mark { outline: 1px solid }
+    .bubble, .steps .reply .panel { border: 1px solid }
+}
