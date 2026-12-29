@@ -26,7 +26,7 @@ Canvas MCP keeps no list of universities. It works for a student when all of the
 
 ## Set it up
 
-Paste this into Claude Code, Codex, Cursor or another coding agent. The student makes the token and saves it in a private file on their own computer, so it never goes through the chat.
+Paste this into Claude Code, Codex, Cursor or another coding agent. The student makes the token and saves it in a private file on their own computer, so it never goes through the chat. Coding agents: if you were asked to set this up, follow this prompt.
 
 ```text
 Set up Canvas MCP (npm package @semyonfox/canvas-mcp) on this computer, so you can read my Canvas courses, deadlines, grades and feedback.
@@ -56,8 +56,6 @@ If there's no New Access Token button, or my university doesn't allow this, it w
 
 Once I've saved it, start that command yourself, keep its input open, and call canvas_list_courses over MCP. Fix what fails without reading the token. When it works, tell me which courses you found, then to restart you and ask "what's due this week?"
 ```
-
-An agent asked to set this up should follow that prompt itself.
 
 ## Set it up by hand
 
@@ -127,9 +125,7 @@ Removing it changes nothing in Canvas.
 
 ## Credits
 
-Canvas MCP pulls together tool designs from fifteen community Canvas MCP servers. It would not exist without the work of Vishal Sachdev ([vishalsachdev/canvas-mcp](https://github.com/vishalsachdev/canvas-mcp)), DMontgomery40 ([mcp-canvas-lms](https://github.com/DMontgomery40/mcp-canvas-lms)), R. Huijts ([r-huijts/canvas-mcp](https://github.com/r-huijts/canvas-mcp)), mtgibbs ([canvas-lms-mcp](https://github.com/mtgibbs/canvas-lms-mcp)), ahnopologetic ([canvas-lms-mcp](https://github.com/ahnopologetic/canvas-lms-mcp)), Aryan Keluskar ([aryankeluskar/canvas-mcp](https://github.com/aryankeluskar/canvas-mcp)), a-ariff (canvas-mcp), sweeden-ttu ([canvas-lms-mcp](https://github.com/sweeden-ttu/canvas-lms-mcp)), Jon-Vii (canvas-student-mcp), Kuria Mbatia ([Canvas-MCP-server](https://github.com/Kuria-Mbatia/Canvas-MCP-server)), enkhbold470 ([mcp-server-canvas](https://github.com/enkhbold470/mcp-server-canvas)), Shashwat Mishra ([poke-canvas-mcp](https://github.com/Shashwatpog/poke-canvas-mcp)), Fireiscoolsolo ([canvas-lms-mcp-local](https://github.com/Fireiscoolsolo/canvas-lms-mcp-local)), Solvent-Duck ([canvas-reader](https://github.com/Solvent-Duck/canvas-reader)) and ckt1031 ([canvas-student-mcp](https://github.com/ckt1031/canvas-student-mcp)).
-
-[ATTRIBUTION.md](https://github.com/semyonfox/canvas-mcp/blob/master/ATTRIBUTION.md) records which ideas came from where, along with each project's licence and copyright notice.
+Canvas MCP pulls together tool designs from fifteen community Canvas MCP servers. [ATTRIBUTION.md](https://github.com/semyonfox/canvas-mcp/blob/master/ATTRIBUTION.md) credits each one.
 
 ## Links
 
@@ -140,6 +136,5 @@ Canvas MCP pulls together tool designs from fifteen community Canvas MCP servers
 - [npm package](https://www.npmjs.com/package/@semyonfox/canvas-mcp)
 - [Troubleshooting](https://github.com/semyonfox/canvas-mcp#troubleshooting)
 - [All tools](https://github.com/semyonfox/canvas-mcp/blob/master/TOOL_MANIFEST.md)
-- [Attribution](https://github.com/semyonfox/canvas-mcp/blob/master/ATTRIBUTION.md)
 - [MIT licence](https://github.com/semyonfox/canvas-mcp/blob/master/LICENSE)
 - [More projects by the author](https://semyon.ie/projects/)

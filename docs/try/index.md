@@ -4,55 +4,334 @@ Canvas MCP lets students ask Claude or Codex about their Canvas deadlines, grade
 
 [Web page](https://canvas-mcp.semyon.ie/) | [GitHub](https://github.com/semyonfox/canvas-mcp) | [Latest release](https://github.com/semyonfox/canvas-mcp/releases/latest)
 
-## How a question becomes an answer
+## Try a question
 
-MCP is a standard way for an assistant such as Claude or Codex to ask another program for something. Canvas MCP is the program that looks things up in Canvas.
+Canvas MCP looks things up in Canvas, so your assistant can answer. These are real answers from Claude Opus 5.6 with Canvas MCP 0.5.0. The courses are made up, and the date was set to 19 Oct 2026.
 
-1. You ask: "what do i still have to hand in over the next 7 days? keep it short"
-2. Your assistant asks Canvas MCP:
+### What’s due in the next 7 days? Keep it short.
+
+Your assistant asks Canvas MCP:
+
+```text
+canvas_list_my_coursework {"days_ahead": 7}
+```
+
+It answers you:
+
+> Two things are due in the next 7 days:
+>
+> - **Tomorrow (Tue 20 Oct), 16:00 UTC:** Print studio induction (Graphic Design)
+> - **Fri 23 Oct, 18:30 UTC:** Observatory sign-up (Astronomy)
+>
+> **Overdue:** your Field trip consent form (Field Botany) was due on 6 Oct, and Canvas lists it as missing.
+
+The JSON it got from Canvas MCP:
 
 ```json
 {
-  "name": "canvas_list_my_coursework",
-  "arguments": { "days_ahead": 7 }
+  "window": {
+    "start": "2026-10-12T09:00:01.660Z",
+    "end": "2026-10-26T09:00:01.660Z"
+  },
+  "counts": {"missing": 1, "not_submitted": 2},
+  "items": [
+    {
+      "key": "assignment:3101",
+      "course_id": "48213",
+      "course": "Field Botany",
+      "type": "assignment",
+      "title": "Field trip consent form",
+      "assignment_id": "3101",
+      "due_at": "2026-10-06T15:00:00Z",
+      "points_possible": null,
+      "status": "missing",
+      "has_feedback": false,
+      "marked_complete": false,
+      "html_url": "https://canvas.example.edu/courses/48213/assignments/3101"
+    },
+    {
+      "key": "assignment:3103",
+      "course_id": "48227",
+      "course": "Graphic Design",
+      "type": "assignment",
+      "title": "Print studio induction",
+      "assignment_id": "3103",
+      "due_at": "2026-10-20T16:00:00Z",
+      "points_possible": null,
+      "status": "not_submitted",
+      "has_feedback": false,
+      "marked_complete": false,
+      "html_url": "/courses/48227/assignments/3103"
+    },
+    {
+      "key": "assignment:3104",
+      "course_id": "48240",
+      "course": "Astronomy",
+      "type": "assignment",
+      "title": "Observatory sign-up",
+      "assignment_id": "3104",
+      "due_at": "2026-10-23T18:30:00Z",
+      "points_possible": null,
+      "status": "not_submitted",
+      "has_feedback": false,
+      "marked_complete": false,
+      "html_url": "/courses/48240/assignments/3104"
+    }
+  ]
 }
 ```
 
-3. Canvas MCP sends back JSON. Here are its items, trimmed to four fields each:
+### Which courses am I on?
+
+Your assistant asks Canvas MCP:
+
+```text
+canvas_list_courses {"enrollment_state": "active", "include": ["term", "teachers"]}
+```
+
+It answers you:
+
+> You're on three active courses, all in the Autumn 2026 term:
+>
+> - **Field Botany** (BOT101)
+> - **Graphic Design** (DES103)
+> - **Astronomy** (AST104)
+
+The JSON it got from Canvas MCP:
 
 ```json
 [
   {
-    "course": "Field Botany",
-    "title": "Field trip consent form",
-    "due_at": "2026-10-06T15:00:00Z",
-    "status": "missing"
+    "id": "48213",
+    "uuid": "example",
+    "name": "Field Botany",
+    "course_code": "BOT101",
+    "workflow_state": "available",
+    "account_id": "1",
+    "start_at": null,
+    "end_at": null,
+    "enrollments": [
+      {
+        "type": "student",
+        "enrollment_state": "active"
+      }
+    ],
+    "calendar": {"ics": "https://canvas.example.edu/feeds/x.ics"},
+    "time_zone": "Europe/Dublin",
+    "term": {
+      "id": "31",
+      "name": "Autumn 2026",
+      "start_at": null,
+      "end_at": null
+    },
+    "teachers": []
   },
   {
-    "course": "Graphic Design",
-    "title": "Print studio induction",
-    "due_at": "2026-10-20T16:00:00Z",
-    "status": "not_submitted"
+    "id": "48227",
+    "uuid": "example",
+    "name": "Graphic Design",
+    "course_code": "DES103",
+    "workflow_state": "available",
+    "account_id": "1",
+    "start_at": null,
+    "end_at": null,
+    "enrollments": [
+      {
+        "type": "student",
+        "enrollment_state": "active"
+      }
+    ],
+    "calendar": {"ics": "https://canvas.example.edu/feeds/x.ics"},
+    "time_zone": "Europe/Dublin",
+    "term": {
+      "id": "31",
+      "name": "Autumn 2026",
+      "start_at": null,
+      "end_at": null
+    },
+    "teachers": []
   },
   {
-    "course": "Astronomy",
-    "title": "Observatory sign-up",
-    "due_at": "2026-10-23T18:30:00Z",
-    "status": "not_submitted"
+    "id": "48240",
+    "uuid": "example",
+    "name": "Astronomy",
+    "course_code": "AST104",
+    "workflow_state": "available",
+    "account_id": "1",
+    "start_at": null,
+    "end_at": null,
+    "enrollments": [
+      {
+        "type": "student",
+        "enrollment_state": "active"
+      }
+    ],
+    "calendar": {"ics": "https://canvas.example.edu/feeds/x.ics"},
+    "time_zone": "Europe/Dublin",
+    "term": {
+      "id": "31",
+      "name": "Autumn 2026",
+      "start_at": null,
+      "end_at": null
+    },
+    "teachers": []
   }
 ]
 ```
 
-4. The assistant reads that as a list of three pieces of work.
-5. It answers you:
+### What’s in my Astronomy modules? Keep it short.
 
-> You have two things due in the next 7 days, plus one overdue:
+Your assistant asks Canvas MCP:
+
+```text
+canvas_list_courses {"enrollment_state": "active"}
+canvas_list_modules {"course_id": 48240, "include": ["items"]}
+```
+
+It answers you:
+
+> Your Astronomy course (AST104) has two modules, both unlocked:
 >
-> - **Print studio induction** (Graphic Design): tomorrow, Tue 20 Oct, 16:00
-> - **Observatory sign-up** (Astronomy): Fri 23 Oct, 18:30
-> - **Overdue: Field trip consent form** (Field Botany): was due Tue 6 Oct, 15:00, and Canvas marks it as missing
+> 1. **Finding north**
+>    - Reading a star chart
+>    - Autumn constellations
+> 2. **The observatory**
+>    - Visitor information
+>    - Borrowing a telescope
+>
+> All four items are pages.
 
-The question, request and reply are from a real run of Canvas MCP 0.5.0 with Claude Opus 5.6, using made-up courses and a date of Monday 19 October 2026. The full result also has a date range, counts and more fields for each item.
+The JSON it got from Canvas MCP:
+
+```json
+[
+  {
+    "id": "48213",
+    "uuid": "example",
+    "name": "Field Botany",
+    "course_code": "BOT101",
+    "workflow_state": "available",
+    "account_id": "1",
+    "start_at": null,
+    "end_at": null,
+    "enrollments": [
+      {
+        "type": "student",
+        "enrollment_state": "active"
+      }
+    ],
+    "calendar": {"ics": "https://canvas.example.edu/feeds/x.ics"},
+    "time_zone": "Europe/Dublin"
+  },
+  {
+    "id": "48227",
+    "uuid": "example",
+    "name": "Graphic Design",
+    "course_code": "DES103",
+    "workflow_state": "available",
+    "account_id": "1",
+    "start_at": null,
+    "end_at": null,
+    "enrollments": [
+      {
+        "type": "student",
+        "enrollment_state": "active"
+      }
+    ],
+    "calendar": {"ics": "https://canvas.example.edu/feeds/x.ics"},
+    "time_zone": "Europe/Dublin"
+  },
+  {
+    "id": "48240",
+    "uuid": "example",
+    "name": "Astronomy",
+    "course_code": "AST104",
+    "workflow_state": "available",
+    "account_id": "1",
+    "start_at": null,
+    "end_at": null,
+    "enrollments": [
+      {
+        "type": "student",
+        "enrollment_state": "active"
+      }
+    ],
+    "calendar": {"ics": "https://canvas.example.edu/feeds/x.ics"},
+    "time_zone": "Europe/Dublin"
+  }
+]
+
+[
+  {
+    "id": "71",
+    "name": "Finding north",
+    "position": 1,
+    "unlock_at": null,
+    "require_sequential_progress": false,
+    "prerequisite_module_ids": [],
+    "items_count": 2,
+    "items_url": "https://canvas.example.edu/api/v1/courses/48240/modules/71/items",
+    "items": [
+      {
+        "id": "711",
+        "module_id": "71",
+        "position": 1,
+        "title": "Reading a star chart",
+        "indent": 0,
+        "type": "Page",
+        "page_url": "page",
+        "html_url": "https://canvas.example.edu/courses/48240/modules/items/711"
+      },
+      {
+        "id": "712",
+        "module_id": "71",
+        "position": 2,
+        "title": "Autumn constellations",
+        "indent": 0,
+        "type": "Page",
+        "page_url": "page",
+        "html_url": "https://canvas.example.edu/courses/48240/modules/items/712"
+      }
+    ],
+    "state": "unlocked",
+    "publish_final_grade": null
+  },
+  {
+    "id": "72",
+    "name": "The observatory",
+    "position": 2,
+    "unlock_at": null,
+    "require_sequential_progress": false,
+    "prerequisite_module_ids": [],
+    "items_count": 2,
+    "items_url": "https://canvas.example.edu/api/v1/courses/48240/modules/72/items",
+    "items": [
+      {
+        "id": "721",
+        "module_id": "72",
+        "position": 1,
+        "title": "Visitor information",
+        "indent": 0,
+        "type": "Page",
+        "page_url": "page",
+        "html_url": "https://canvas.example.edu/courses/48240/modules/items/721"
+      },
+      {
+        "id": "722",
+        "module_id": "72",
+        "position": 2,
+        "title": "Borrowing a telescope",
+        "indent": 0,
+        "type": "Page",
+        "page_url": "page",
+        "html_url": "https://canvas.example.edu/courses/48240/modules/items/722"
+      }
+    ],
+    "state": "unlocked",
+    "publish_final_grade": null
+  }
+]
+```
 
 ## Does it fit your university?
 
@@ -65,7 +344,7 @@ Canvas MCP keeps no list of universities. It works for a student when all of the
 
 ## Set it up
 
-Paste this into Claude Code, Codex, Cursor or another coding agent. The student makes the token and saves it in a private file on their own computer, so it never goes through the chat.
+Paste this into Claude Code, Codex, Cursor or another coding agent. The student makes the token and saves it in a private file on their own computer, so it never goes through the chat. Coding agents: if you were asked to set this up, follow this prompt.
 
 ```text
 Set up Canvas MCP (npm package @semyonfox/canvas-mcp) on this computer, so you can read my Canvas courses, deadlines, grades and feedback.
@@ -116,9 +395,7 @@ Removing it changes nothing in Canvas.
 
 ## Credits
 
-Canvas MCP pulls together tool designs from fifteen community Canvas MCP servers. It would not exist without the work of Vishal Sachdev ([vishalsachdev/canvas-mcp](https://github.com/vishalsachdev/canvas-mcp)), DMontgomery40 ([mcp-canvas-lms](https://github.com/DMontgomery40/mcp-canvas-lms)), R. Huijts ([r-huijts/canvas-mcp](https://github.com/r-huijts/canvas-mcp)), mtgibbs ([canvas-lms-mcp](https://github.com/mtgibbs/canvas-lms-mcp)), ahnopologetic ([canvas-lms-mcp](https://github.com/ahnopologetic/canvas-lms-mcp)), Aryan Keluskar ([aryankeluskar/canvas-mcp](https://github.com/aryankeluskar/canvas-mcp)), a-ariff (canvas-mcp), sweeden-ttu ([canvas-lms-mcp](https://github.com/sweeden-ttu/canvas-lms-mcp)), Jon-Vii (canvas-student-mcp), Kuria Mbatia ([Canvas-MCP-server](https://github.com/Kuria-Mbatia/Canvas-MCP-server)), enkhbold470 ([mcp-server-canvas](https://github.com/enkhbold470/mcp-server-canvas)), Shashwat Mishra ([poke-canvas-mcp](https://github.com/Shashwatpog/poke-canvas-mcp)), Fireiscoolsolo ([canvas-lms-mcp-local](https://github.com/Fireiscoolsolo/canvas-lms-mcp-local)), Solvent-Duck ([canvas-reader](https://github.com/Solvent-Duck/canvas-reader)) and ckt1031 ([canvas-student-mcp](https://github.com/ckt1031/canvas-student-mcp)).
-
-[ATTRIBUTION.md](https://github.com/semyonfox/canvas-mcp/blob/master/ATTRIBUTION.md) records which ideas came from where, along with each project's licence and copyright notice.
+Canvas MCP pulls together tool designs from fifteen community Canvas MCP servers. [ATTRIBUTION.md](https://github.com/semyonfox/canvas-mcp/blob/master/ATTRIBUTION.md) credits each one.
 
 ## Links
 
@@ -127,7 +404,6 @@ Canvas MCP pulls together tool designs from fifteen community Canvas MCP servers
 - [npm package](https://www.npmjs.com/package/@semyonfox/canvas-mcp)
 - [Troubleshooting](https://github.com/semyonfox/canvas-mcp#troubleshooting)
 - [All tools](https://github.com/semyonfox/canvas-mcp/blob/master/TOOL_MANIFEST.md)
-- [Attribution](https://github.com/semyonfox/canvas-mcp/blob/master/ATTRIBUTION.md)
 - [MIT licence](https://github.com/semyonfox/canvas-mcp/blob/master/LICENSE)
 - [More projects by the author](https://semyon.ie/projects/)
 

@@ -194,23 +194,20 @@ h1 {
     gap: .7rem;
     min-height: 3.25rem;
 }
-.install { max-width: min(33rem, 47%); margin-bottom: 1rem }
-.intro .install p { font-size: .9375rem; max-width: none; margin: 0 0 .625rem }
-.install a { display: inline; white-space: nowrap; color: var(--ink); text-decoration: underline }
-.install pre {
-    max-height: 8.25rem;
-    overflow: auto;
-    padding: .75rem .875rem;
-    border-radius: .625rem;
+.actions .copy { color: var(--on-button); font-size: inherit; min-width: 13.5rem }
+.actions .copy-status:not(.sr) { order: 1; padding: 0; min-height: 0; color: var(--ink); max-width: min(33rem, 47%) }
+.actions .copy-status:empty { display: none }
+.setup { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; max-width: min(33rem, 47%); margin-top: 1rem; font-size: .9375rem }
+.intro .setup p { font-size: inherit; max-width: none; margin: 0; width: 100% }
+.setup a, .setup summary { font-weight: 600; color: var(--ink); min-height: 0; padding-block: .25rem; text-decoration: underline; text-underline-offset: .25em }
+.setup details[open] { width: 100% }
+.intro .setup details p { margin: .25rem 0 .5rem }
+.setup pre {
+    max-height: 15rem;
     background: var(--paper);
-    border: 1px solid color-mix(in srgb, var(--ink) 30%, var(--sky));
+    border-color: color-mix(in srgb, var(--ink) 30%, var(--sky));
     font-size: .8125rem;
-    line-height: 1.5;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
 }
-.actions .copy { color: var(--on-button); font-size: inherit }
-.actions .copy-status { order: 1; padding: 0; min-height: 0; color: var(--ink) }
 .primary {
     background: var(--button);
     color: var(--on-button);
@@ -241,14 +238,12 @@ footer a { color: var(--green) }
 }
 @media (prefers-reduced-motion: no-preference) {
     .actions > * { transition: transform 110ms ease-out, background-color 150ms, border-color 150ms }
-    a svg, .text-button svg { transition: transform 150ms ease-out }
+    a svg { transition: transform 150ms ease-out }
     .actions > :active { transform: translateY(2px) }
 }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
     a:hover svg { transform: translate(2px, -2px) }
     .primary:hover svg { transform: translateY(2px) }
-    #results .text-button:hover svg { transform: translateX(2px) }
-    #replay:hover svg { transform: rotate(-40deg) }
 }
 @media (min-width: 106rem) {
     .campus { width: 106rem }
@@ -267,7 +262,7 @@ footer a { color: var(--green) }
     nav { gap: 1rem }
     .campus { width: 58rem; left: 54% }
     h1 { font-size: clamp(3rem, 7.7vw, 4rem) }
-    .intro p, .install { max-width: 52% }
+    .intro p, .setup { max-width: 52% }
     .intro p { font-size: 1rem }
     .intro { padding-top: 1.75rem; padding-bottom: 8rem }
     .actions { gap: .625rem }
@@ -281,9 +276,10 @@ footer a { color: var(--green) }
     nav { font-size: .875rem; gap: .5rem }
     .intro { padding: 1.75rem 0 53vw }
     h1 { font-size: clamp(3rem, 12vw, 4.25rem) }
-    .install { max-width: 26rem }
+    .setup, .actions .copy-status:not(.sr) { max-width: 26rem }
     .intro p { max-width: 26rem; margin: 1rem 0 1.25rem; line-height: 1.5 }
     .actions > * { min-height: 2.875rem }
+    .actions .copy { font-size: .9375rem; min-width: 11rem }
     .content { margin-top: -1.6rem }
     footer { padding-top: 1.5rem }
 }
