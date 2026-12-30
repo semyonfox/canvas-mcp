@@ -50,5 +50,6 @@
   "tests/tool-overlap.test.ts": 10,
   "tests/tools/coursework.test.ts": 1,
   "tests/tools/file-submission.test.ts": 1,
-  "tests/tools/grade-calc.test.ts": 2
+  "tests/tools/grade-calc.test.ts": 2,
+  "tests/write-levels.test.ts": 1
 }
