@@ -1,8 +1,30 @@
 import { z } from "zod";
-import { canvasId } from "./canvas-id.js";
+import type { CanvasClient } from "../canvas/client.js";
+import type { WriteLevel } from "../write-levels.js";
+import { canvasId, idString } from "./canvas-id.js";
 import { defineTools, jsonResult } from "./types.js";
 
 const discussionInclude = z.array(z.enum(["all_dates", "sections", "sections_user_count", "overrides"]));
+
+const ownTopic = z.looseObject({
+    author: z.looseObject({ id: idString }),
+    is_announcement: z.literal(false).optional(),
+    assignment_id: z.null().optional(),
+});
+
+// only an ordinary topic the user started is theirs to delete. A graded one takes its assignment with it
+async function deleteTopicLevel(
+    { course_id, topic_id }: { course_id: string; topic_id: string },
+    canvas: CanvasClient,
+): Promise<WriteLevel> {
+    const [topic, me] = await Promise.all([
+        canvas.get(`/api/v1/courses/${course_id}/discussion_topics/${topic_id}`),
+        canvas.get("/api/v1/users/self"),
+    ]);
+    const own = ownTopic.safeParse(topic);
+    const user = z.looseObject({ id: idString }).safeParse(me);
+    return own.success && user.success && own.data.author.id === user.data.id ? "coursework" : "teaching";
+}
 
 export const discussionTools = defineTools(
     {
@@ -99,6 +121,8 @@ export const discussionTools = defineTools(
 
     {
         name: "canvas_create_discussion_topic",
+        writes: "coursework",
+        checkWith: "canvas_list_discussion_topics",
         description: "Create a new discussion topic in a course. Students can where the course allows it.",
         inputSchema: z.object({
             course_id: canvasId,
@@ -120,6 +144,8 @@ export const discussionTools = defineTools(
     },
     {
         name: "canvas_post_discussion_entry",
+        writes: "coursework",
+        checkWith: "canvas_list_discussion_entries",
         description: "Post a top-level reply to a discussion topic.",
         inputSchema: z.object({
             course_id: canvasId,
@@ -136,6 +162,8 @@ export const discussionTools = defineTools(
     },
     {
         name: "canvas_reply_to_discussion_entry",
+        writes: "coursework",
+        checkWith: "canvas_list_discussion_entries",
         description: "Reply to an existing discussion entry.",
         inputSchema: z.object({
             course_id: canvasId,
@@ -153,6 +181,8 @@ export const discussionTools = defineTools(
     },
     {
         name: "canvas_delete_discussion_topic",
+        writes: { from: "coursework", level: deleteTopicLevel },
+        checkWith: "canvas_list_discussion_topics",
         description: "Delete a discussion topic you started, or any topic or announcement if you teach the course.",
         inputSchema: z.object({
             course_id: canvasId,

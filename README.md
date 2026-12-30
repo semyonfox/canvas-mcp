@@ -15,7 +15,7 @@ It is one server with one install. Pick the mode that fits you:
 | A student | Every tool a student can use: deadlines, grades, feedback, files, groups, discussions, messages | nothing, or `CANVAS_MODE=student` |
 | A teacher, TA or admin | Everything in student mode, plus grading, rubrics, course editing and admin | `CANVAS_MODE=teacher` |
 
-Both modes are read-only until you [turn on writes](#turning-on-writes), and Canvas still decides what your account may do. If you study on some courses and teach on others, use teacher mode.
+Both modes are read-only until you [turn on writes](#turning-on-writes) and pick how far they go, and Canvas still decides what your account may do. If you study on some courses and teach on others, use teacher mode.
 
 ## What it looks like
 
@@ -104,9 +104,21 @@ The server sends the token only to the `CANVAS_DOMAIN` you set (or, on a shared 
 
 ## Turning on writes
 
-Set `CANVAS_ENABLE_WRITES=true` in the server's environment to also register the 64 tools that change Canvas. These include submitting assignments, posting comments and discussion replies, sending messages, planner notes, marking items read, and course-staff tools for grading and editing course content. Every one of them acts as you. Most of the course-staff ones are only listed with `CANVAS_MODE=teacher`.
+Set `CANVAS_ENABLE_WRITES` in the server's environment to how far the assistant may go. Each level includes the ones above it, and everything it does is done as you.
 
-Leave writes off unless you need them. With writes on, tool annotations mark which tools are destructive so your client can ask before running them, but your client's approval prompt is the only check. Canvas permissions still apply, so a student token cannot grade.
+| Value | What the assistant can change | Write tools |
+| --- | --- | --- |
+| `false` | Nothing. This is the default | 0 |
+| `personal` | Only your own things: planner notes, your own calendar, your own files, read and done marks, notification preferences, settings and profile | 18 |
+| `coursework` | Also what other people see or what counts: submissions, quiz attempts, comments, discussion posts, messages and group calendars | 28 |
+| `teaching` | Also grades, rubrics, pages, modules, assignments, quizzes, announcements, course calendars and admin | 64 |
+| `true` | The same as `teaching`. It is the older setting and still works | 64 |
+
+Students usually want `personal` or `coursework`. If you teach or assist, use `teaching` with `CANVAS_MODE=teacher`, which also covers any courses you study on. The two settings do different jobs. The mode picks which tools your client is shown, and the level picks which changes are possible at all.
+
+A tool above your level is not registered, so nothing can call it. A few tools can do both small and large things. For those, the server checks the request before it changes anything. At `personal`, for example, you can delete your own calendar event but not one on a course calendar. [The manifest](./TOOL_MANIFEST.md#write-levels) gives the level of every tool.
+
+Only `teaching` and `true` register the 64 tools in full. Within the level you pick, the server tells the assistant to make the changes you ask for without a second confirmation. It still marks which tools delete things, so your client can ask first. Canvas permissions still apply, so a student token cannot grade.
 
 ## Being polite to Canvas
 
@@ -115,7 +127,7 @@ The server is built to stay well inside Canvas's rate limits:
 - it runs at most four Canvas requests at once in stdio mode or per HTTP server with a configured token. With request-header credentials, the cap applies per HTTP exchange
 - it pauses when Canvas reports the token's rate-limit budget is running low
 - when Canvas throttles a request (403 "Rate Limit Exceeded" or 429), it backs off and retries up to three times, honouring `Retry-After` up to five seconds per retry
-- reads that hit a 5xx retry twice with backoff. Writes are never resent after a 5xx, because Canvas may already have applied them
+- reads that hit a 5xx retry twice with backoff. Writes are never resent after a 5xx, because Canvas may already have applied them. The error names the tool that can check
 - list tools follow Canvas pagination, and refuse a page link that repeats or points away from your Canvas host
 
 ## Credits
@@ -138,7 +150,7 @@ Canvas identifiers can exceed JavaScript's safe integer range, so tool schemas d
 | --- | --- | --- |
 | `CANVAS_API_TOKEN` | none | Your Canvas access token. Set together with `CANVAS_DOMAIN`. |
 | `CANVAS_DOMAIN` | none | Canvas HTTPS hostname, such as `your-school.instructure.com`. Not a URL path. |
-| `CANVAS_ENABLE_WRITES` | `false` | `true` registers the tools that change Canvas. Only the exact values `true` and `false` are accepted. |
+| `CANVAS_ENABLE_WRITES` | `false` | [How far writes go](#turning-on-writes): `false`, `personal`, `coursework`, `teaching`, or `true` for all of them. Over HTTP this is the most anyone can have. |
 | `CANVAS_MODE` | `student` | `teacher` lists every student tool plus the teaching and admin ones. Unlisted tools still answer when called by name. Over HTTP this is only the default. |
 | `CANVAS_UPLOAD_ROOTS` | none | Comma-separated absolute directories that `file_path` uploads may read from. Unset disables server-side paths. Only matters with writes on. |
 | `LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error`. Logs go to stderr. |
@@ -160,6 +172,8 @@ Each person picks their own mode with the address they connect to. It changes th
 | `/mcp?mode=student` | student |
 
 To switch, change the address in your client's settings and reconnect.
+
+You can also hold your own connection below the server's `CANVAS_ENABLE_WRITES` with `writes=false`, `writes=personal`, `writes=coursework` or `writes=teaching`. For example, `/mcp?mode=teacher&writes=personal` lists the teaching tools that read and changes only your own things. Asking for more than the server allows gets a 400 with the reason.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
@@ -200,7 +214,7 @@ The first call returns up to 20,000 characters. Set `max_chars` to request up to
 
 ## File uploads and submissions
 
-These need `CANVAS_ENABLE_WRITES=true`.
+Uploading to your own files needs [write level](#turning-on-writes) `personal`, submissions and comments need `coursework`, and course files need `teaching`.
 
 `canvas_submit_assignment` with `submission_type=online_upload` runs Canvas's whole upload flow and submits in one call. `canvas_upload_file` uploads to your files, course files, or an assignment's submission files. Both take the bytes in one of two ways:
 
@@ -220,7 +234,7 @@ Submitting again is a resubmission. Canvas records a new attempt that replaces t
 When the server can't start, your client shows it as failed or disconnected, and the reason is on the server's stderr. In Claude Code, `/mcp` shows the server's status, and `claude --debug` prints its stderr. Claude Desktop writes it to `mcp-server-canvas.log` in its logs folder (`~/Library/Logs/Claude` on macOS, `%APPDATA%\Claude\logs` on Windows). You can also run the same command in a terminal with the same environment to see the error directly.
 
 - **`CANVAS_DOMAIN: Canvas domain must be a hostname only`**: use just the hostname, such as `your-school.instructure.com`, not a URL copied from the address bar.
-- **`Invalid environment. CANVAS_ENABLE_WRITES: ...`**: boolean settings take exactly `true` or `false`, and `LOG_LEVEL` takes a lowercase level.
+- **`Invalid environment. CANVAS_ENABLE_WRITES: ...`**: use exactly `false`, `personal`, `coursework`, `teaching` or `true`. Other on/off settings take only `true` or `false`, and `LOG_LEVEL` takes a lowercase level.
 - **`Invalid environment. CANVAS_MODE: ...`**: the mode is exactly `student` or `teacher`, in lowercase.
 - **`Invalid access token`** on a tool call: the token is wrong, expired or revoked. Create a new one and update your client's config.
 - **`fetch failed (ENOTFOUND ...)`** on a tool call: the domain doesn't resolve. Check it for typos.

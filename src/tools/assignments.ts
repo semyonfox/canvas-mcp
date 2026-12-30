@@ -97,6 +97,8 @@ export const assignmentTools = defineTools(
 
     {
         name: "canvas_create_assignment",
+        writes: "teaching",
+        checkWith: "canvas_list_assignments",
         staff: true,
         description: "Create a new assignment in a course. Requires educator permissions.",
         inputSchema: z.object({
@@ -123,6 +125,8 @@ export const assignmentTools = defineTools(
     },
     {
         name: "canvas_update_assignment",
+        writes: "teaching",
+        checkWith: "canvas_get_assignment",
         staff: true,
         description: "Update an existing assignment in a course. Requires educator permissions.",
         inputSchema: z.object({
@@ -152,6 +156,8 @@ export const assignmentTools = defineTools(
     },
     {
         name: "canvas_delete_assignment",
+        writes: "teaching",
+        checkWith: "canvas_list_assignments",
         staff: true,
         description: "Delete an assignment from a course. Requires educator permissions.",
         inputSchema: z.object({
@@ -167,6 +173,8 @@ export const assignmentTools = defineTools(
     },
     {
         name: "canvas_create_assignment_group",
+        writes: "teaching",
+        checkWith: "canvas_list_assignment_groups",
         staff: true,
         description: "Create an assignment group in a course. Requires educator permissions.",
         inputSchema: z.object({
@@ -187,6 +195,8 @@ export const assignmentTools = defineTools(
     },
     {
         name: "canvas_bulk_update_assignment_dates",
+        writes: "teaching",
+        checkWith: "canvas_list_assignments with include=[\"all_dates\"]",
         staff: true,
         description:
             "Bulk-update assignment dates using each assignment's all_dates data. Returns an asynchronous Canvas Progress object; call canvas_get_progress with its id to monitor completion. Requires educator permissions.",
@@ -207,6 +217,8 @@ export const assignmentTools = defineTools(
     },
     {
         name: "canvas_assign_peer_review",
+        writes: "teaching",
+        checkWith: "canvas_list_peer_reviews_for_assignment",
         staff: true,
         description:
             "Assign a user as the peer reviewer for a specific assignment submission. Requires educator permissions.",

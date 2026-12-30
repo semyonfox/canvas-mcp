@@ -3,6 +3,7 @@ import {
     CanvasCredentialsError,
     loadConfig,
     normaliseCanvasDomain,
+    requestedWrites,
     resolveCanvasCredentials,
 } from "../src/config.js";
 
@@ -13,11 +14,27 @@ describe("loadConfig", () => {
         expect(() => loadConfig({ CANVAS_MODE: "admin" })).toThrow(/CANVAS_MODE: .*"student"\|"teacher"/);
     });
 
-    it("keeps writes off unless CANVAS_ENABLE_WRITES is exactly true", () => {
-        expect(loadConfig({}).enableWrites).toBe(false);
-        expect(loadConfig({ CANVAS_ENABLE_WRITES: "false" }).enableWrites).toBe(false);
-        expect(loadConfig({ CANVAS_ENABLE_WRITES: "true" }).enableWrites).toBe(true);
-        expect(() => loadConfig({ CANVAS_ENABLE_WRITES: "yes" })).toThrow(/^Invalid environment\. CANVAS_ENABLE_WRITES: /);
+    it("keeps writes off until CANVAS_ENABLE_WRITES names a level, with true meaning all of them", () => {
+        expect(loadConfig({}).writes).toBe("off");
+        expect(loadConfig({ CANVAS_ENABLE_WRITES: "false" }).writes).toBe("off");
+        expect(loadConfig({ CANVAS_ENABLE_WRITES: "personal" }).writes).toBe("personal");
+        expect(loadConfig({ CANVAS_ENABLE_WRITES: "true" }).writes).toBe("teaching");
+        for (const wrong of ["yes", "Personal", "personal,teaching", ""]) {
+            expect(() => loadConfig({ CANVAS_ENABLE_WRITES: wrong })).toThrow(/^Invalid environment\. CANVAS_ENABLE_WRITES: [^\n]+$/);
+        }
+    });
+
+    it("lets an address narrow the owner's writes but never widen them", () => {
+        const asked = (query: string, limit: "off" | "coursework") => requestedWrites(new URL(`http://mcp.test/mcp${query}`), limit);
+        expect(asked("", "coursework")).toBe("coursework");
+        expect(asked("?writes=false", "coursework")).toBe("off");
+        expect(asked("?writes=personal", "coursework")).toBe("personal");
+        expect(asked("?writes=false", "off")).toBe("off");
+        expect(() => asked("?writes=teaching", "coursework")).toThrow("only up to coursework");
+        expect(() => asked("?writes=personal", "off")).toThrow("read-only");
+        for (const wrong of ["?writes=", "?writes=all", "?writes=false&writes=coursework"]) {
+            expect(() => asked(wrong, "coursework")).toThrow("not one it knows");
+        }
     });
 
     it("parses and normalises an explicit Canvas deployment", () => {

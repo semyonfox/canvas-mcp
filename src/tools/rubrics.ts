@@ -106,6 +106,8 @@ export const rubricTools = defineTools(
 
     {
         name: "canvas_create_rubric",
+        writes: "teaching",
+        checkWith: "canvas_list_rubrics",
         staff: true,
         description:
             "Create a rubric in a course. Requires educator permissions. " +
@@ -134,6 +136,8 @@ export const rubricTools = defineTools(
     },
     {
         name: "canvas_update_rubric",
+        writes: "teaching",
+        checkWith: "canvas_get_rubric",
         staff: true,
         annotations: { destructiveHint: true },
         description:
@@ -156,6 +160,8 @@ export const rubricTools = defineTools(
     },
     {
         name: "canvas_delete_rubric",
+        writes: "teaching",
+        checkWith: "canvas_list_rubrics",
         staff: true,
         description: "Delete a rubric from a course. Requires educator permissions.",
         inputSchema: z.object({
@@ -171,6 +177,8 @@ export const rubricTools = defineTools(
     },
     {
         name: "canvas_associate_rubric",
+        writes: "teaching",
+        checkWith: "canvas_list_rubrics with include=[\"associations\"]",
         staff: true,
         description: "Associate a rubric with an assignment in a course. Requires educator permissions.",
         inputSchema: z.object({
@@ -191,6 +199,8 @@ export const rubricTools = defineTools(
     },
     {
         name: "canvas_grade_with_rubric",
+        writes: "teaching",
+        checkWith: "canvas_list_my_submissions with student_ids and include=[\"rubric_assessment\"]",
         staff: true,
         description: "Grade a student submission using a rubric. Requires educator permissions.",
         inputSchema: z.object({

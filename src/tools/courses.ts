@@ -48,6 +48,7 @@ export const courseTools = defineTools(
 
     {
         name: "canvas_create_course",
+        writes: "teaching",
         staff: true,
         description: "Create a new course in an account. Requires admin permissions.",
         inputSchema: z.object({

@@ -46,6 +46,8 @@ export const notificationTools = defineTools(
 
     {
         name: "canvas_dismiss_account_notification",
+        writes: "personal",
+        checkWith: "canvas_list_account_notifications",
         description: "Dismiss an account-level notification banner by ID.",
         inputSchema: z.object({
             notification_id: canvasId,
@@ -59,6 +61,7 @@ export const notificationTools = defineTools(
     },
     {
         name: "canvas_update_notification_preference",
+        writes: "personal",
         description:
             "Update a notification preference for a specific communication channel.",
         inputSchema: z.object({

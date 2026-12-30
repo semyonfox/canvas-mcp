@@ -302,6 +302,8 @@ export const feedbackTools = defineTools(
     },
     {
         name: "canvas_mark_submission_read",
+        writes: "personal",
+        checkWith: "canvas_list_my_feedback",
         description:
             "Mark the authenticated student's submission feedback as read. Without item it marks the whole submission; item " +
             "marks only the grade, the comments or the rubric.",

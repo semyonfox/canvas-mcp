@@ -17,6 +17,15 @@ export class CanvasError extends Error {
     }
 }
 
+/** ends every message about a write that may have landed */
+export const CHECK_CANVAS = "Check Canvas before retrying.";
+
+/** an error's message, naming the tool that can tell whether an uncertain write went through */
+export function failureText(error: unknown, checkWith?: string): string {
+    const message = redactSecrets(error instanceof Error ? error.message : String(error));
+    return checkWith ? message.replace(CHECK_CANVAS, `Call ${checkWith} to check before retrying.`) : message;
+}
+
 export function canvasFailureDetail(body: unknown): string | undefined {
     if (typeof body === "string") return cleanErrorText(body);
     return findCanvasMessage(body);
@@ -103,6 +112,6 @@ export function nextStep(status: number, message: string, isWrite: boolean): str
     if (status === 429) return " Canvas is limiting requests. Wait a minute, then try again.";
     if (status < 500) return "";
     return isWrite
-        ? " Canvas itself had a problem, so the change may or may not have been applied. Check Canvas before retrying."
+        ? ` Canvas itself had a problem, so the change may or may not have been applied. ${CHECK_CANVAS}`
         : " Canvas itself had a problem. Try again in a few minutes.";
 }

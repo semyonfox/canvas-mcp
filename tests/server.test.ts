@@ -1,51 +1,19 @@
-import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
-import { createMcpHandler } from "@modelcontextprotocol/server";
+import type { Client } from "@modelcontextprotocol/client";
 import { readdirSync, readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { CanvasClient } from "../src/canvas/client.js";
+import type { CanvasClient } from "../src/canvas/client.js";
 import type { CanvasMode } from "../src/config.js";
 import {
-    createCanvasMcpServer,
+    isAvailableTool,
     isListedTool,
     isReadOnlyTool,
     SERVER_NAME,
     SERVER_VERSION,
-    type CanvasMcpServerOptions,
 } from "../src/server.js";
 import { allTools } from "../src/tools/index.js";
-
-interface CapturedRequest {
-    headers: Headers;
-    body: string;
-}
-
-async function createModernClient(canvasFetch = vi.fn(), options: CanvasMcpServerOptions = {}) {
-    const canvas = new CanvasClient({
-        domain: "canvas.example.test",
-        token: "test-token",
-        fetch: canvasFetch,
-    });
-    const handler = createMcpHandler(() => createCanvasMcpServer(() => canvas, options), {
-        legacy: "stateless",
-        responseMode: "auto",
-    });
-    const requests: CapturedRequest[] = [];
-    const transport = new StreamableHTTPClientTransport(new URL("http://mcp.example.test/mcp"), {
-        fetch: async (input, init) => {
-            const request = new Request(input, init);
-            requests.push({ headers: new Headers(request.headers), body: await request.clone().text() });
-            return handler.fetch(request);
-        },
-    });
-    const client = new Client(
-        { name: "canvas-mcp-integration-test", version: "1.0.0" },
-        { versionNegotiation: { mode: { pin: "2026-07-28" } } },
-    );
-
-    await client.connect(transport);
-    return { canvasFetch, client, handler, requests };
-}
+import type { ToolDef } from "../src/tools/types.js";
+import { createModernClient } from "./fixtures/mcp-client.js";
 
 describe("Canvas MCP v2 server", () => {
     const closeables: Array<{ client: Client; handler: { close(): Promise<void> } }> = [];
@@ -65,7 +33,7 @@ describe("Canvas MCP v2 server", () => {
                 headers: { "content-type": "application/json" },
             }),
         );
-        const connection = await createModernClient(canvasFetch, { enableWrites: true, mode: "teacher" });
+        const connection = await createModernClient(canvasFetch, { writes: "teaching", mode: "teacher" });
         closeables.push(connection);
 
         expect(connection.client.getProtocolEra()).toBe("modern");
@@ -128,7 +96,7 @@ describe("Canvas MCP v2 server", () => {
         expect(readOnly.client.getInstructions()).toContain("read-only");
         expect(readOnly.client.getInstructions()).toContain("CANVAS_MODE=teacher");
 
-        const readWrite = await createModernClient(vi.fn(), { enableWrites: true });
+        const readWrite = await createModernClient(vi.fn(), { writes: "teaching" });
         closeables.push(readWrite);
         const writeNames = (await readWrite.client.listTools()).tools.map((tool) => tool.name);
         expect(writeNames).toContain("canvas_submit_assignment");
@@ -171,7 +139,7 @@ describe("Canvas MCP v2 server", () => {
     });
 
     it("lists teaching tools only in teacher mode and never lists a replaced name", async () => {
-        const teacher = await createModernClient(vi.fn(), { enableWrites: true, mode: "teacher" });
+        const teacher = await createModernClient(vi.fn(), { writes: "teaching", mode: "teacher" });
         closeables.push(teacher);
         const names = (await teacher.client.listTools()).tools.map((tool) => tool.name);
 
@@ -251,6 +219,21 @@ describe("tool registry contract", () => {
         expect(manifest).toContain(`The other ${writeCount} change Canvas state`);
         const studentReads = lists("student").filter(isReadOnlyTool).length;
         expect(manifest).toContain(`lists ${studentReads} tools, or ${lists("student").length} with writes on`);
+        for (const [heading, matches] of [
+            ["Personal", (tool: ToolDef) => tool.writes === "personal"],
+            ["Coursework", (tool: ToolDef) => tool.writes === "coursework"],
+            ["Depends on the request", (tool: ToolDef) => typeof tool.writes === "object"],
+            ["Teaching", (tool: ToolDef) => tool.writes === "teaching"],
+        ] as const) {
+            const section = manifest.split(`### ${heading}\n`)[1]?.split("\n#")[0] ?? "";
+            expect([...section.matchAll(/`(canvas_\w+)`/g)].map((match) => match[1]).sort(), heading)
+                .toEqual(allTools.filter(matches).map((tool) => tool.name).sort());
+        }
+        const levels = ["personal", "coursework", "teaching"] as const;
+        const [student, teacher] = (["student", "teacher"] as const).map((mode) =>
+            levels.map((level) => lists(mode).filter((tool) => isAvailableTool(tool, level)).length));
+        expect(manifest).toContain(`lists ${student?.[0]} tools at \`personal\`, ${student?.[1]} at \`coursework\` and ${student?.[2]} at \`teaching\``);
+        expect(manifest).toContain(`In teacher mode it lists ${teacher?.[0]}, ${teacher?.[1]} and ${teacher?.[2]}.`);
         const olderNames = [...manifest.matchAll(/^\| `(canvas_\w+)` \| `(canvas_\w+)` \|$/gm)].map((row) => [row[1], row[2]]);
         expect(olderNames).toEqual(allTools.flatMap((tool) => (tool.replacedBy ? [[tool.name, tool.replacedBy]] : [])));
         const staffSection = manifest.split("### Teacher tools")[1]?.split("### ")[0] ?? "";
@@ -262,6 +245,10 @@ describe("tool registry contract", () => {
         expect(readme).toContain(`lists all ${allTools.length} tools`);
         expect(readme).toContain(`its ${readCount} read tools`);
         expect(readme).toContain(`register the ${writeCount} tools`);
+        for (const level of levels) {
+            const count = allTools.filter((tool) => tool.writes !== undefined && isAvailableTool(tool, level)).length;
+            expect(readme).toMatch(new RegExp(`^\\| \`${level}\` \\|.*\\| ${count} \\|$`, "m"));
+        }
         expect(readme).toContain(`lists the ${studentReads} a student can use`);
     });
 

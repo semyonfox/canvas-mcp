@@ -13,6 +13,8 @@ The "tool registry contract" tests in `tests/server.test.ts` fail if a tool brea
 - Use `canvasId` for Canvas resource IDs and plain numbers for genuinely numeric fields such as `per_page`, scores or byte sizes.
 - Return JSON with `jsonResult(value)` so clients get both `structuredContent` and a text fallback.
 - Name a tool `canvas_delete_*`, `canvas_bulk_delete_*` or `canvas_revert_*` if it loses data. `src/server.ts` marks those destructive by name so clients ask first.
+- Give a tool that changes Canvas a `writes` level, or it does not compile. Use `personal` if only the user sees or is affected by the change, `coursework` if other people see it or it counts, and `teaching` for grading, course content and admin. If that depends on the arguments, use a rule with the lowest level as `from` and a `level` function, and have it answer `teaching` when it cannot tell. Then add the tool to "Write levels" in the manifest and update the counts there and in the README table.
+- Set `checkWith` on a tool that changes Canvas to the read tool that shows whether the change went through. When Canvas fails partway, the error tells the assistant to call it before retrying. Leave it out if no tool can answer.
 - Set `staff: true` on a tool that needs teacher, TA or admin rights, and `replacedBy` on an older name you are keeping for existing users. Student mode, the default, leaves out both, and teacher mode only the older names. If a student might be able to use a tool in some course, leave `staff` off. An older name's replacement must take the same inputs and return the same information. Both go in "What a client sees" in the manifest.
 - Before adding a tool, check whether an existing one already sends the same request. `tests/tool-overlap.test.ts` fails when two listed tools do, and its `REVIEWED` list is for the few that should.
 - If a tool has unusual semantics, give its entry an explicit `title` or MCP annotations and cover them in a server-level test.
@@ -31,7 +33,7 @@ Run a few seeds before and after, and add `--writes` to both commands for the li
 
 ## Read-only default
 
-Only `canvas_get_*` and `canvas_list_*` tools are registered unless `CANVAS_ENABLE_WRITES=true`, so name anything that changes Canvas state (including marking something read) with a verb such as `create`, `update` or `mark`. `tests/server.test.ts` runs every get and list handler with empty arguments and fails if one calls a mutating client method or never reaches Canvas.
+Only tools without a `writes` level are registered until `CANVAS_ENABLE_WRITES` allows more, and only `canvas_get_*` and `canvas_list_*` names may leave the level out. So name anything that changes Canvas state (including marking something read) with a verb such as `create`, `update` or `mark`. `tests/server.test.ts` runs every get and list handler with empty arguments and fails if one calls a mutating client method or never reaches Canvas.
 
 ## File size limit
 

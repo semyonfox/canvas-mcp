@@ -2,7 +2,7 @@
 
 This is the checked-in inventory for the runtime registry in `src/tools/index.ts`. It contains only tools that are registered by `src/server.ts`; it does not list planned, removed, or commented-out operations. The current catalog has **137 tools across 20 source modules**.
 
-By default only the 73 `canvas_get_*` and `canvas_list_*` tools are registered. The other 64 change Canvas state and need `CANVAS_ENABLE_WRITES=true`.
+By default only the 73 `canvas_get_*` and `canvas_list_*` tools are registered. The other 64 change Canvas state and need a [write level](#write-levels) set with `CANVAS_ENABLE_WRITES`.
 
 Use MCP `tools/list` for the authoritative live descriptions, input schemas, titles, and safety annotations. This file is intentionally a compact name-level inventory so it stays auditable when Canvas's request fields evolve.
 
@@ -10,7 +10,7 @@ Use MCP `tools/list` for the authoritative live descriptions, input schemas, tit
 
 `CANVAS_MODE` picks the list. In student mode, the default, the server lists 62 tools, or 93 with writes on. In teacher mode it lists 68, or 129 with writes on, which is every student tool plus the teaching and admin ones.
 
-The rest are left out of `tools/list` so a model has fewer near-identical tools to choose from and fewer tokens to read. An unlisted tool is still registered and still answers when called by name in either mode, except that a tool that changes Canvas always needs `CANVAS_ENABLE_WRITES=true`. Most clients only let a model call tools they were shown, so set `CANVAS_MODE=teacher` if you teach, assist or administer.
+The rest are left out of `tools/list` so a model has fewer near-identical tools to choose from and fewer tokens to read. An unlisted tool is still registered and still answers when called by name in either mode, except that a tool that changes Canvas always needs its write level on. Most clients only let a model call tools they were shown, so set `CANVAS_MODE=teacher` if you teach, assist or administer.
 
 ### Teacher tools
 
@@ -34,6 +34,39 @@ Never listed. Each still works and behaves as before, and its replacement can se
 | `canvas_get_my_rubric_assessment` | `canvas_get_my_submission` |
 
 The replacement needs an argument the older name filled in for you: `only_announcements=true` for `canvas_list_course_announcements`, `include=["rubric_assessment"]` for `canvas_get_my_rubric_assessment`, and `include=["assessments"]` with `style="full"` for `canvas_get_rubric_statistics`.
+
+## Write levels
+
+`CANVAS_ENABLE_WRITES` is `false`, `personal`, `coursework` or `teaching`, and `true` means `teaching`. Each level includes the ones before it. A tool above the level is not registered. In student mode the server lists 80 tools at `personal`, 90 at `coursework` and 93 at `teaching`. In teacher mode it lists 86, 96 and 129.
+
+### Personal
+
+`canvas_mark_submission_read`, `canvas_mark_module_item_read`, `canvas_mark_module_item_done`, `canvas_create_planner_note`, `canvas_update_planner_note`, `canvas_delete_planner_note`, `canvas_mark_planner_item_complete`, `canvas_mark_conversation_read`, `canvas_delete_conversation`, `canvas_dismiss_account_notification`, `canvas_update_notification_preference`, `canvas_update_my_settings`
+
+### Coursework
+
+`canvas_submit_assignment`, `canvas_post_submission_comment`, `canvas_create_discussion_topic`, `canvas_post_discussion_entry`, `canvas_reply_to_discussion_entry`, `canvas_start_quiz_attempt`
+
+### Depends on the request
+
+Registered from the lowest level in the row. When a request needs more than the level that is on, the server refuses it before changing anything.
+
+| Tool | Personal | Coursework | Teaching |
+| --- | --- | --- | --- |
+| `canvas_create_calendar_event`, `canvas_update_calendar_event`, `canvas_delete_calendar_event` | your own calendar | a group's calendar | any other calendar |
+| `canvas_upload_file` | your files | submission and comment files | course files |
+| `canvas_delete_file` | your files | group files and files you handed in | any other file |
+| `canvas_update_user_profile` | your own profile | | anyone else's |
+| `canvas_delete_discussion_topic` | | an ungraded topic you started | any other topic, and announcements |
+| `canvas_send_conversation`, `canvas_reply_to_conversation`, `canvas_send_bulk_messages` | | people, groups and course staff | a whole course or section |
+
+At `personal` and `coursework`, the update and delete tools for events, files and topics and the profile tool read from Canvas first to see whose the thing is.
+
+### Teaching
+
+`canvas_create_course`, `canvas_create_assignment`, `canvas_update_assignment`, `canvas_delete_assignment`, `canvas_create_assignment_group`, `canvas_bulk_update_assignment_dates`, `canvas_assign_peer_review`, `canvas_grade_submission`, `canvas_bulk_grade_submissions`, `canvas_submit_grade`, `canvas_create_module`, `canvas_update_module`, `canvas_delete_module`, `canvas_add_module_item`, `canvas_update_module_item`, `canvas_delete_module_item`, `canvas_toggle_module_publish`, `canvas_create_page`, `canvas_update_page`, `canvas_delete_page`, `canvas_revert_page_revision`, `canvas_create_announcement`, `canvas_delete_announcement`, `canvas_bulk_delete_announcements`, `canvas_create_user`, `canvas_create_quiz`, `canvas_update_quiz`, `canvas_delete_quiz`, `canvas_create_quiz_question`, `canvas_update_quiz_question`, `canvas_delete_quiz_question`, `canvas_create_rubric`, `canvas_update_rubric`, `canvas_delete_rubric`, `canvas_associate_rubric`, `canvas_grade_with_rubric`
+
+The page tools are here even though some courses let students edit pages, because a page is course content that the whole class reads.
 
 ## Contract notes
 

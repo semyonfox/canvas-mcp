@@ -1,7 +1,10 @@
 import { isAbsolute, resolve } from "node:path";
 import { z } from "zod";
+import { allowsWrites, type WriteSetting } from "./write-levels.js";
 
 const modeSchema = z.enum(["student", "teacher"]);
+
+const writesSchema = z.enum(["false", "personal", "coursework", "teaching"]);
 
 const envSchema = z.object({
     CANVAS_API_TOKEN: z.string().optional(),
@@ -9,7 +12,7 @@ const envSchema = z.object({
     CANVAS_ALLOWED_DOMAINS: z.string().optional(),
     CANVAS_ALLOW_REQUEST_CREDENTIALS: z.enum(["true", "false"]).optional(),
     CANVAS_UPLOAD_ROOTS: z.string().optional(),
-    CANVAS_ENABLE_WRITES: z.enum(["true", "false"]).optional(),
+    CANVAS_ENABLE_WRITES: z.enum(["true", ...writesSchema.options]).default("false"),
     CANVAS_MODE: modeSchema.default("student"),
     HOST: z.string().optional(),
     MCP_ALLOWED_HOSTS: z.string().optional(),
@@ -33,13 +36,26 @@ export function requestedMode(url: URL, fallback: CanvasMode): CanvasMode {
     throw new Error("The mode in this server's address is not one it knows. End the address with ?mode=student or ?mode=teacher, once and in lowercase, then reconnect.");
 }
 
+/** the writes one caller asked for with ?writes= on the MCP address, which may only narrow what the owner allows */
+export function requestedWrites(url: URL, limit: WriteSetting): WriteSetting {
+    const asked = url.searchParams.getAll("writes");
+    if (asked.length === 0) return limit;
+    const parsed = writesSchema.safeParse(asked.length === 1 ? asked[0] : undefined);
+    if (!parsed.success) {
+        throw new Error("The writes setting in this server's address is not one it knows. Use writes=false, writes=personal, writes=coursework or writes=teaching, once and in lowercase, then reconnect.");
+    }
+    const writes = parsed.data === "false" ? "off" : parsed.data;
+    if (allowsWrites(limit, writes)) return writes;
+    throw new Error(`The address asks for writes=${writes}, but whoever runs this server ${limit === "off" ? "keeps it read-only" : `allows writes only up to ${limit}`}. Take writes= off the address to get what the server allows, then reconnect.`);
+}
+
 export interface Config {
     canvasApiToken: string | undefined;
     canvasDomain: string | undefined;
     allowedCanvasDomains: readonly string[];
     allowRequestCredentials: boolean;
     uploadRoots: readonly string[];
-    enableWrites: boolean;
+    writes: WriteSetting;
     mode: CanvasMode;
     host: string;
     allowedHosts: readonly string[];
@@ -135,6 +151,12 @@ function parseEnv(env: Record<string, string | undefined>): z.infer<typeof envSc
     throw new Error(`Invalid environment. ${issues.join("; ")}`);
 }
 
+// true is from before there were levels and still means every write tool
+function writeSetting(value: z.infer<typeof envSchema>["CANVAS_ENABLE_WRITES"]): WriteSetting {
+    if (value === "true") return "teaching";
+    return value === "false" ? "off" : value;
+}
+
 function configDomain(variable: string, raw: string): string {
     try {
         return normaliseCanvasDomain(raw);
@@ -191,7 +213,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
         allowedCanvasDomains: [...allowedCanvasDomains],
         allowRequestCredentials,
         uploadRoots,
-        enableWrites: parsed.CANVAS_ENABLE_WRITES === "true",
+        writes: writeSetting(parsed.CANVAS_ENABLE_WRITES),
         mode: parsed.CANVAS_MODE,
         host,
         allowedHosts,

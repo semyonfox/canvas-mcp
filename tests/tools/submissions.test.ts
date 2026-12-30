@@ -273,7 +273,7 @@ describe("submission tools", () => {
         expect(result.isError).toBe(true);
         expect(result.structuredContent).toMatchObject({ uploaded_file_id: "900" });
         expect(result.content[0]?.text).toContain("Pass 900 in file_ids");
-        expect(result.content[0]?.text).toContain("may still have been recorded");
+        expect(result.content[0]?.text).toContain("may still have been recorded, so call canvas_get_my_submission to check before retrying");
     });
 
     it("canvas_post_submission_comment returns the uploaded file id when Canvas rejects the comment", async () => {

@@ -1,10 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 import { CanvasClient } from "../../src/canvas/client.js";
 import { CanvasError } from "../../src/canvas/errors.js";
+import { isListedTool, isReadOnlyTool } from "../../src/server.js";
+import { allTools } from "../../src/tools/index.js";
 import { quizTools } from "../../src/tools/quizzes.js";
 import { moduleTools } from "../../src/tools/modules.js";
 import { submissionTools } from "../../src/tools/submissions.js";
 import { matchAttachments } from "../../src/tools/submission-files.js";
+import { createModernClient } from "../fixtures/mcp-client.js";
 
 const DOMAIN = "x.instructure.com";
 
@@ -169,7 +172,7 @@ describe("pagination edges", () => {
         const fetch = vi.fn().mockResolvedValue(new Response(body, { status: 201 }));
         await expect(client(fetch).post("/api/v1/x", { value: true })).rejects.toMatchObject({
             status: 502,
-            message: "Canvas answered with HTTP 201 but the response body could not be read.",
+            message: "Canvas answered with HTTP 201 but the response body could not be read. This change was probably applied. Check Canvas before retrying.",
         });
     });
 });
@@ -326,5 +329,34 @@ describe("submission file checks", () => {
         expect(body.error).toMatch(/do not submit again/i);
         expect(body.submission.attempt).toBe(1);
         expect(fetch.mock.calls.filter((call) => (call[1] as RequestInit | undefined)?.method === "POST")).toHaveLength(1);
+    });
+});
+
+describe("writes that may have landed", () => {
+    it("names the tool to check with, sends the write once and names none when no tool can tell", async () => {
+        const canvasFetch = vi.fn(async (_input: string | URL | Request, init?: RequestInit) =>
+            (init?.method ?? "GET") === "GET" ? Response.json({}) : new Response("down", { status: 503 }));
+        const { client, handler } = await createModernClient(canvasFetch, { writes: "teaching" });
+        const failure = async (name: string, args: Record<string, unknown>) =>
+            JSON.stringify((await client.callTool({ name, arguments: args })).content);
+
+        expect(await failure("canvas_send_conversation", { recipients: ["7"], body: "Hi" }))
+            .toContain("may or may not have been applied. Call canvas_list_conversations with scope=sent to check before retrying.");
+        expect(canvasFetch).toHaveBeenCalledTimes(1);
+        expect(await failure("canvas_create_user", { account_id: "1", name: "Ada", login_id: "ada" }))
+            .toContain("may or may not have been applied. Check Canvas before retrying.");
+        expect(await failure("canvas_bulk_delete_announcements", { course_id: "1", announcement_ids: ["2"] }))
+            .toContain("Call canvas_list_discussion_topics with only_announcements=true to check");
+        await client.close();
+        await handler.close();
+    });
+
+    it("only names registered tools that are listed wherever the write is", () => {
+        const wrong = allTools.filter(({ checkWith, staff }) => {
+            if (checkWith === undefined) return false;
+            const check = allTools.find((tool) => tool.name === checkWith.split(" ")[0]);
+            return !check || !isReadOnlyTool(check) || !isListedTool(check, staff ? "teacher" : "student");
+        });
+        expect(wrong.map((tool) => tool.name)).toEqual([]);
     });
 });
