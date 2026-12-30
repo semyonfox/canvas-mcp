@@ -118,7 +118,7 @@ Students usually want `personal` or `coursework`. If you teach or assist, use `t
 
 A tool above your level is not registered, so nothing can call it. A few tools can do both small and large things. For those, the server checks the request before it changes anything. At `personal`, for example, you can delete your own calendar event but not one on a course calendar. [The manifest](./TOOL_MANIFEST.md#write-levels) gives the level of every tool.
 
-Only `teaching` and `true` register the 64 tools in full. Within the level you pick, the server tells the assistant to make the changes you ask for without a second confirmation. It still marks which tools delete things, so your client can ask first. Canvas permissions still apply, so a student token cannot grade.
+Only `teaching` and `true` register the 64 tools in full. Within the level you pick, the server tells the assistant to make the changes you ask for without a second confirmation. The exceptions are submitting an assignment, starting a quiz attempt and sending a message, which can't be taken back, so it asks you first. It also marks which tools delete things, so your client can ask first. Canvas permissions still apply, so a student token cannot grade.
 
 ## Being polite to Canvas
 

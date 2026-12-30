@@ -15,9 +15,9 @@ Enforced by: `tests/config.test.ts` and `tests/http.test.ts` cover the existing 
 Status: confirmed
 Rejects: writes that are on without being asked for, small side effects from a read, or holding back someone who turned writing on
 Because: the account is a student's real coursework, and it is theirs to change
-Applies to: the server starts read-only. A setting chooses how much may change, and everything inside that choice works without extra obstacles
+Applies to: the server starts read-only. A setting chooses how much may change, and everything inside that choice works without extra obstacles. The assistant asks first only before submitting work, starting a quiz or sending a message, because those can't be taken back
 Trades away: a setup step for people who want writes
-Evidence: #25, #28, #50, #53, Semyon 2026-12-29
+Evidence: #25, #28, #50, #53, #74, Semyon 2026-12-29 and 2026-12-30
 Enforced by: `tests/server.test.ts` for mutating methods, judgement for side effects inside a GET
 
 ## P3. When it is unclear whether a change landed, say so, name the next check, and never repeat it automatically
