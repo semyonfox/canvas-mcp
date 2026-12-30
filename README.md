@@ -19,7 +19,7 @@ Both modes are read-only until you [turn on writes](#turning-on-writes) and pick
 
 ## What it looks like
 
-From a source checkout, open `docs/try/index.html` in a browser to try three questions with fictional courses. Change the filters and choose **JSON** to inspect the tool arguments and results. The demo needs no install or token and makes no Canvas requests.
+Try three questions about made-up courses on the [demo page](https://canvas-mcp.semyon.ie/#demo). Each one shows the tool call and the answer, and you can open the JSON that came back. The demo needs no install or token and makes no Canvas requests.
 
 Claude Code, run against fixture data rather than a real Canvas account:
 
