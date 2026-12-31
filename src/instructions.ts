@@ -43,7 +43,10 @@ function writeInstructions(access: AccessSettings): string {
         return `Use Canvas tools to read Canvas LMS data. This server is read-only: tools that change Canvas are not registered. The write levels are ${off.map((level) => COVERS[level]).join(", ")}, and each includes the ones before it.${more}`;
     }
     const missing = off.length > 0 ? ` Off, with their tools not registered: ${off.map((level) => COVERS[level]).join(", ")}.${more}` : "";
-    return `Use Canvas tools to read or change Canvas LMS data. Write levels on: ${on.map((level) => COVERS[level]).join(", ")}.${missing} Writes were turned on deliberately, so make a change the user asks for without asking them to confirm it again, and make no change they did not ask for.`;
+    const askFirst = on.includes("coursework")
+        ? " The exceptions cannot be taken back: ask before submitting an assignment, starting a quiz attempt or sending a message, and show what will be sent."
+        : "";
+    return `Use Canvas tools to read or change Canvas LMS data. Write levels on: ${on.map((level) => COVERS[level]).join(", ")}.${missing} Writes were turned on deliberately, so make a change the user asks for without asking them to confirm it again, and make no change they did not ask for.${askFirst}`;
 }
 
 function modeInstructions(access: AccessSettings): string {
