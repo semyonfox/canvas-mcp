@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-const idDescription = 'Canvas ID as decimal text, e.g. "9223372036854775807". Preserve every digit.';
+const idDescription = "Copy all digits as a string.";
 
 // advertise text while keeping safe numeric callers compatible at runtime
 function normaliseNumericId(value: unknown, ctx: z.RefinementCtx): unknown {

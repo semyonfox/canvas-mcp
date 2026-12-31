@@ -103,6 +103,15 @@ describe("Canvas MCP v2 server", () => {
         expect(writeNames).not.toContain("canvas_grade_submission");
     });
 
+    it("keeps the student list within 17,000 estimated tokens with all writes enabled", async () => {
+        const connection = await createModernClient(vi.fn(), { mode: "student", writes: "teaching" });
+        closeables.push(connection);
+
+        const { tools } = await connection.client.listTools();
+        const listed = tools.map(({ name, description, inputSchema }) => ({ name, description, inputSchema }));
+        expect(Math.round(Buffer.byteLength(JSON.stringify(listed)) / 4)).toBeLessThanOrEqual(17_000);
+    });
+
     it("preserves large module IDs over MCP and gives unsafe numbers a retry instruction", async () => {
         const canvasFetch = vi.fn().mockImplementation(async () => new Response(
             '[{"id":9223372036854775807,"prerequisite_module_ids":[9007199254740993],"position":1}]',
