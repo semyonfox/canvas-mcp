@@ -21,15 +21,16 @@ The "tool registry contract" tests in `tests/server.test.ts` fail if a tool brea
 
 ## Check tool choice
 
-After changing names, descriptions or which tools are listed, measure whether a model still picks the right one. `scripts/tool-choice/requests.json` holds student requests with the tools that answer them.
+When changing names, descriptions or which tools are listed, measure the model's first pick before and after. The requests and accepted tools are in [requests.json](scripts/tool-choice/requests.json) for students and [teacher.json](scripts/tool-choice/teacher.json) for teachers.
 
 ```bash
 pnpm build
-node scripts/tool-choice.mjs prompt --seed 1 > prompt.txt   # give this to any model, save its reply
-node scripts/tool-choice.mjs score reply.txt
+node scripts/tool-choice.mjs prompt --teacher --writes --seed 1 > prompt.txt
+# give only prompt.txt to the model in a fresh conversation and save its reply
+node scripts/tool-choice.mjs score --teacher --writes reply.txt
 ```
 
-Run a few seeds before and after, and add `--writes` to both commands for the list with writes on.
+For G1, run seeds 1, 2 and 3 with writes on for each role. Omit `--teacher` from both commands for students. The seed shuffles the requests but keeps their numbers, so scoring needs no seed. Omit `--writes` from both commands for a separate read-only check, which skips requests that need a write.
 
 ## Read-only default
 
