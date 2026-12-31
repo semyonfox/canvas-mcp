@@ -6,7 +6,7 @@ Semyon confirmed the numbered goals and their targets on 2026-12-30. The aim, th
 ## G1. The assistant picks the right tool first time
 Metric: student requests in `scripts/tool-choice/requests.json` where a model's first pick is an accepted tool, over three seeds with writes on
 Measure: manual: whoever changes tool names, descriptions or listing runs `scripts/tool-choice.mjs` with three seeds before and after. Each run needs a model, so it costs usage
-Now: 173 of 174, quoted from #62 and not rerun (2026-12-24)
+Now: [174 of 174 for students and a first score of 170 of 174 for teachers](../scripts/tool-choice/results.md) with GPT-6 Luna at medium effort, writes on, seeds 1, 2 and 3 (2026-12-31)
 Target: 173 of 174 or better on the student list, and a first score for the teacher list, by 2027-01-31
 Guardrail: descriptions are not tuned to the request set without adding new requests
 
