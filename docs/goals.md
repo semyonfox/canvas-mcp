@@ -13,7 +13,7 @@ Guardrail: descriptions are not tuned to the request set without adding new requ
 ## G2. Real questions get an answer from Canvas
 Metric: Canvas tool calls that end in an error, in Semyon's own Claude logs
 Measure: manual: Semyon's agent counts them from his private logs, monthly
-Now: 2 of 69 calls since 1 December, both listing course files. Too few to judge (2026-12-30)
+Now: 1 of 70 calls since 1 December, counting a call once when a resumed session copies it into a second log. It listed course files on 3 December, before 0.5.0 could look past a hidden Files tab. 0 of 11 since 0.5.0, too few to judge (2027-01-01)
 Target: under 2% over 200 or more calls on 0.5.0 or later by 2027-03-31
 Guardrail: a real refusal or lock is still reported as one, never as an empty success
 
@@ -27,7 +27,7 @@ Guardrail: G1 does not drop, and every older name still answers
 ## G4. Someone new can start it in minutes without cloning
 Metric: seconds for the published package to start from an empty folder
 Measure: `(cd "$(mktemp -d)" && time -p npx -y @semyonfox/canvas-mcp --help </dev/null) 2>&1 | awk '/^real/{print $2}'`
-Now: 5.4 s on a busy server (2026-12-30), 3.4 s with the package cached (2026-12-28). Not timed on a laptop
+Now: on the server, 0.9 s once installed, 1.9 s when npx has the download but must install it, 2.4 s with nothing cached. 0.3 s of each is the server loading, the rest is npx. Not timed on a laptop (2027-01-01)
 Target: 3 s cached on a normal laptop, and one friend who gets a real answer about their own courses from the README alone, by 2027-01-31
 Guardrail: a new install still starts with reading tools only
 
